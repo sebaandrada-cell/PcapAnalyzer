@@ -4,9 +4,10 @@ PcapAnalyzer es gratis y de código abierto (Apache 2.0). Analiza capturas de re
 (también comprimidas con gzip, `.pcap.gz`) y te da un panel con métricas,
 conversaciones, tablas de protocolo (HTTP, DNS, TLS), un motor que detecta
 problemas automáticamente y un diagnóstico asistido por IA — todo **en tu propia
-máquina**. Las capturas se analizan y se descartan; nunca se almacenan ni salen
-de tu equipo (salvo el resumen JSON que se envía al modelo de IA si activas la IA
-real).
+máquina**. Las capturas se analizan en tu equipo y se borran tras 60 minutos de
+inactividad (o al pulsar «Borrar captura ahora»); mientras tanto se guardan
+cifradas. Solo salen de tu equipo los resultados que la IA lee con sus
+herramientas, y solo si activas la IA real.
 
 *(English version below.)*
 
@@ -21,7 +22,8 @@ real).
 
 ## Arranque en un comando
 
-Descomprime el archivo, entra en la carpeta y ejecuta:
+Clona el repositorio (`git clone https://github.com/sebaandrada-cell/PcapAnalyzer.git`)
+o descomprime la descarga, entra en la carpeta y ejecuta:
 
 ```bash
 ./start.sh
@@ -76,7 +78,7 @@ solo ve lo que devuelven sus herramientas; el contenido de los paquetes solo si
 activas el interruptor «Permitir contenido» en esa sesión. Lo que la IA lee viaja a
 la API de Anthropic; el pcap nunca.
 
-Por defecto la app arranca en **modo demo**: el informe se genera a partir del propio
+Con `./start.sh`, si no hay clave, la app arranca en **modo demo**: el informe se genera a partir del propio
 análisis, sin coste y sin clave, y el chat te indica cómo activar la IA. Sirve para
 probar la interfaz y el flujo completo.
 
@@ -136,8 +138,10 @@ Puedes ponerlas en el `.env` de la raíz:
 PcapAnalyzer is free and open source (Apache 2.0). It analyzes `.pcap` / `.pcapng` network captures (gzip-compressed
 `.pcap.gz` too) and gives you a dashboard with metrics, conversations, protocol
 tables (HTTP, DNS, TLS), an engine that auto-detects problems, and an AI-assisted
-diagnosis — all **on your own machine**. Captures are analyzed and discarded,
-never stored.
+diagnosis — all **on your own machine**. Captures are analyzed on your machine and
+deleted after 60 minutes of inactivity (or when you press "Delete capture now");
+meanwhile they are kept encrypted. Only what the AI reads through its tools leaves
+your machine, and only if you enable the real AI.
 
 ## Requirements
 
@@ -147,7 +151,8 @@ never stored.
 
 ## One-command start
 
-Unzip the archive, enter the folder and run:
+Clone the repository (`git clone https://github.com/sebaandrada-cell/PcapAnalyzer.git`)
+or unzip the download, enter the folder and run:
 
 ```bash
 ./start.sh
@@ -219,12 +224,12 @@ apply per question, per session and per day (see the table).
 Server error messages follow the interface language (they are in Spanish when the
 app is in Spanish); they are listed here in Spanish with the English meaning:
 
-- **"Se requiere un token Bearer…"** (a Bearer token is required) — paste the
+- **"Se requiere un token Bearer…"** / **"A Bearer token is required to use this API."** — paste the
   token into the "API token" field (top right). It is in `.env`
   (`grep API_TOKENS .env`).
-- **"Token Bearer inválido"** (invalid token) — the pasted token does not match
+- **"Token Bearer inválido"** / **"Invalid Bearer token."** — the pasted token does not match
   the one in `.env`.
-- **"La API requiere configuración: define API_TOKENS…"** (API needs setup) —
+- **"La API requiere configuración: define API_TOKENS…"** / **"The API needs configuration: set API_TOKENS on the backend."** —
   `.env` has no `API_TOKENS`. Run `./start.sh` (it creates one) or add it by hand
   and restart.
 - **"La capa IA no está configurada"** (AI layer not configured) — set
@@ -232,5 +237,5 @@ app is in Spanish); they are listed here in Spanish with the English meaning:
 
 ---
 
-*Soporte / support: consulta el `README.md` incluido para el detalle técnico de
-cada función y para arrancar sin Docker (modo desarrollo).*
+*Soporte / support: `README.md` (inglés / English) o `README.es.md` (castellano,
+referencia técnica completa), también para arrancar sin Docker.*

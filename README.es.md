@@ -2,63 +2,47 @@
 
 *English version: [README.md](README.md).*
 
-Analizador web de capturas de red `.pcap` / `.pcapng` (ver [SPEC.md](SPEC.md)): subes una captura y obtienes un dashboard con métricas, conversaciones, problemas detectados automáticamente, diagnóstico asistido por IA e informe PDF exportable. Las cuatro fases del SPEC están completadas: backend FastAPI + `tshark`, frontend React + Recharts, capa IA (Anthropic API) y empaquetado on-premise con Docker Compose.
+Analizador web de capturas de red `.pcap` / `.pcapng` (ver [SPEC.md](SPEC.md)): subes una captura y obtienes un dashboard con métricas, conversaciones, problemas detectados automáticamente, diagnóstico asistido por IA e informe PDF exportable. Las cuatro fases del SPEC están completadas y después se añadieron la investigación con IA, el modo Supabase, la calidad de captura y los detectores de seguridad y de túneles: backend FastAPI + `tshark`, frontend React + Recharts, capa IA (Anthropic API) y empaquetado on-premise con Docker Compose.
 
 ## Arquitectura
 
 ```
 wireapp/
-├── backend/                  # Fase 1 (actual): API de análisis
+├── backend/
 │   ├── app/
-│   │   ├── main.py           # Capa HTTP (FastAPI): /health, /analyze
+│   │   ├── main.py           # Capa HTTP (FastAPI): /health, /analyze, /analyze/async, /jobs/{id}, /report
 │   │   ├── config.py         # Umbrales y configuración vía variables de entorno
 │   │   ├── models.py         # Modelos Pydantic = contrato JSON de la API
 │   │   ├── tshark.py         # Descubrimiento e invocación de tshark (subprocess + JSON)
-│   │   ├── analysis/
-│   │   │   └── engine.py     # Motor: una sola pasada sobre los paquetes
-│   │   ├── llm/              # Fase 3: capa IA (Anthropic API)
-│   │   │   ├── context.py    # Resumen JSON compacto que recibe el modelo
-│   │   │   ├── prompts.py    # System prompts + esquema de salida estructurada
-│   │   │   ├── service.py    # /diagnose y /query contra la Anthropic API
-│   │   │   └── router.py     # Endpoints FastAPI
-│   │   └── detectors/        # Un módulo por patrón, interfaz común detect(state)
-│   │       ├── tcp_syn_rst.py
-│   │       ├── tcp_retransmissions.py
-│   │       ├── dns_problems.py
-│   │       ├── tcp_zero_window.py
-│   │       ├── tls_alerts.py
-│   │       ├── mtu_mss.py
-│   │       ├── ip_fragmentation.py
-│   │       ├── vpn_tunnels.py
-│   │       ├── tcp_handshake.py
-│   │       ├── dns_errors.py
-│   │       └── duplicate_ip.py
-│   ├── tests/
-│   │   ├── pcap_builder.py   # Genera el pcap sintético de fixtures (sin scapy)
-│   │   ├── test_detectors.py # Test unitario por detector (sin tshark)
-│   │   └── test_analyze.py   # Tests de integración del endpoint
+│   │   ├── auth.py, guards.py, i18n.py, jobs.py, sessions.py, report.py
+│   │   ├── shared_db.py, supabase_jobs.py, worker.py, render_service.py   # modo Supabase
+│   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
+│   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
+│   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
+│   │   └── detectors/        # 27 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
-├── docs/mockup.png           # Mockup de referencia del dashboard
-└── frontend/                 # Fase 2 (actual): dashboard React + Recharts
-    ├── src/api.ts            # Tipos espejo del contrato (models.py) + cliente
-    ├── src/format.ts         # Formato es-ES (bytes, duración, números)
-    └── src/components/       # UploadScreen, Header, QueryBar, MetricCards,
-                              # ProtocolBars, TopTalkers, TrafficChart,
-                              # IssuesList, ConversationModal, DiagnosisPanel
+├── frontend/                 # Dashboard React + Recharts (Vite)
+│   ├── src/                  # api.ts, i18n.ts, componentes y tests (*.test.ts)
+│   └── api/contacto.js       # Función del formulario de contacto (solo beta alojada)
+├── supabase/migrations/      # Esquema y políticas RLS del modo Supabase
+├── docker-compose.yml, start.sh   # Instalación propia
+├── render.yaml               # Referencia del servicio de la beta en Render
+└── .github/workflows/        # CI: tests, gitleaks y comprobación del paquete
 ```
 
 Decisiones pensadas para las fases siguientes:
 
 - **La capa HTTP es mínima.** Toda la lógica vive en `app.analysis.analyze_pcap()`, una función pura reutilizable desde la capa IA (Fase 3) o un CLI sin pasar por HTTP. El LLM recibirá este JSON resumido, nunca el pcap crudo.
-- **`app/models.py` es el contrato.** Los modelos Pydantic definen el JSON que consumirá el frontend React. FastAPI publica el esquema OpenAPI en `/docs`.
+- **`app/models.py` es el contrato.** Los modelos Pydantic definen el JSON que consumirá el frontend React. FastAPI publica el esquema OpenAPI en `/docs` solo si arrancas con `DOCS_ENABLED=1` (desactivado por defecto).
 - **Detectores enchufables.** Cada patrón es un módulo en `app/detectors/` con la misma interfaz (`detect(state) -> List[Issue]`); añadir uno nuevo = nuevo módulo + registrarlo en `DETECTORS` + (si necesita campos nuevos) añadirlos a `FIELDS` en `tshark.py`.
 - **CORS ya configurado** para `localhost:5173` / `localhost:3000` (variable `CORS_ORIGINS`).
 - **Dos modos de despliegue**: el modo `token` local conserva estado/cola en proceso y no persiste resultados; el modo `supabase` usa Auth, tenants, cuotas y trabajos en Postgres compartido, con pcaps transitorios en un bucket privado que se borra tras el análisis.
 
 ### Por qué tshark por subprocess (y no pyshark)
 
-pyshark envuelve tshark con parsing XML/JSON pesado y es demasiado lento para capturas grandes. Aquí se hace **una única invocación** de `tshark -T ek` (JSON delimitado por líneas) con `-e` para extraer solo los ~25 campos necesarios, y el motor la consume en streaming: una sola pasada y memoria plana independientemente del tamaño de la captura.
+pyshark envuelve tshark con parsing XML/JSON pesado y es demasiado lento para capturas grandes. Aquí se hace **una única invocación** de `tshark -T ek` (JSON delimitado por líneas) con `-e` para extraer solo los campos necesarios (lista `FIELDS` en `backend/app/tshark.py`), y el motor la consume en streaming: una sola pasada y memoria plana independientemente del tamaño de la captura.
 
 ## Requisitos
 
@@ -80,9 +64,11 @@ Para publicar una beta con frontend en Vercel, autenticación/almacenamiento en
 Supabase y API/worker en Render, sigue [DEPLOYMENT.md](DEPLOYMENT.md). Render
 asigna una URL gratuita para la API y Vercel un subdominio `vercel.app` para la
 web. El plan gratuito de Render puede suspender el backend; es solo para pruebas
-beta, no para vender con disponibilidad garantizada.
+beta, sin disponibilidad garantizada.
 
 ### Con Docker (variante on-premise, Fase 4)
+
+Forma rápida: `./start.sh` (genera el token y activa el modo demo si no hay clave; ver [QUICKSTART.md](QUICKSTART.md)). Manual:
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...   # opcional: habilita la capa IA
@@ -130,7 +116,7 @@ export API_TOKENS="$(openssl rand -hex 32)"
 .venv/bin/uvicorn app.main:app --reload
 ```
 
-API docs interactivas en <http://127.0.0.1:8000/docs>.
+API docs interactivas en <http://127.0.0.1:8000/docs> si exportas `DOCS_ENABLED=1` antes de arrancar.
 
 Frontend (puerto 5173, requiere Node 20+ y el backend arrancado):
 
@@ -161,7 +147,7 @@ Para ver la web mientras desarrollas, deja backend y Vite ejecutándose y abre <
 - Las marcas de evidencia del informe (`[[pkt: N]]`, `[[filter: …]]`) se muestran como botones: «Ver paquetes» aplica el filtro en la lista local y un número de paquete salta a su fila; si el filtro usa campos que la lista no conoce, se ofrece solo copiarlo para Wireshark.
 - **Cobertura OSI explícita**: una matriz explica las señales detectables y las limitaciones de cada capa, incluida la imposibilidad de inferir estado físico de capa 1 únicamente desde un pcap.
 - Aviso visible cuando un límite de memoria recorta secciones del análisis.
-- **Modo claro/oscuro e idioma (ES/EN)** con toggles en la barra de configuración (arriba a la derecha); la preferencia se guarda en el navegador. En inglés, el diagnóstico y las consultas de IA también responden en inglés. Nota: el texto de los problemas autodetectados lo generan los detectores del backend y por ahora se muestra siempre en español.
+- **Modo claro/oscuro e idioma (ES/EN)** con toggles en la barra de configuración (arriba a la derecha); la preferencia se guarda en el navegador. En inglés, el diagnóstico y las consultas de IA también responden en inglés. Los problemas autodetectados, los errores del servidor y el informe PDF salen en el idioma de la interfaz.
 - **Recuperación de errores de UI**: un error inesperado de render muestra un aviso recargable en vez de dejar la página en blanco.
 
 ### Capa IA (Fase 3)
@@ -221,7 +207,7 @@ pueden hacer preguntas de seguimiento por `POST /sessions/{id}/chat` (SSE).
 
 ### Informe PDF y capturas grandes (Fase 4)
 
-- `POST /report` — genera un **informe PDF en español** (resumen, problemas con severidad, diagnóstico IA si se generó, protocolos, top talkers, conversaciones, túneles) listo para entregar a un cliente. En la UI: botón "⇩ Exportar informe" de la cabecera.
+- `POST /report` — genera un **informe PDF** en el idioma de la interfaz (ES/EN) (resumen, problemas con severidad, diagnóstico IA si se generó, protocolos, top talkers, conversaciones, túneles) listo para entregar a un cliente. En la UI: botón "⇩ Exportar informe" de la cabecera.
 - `POST /analyze/async` + `GET /jobs/{id}` — análisis en segundo plano para capturas grandes; la UI lo usa automáticamente para archivos de más de 20 MB. En modo `token`, se ejecuta en un pool local; en modo Supabase, el estado y el worker se comparten mediante Postgres/Storage.
 
 ### Autenticación, cuotas y límites (modo `token`)
@@ -270,7 +256,7 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
       "detail": "...", "conversation": "10.0.0.1:34568 <-> 10.0.0.3:8443",
       "evidence": { "syn_to_rst_ms": 5.0, "dst_port": 8443 } }
   ],
-  "meta": { "engine_version": "0.1.0", "tshark_version": "TShark ... 4.6.6",
+  "meta": { "engine_version": "1.5.1", "tshark_version": "TShark ... 4.6.6",
             "analysis_duration_ms": 150 }
 }
 ```
@@ -342,7 +328,7 @@ agente de IA y el PDF:
 Umbrales: `DUP_FRAME_WINDOW_S`, `QUALITY_DUP_WARN_PCT`, `QUALITY_ONE_WAY_WARN_PCT`,
 `QUALITY_ONE_WAY_INFO_PCT`, `QUALITY_MIDSTREAM_INFO_PCT`.
 
-Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`.
+Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`.
 
 ### Qué diagnostica por capa OSI
 
@@ -364,9 +350,13 @@ Toda conclusión está limitada al punto, interfaz, intervalo y contenido que re
 |---|---|
 | `400` | El archivo no es un pcap/pcapng (magic number) o está vacío |
 | `401` | Falta el token Bearer o no es válido |
+| `404` | Trabajo o sesión inexistente o caducada |
+| `409` | Conflicto de estado de la sesión (p. ej. ya hay una investigación en curso) |
+| `411` | POST sin `Content-Length` |
 | `413` | Supera `MAX_UPLOAD_MB` o `MAX_DECOMPRESSED_MB` |
-| `429` | Cuota por token o capacidad de la cola alcanzada |
+| `429` | Cuota por token, límite por IP o cola llena |
 | `422` | tshark no pudo procesar el archivo |
+| `502` | tshark falló al leer la captura en una búsqueda de paquetes |
 | `503` | `API_TOKENS` no está configurado o tshark no está instalado |
 | `504` | El análisis excedió `TSHARK_TIMEOUT_S` |
 
@@ -394,7 +384,7 @@ Seguridad: nunca se loguean payloads, el archivo subido se borra tras el anális
 - **Fase 3:** capa IA — diagnóstico narrativo y lenguaje natural → display filter ✔
 - **Fase 4:** Docker Compose (on-premise), informe PDF exportable y cola async para capturas grandes ✔
 
-Ideas post-MVP: multiusuario/planes (freemium B2B), descifrado TLS con claves del usuario, persistencia opcional de análisis, workers externos (Redis/RQ) si la cola en proceso se queda corta.
+Ideas post-MVP: descifrado TLS con claves del usuario, invitaciones y gestión de miembros en el modo Supabase, análisis wifi (capturas 802.11 en modo monitor).
 
 ## Licencia
 

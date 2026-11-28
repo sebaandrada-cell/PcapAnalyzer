@@ -14,7 +14,8 @@ copias de seguridad. Este repositorio no integra pagos ni planes comerciales.
 
 ## 1. Preparar el código en GitHub
 
-Sube el proyecto a un repositorio privado de GitHub. No incluyas archivos `.env`,
+Usa tu propio fork o repositorio de GitHub (el oficial es público:
+https://github.com/sebaandrada-cell/PcapAnalyzer). No incluyas archivos `.env`,
 claves, contraseñas ni tokens. Render y Vercel leerán el repositorio para
 desplegar cada parte.
 
@@ -23,8 +24,12 @@ desplegar cada parte.
 Aunque ya uses Supabase para otros proyectos, crea un proyecto separado para
 PcapAnalyzer. No reutilices sus datos ni pegues claves de otros proyectos.
 
-1. En el proyecto nuevo, abre **SQL Editor** y ejecuta el contenido de
-   `supabase/migrations/20261021000000_shared_saas_infrastructure.sql`.
+1. En el proyecto nuevo, abre **SQL Editor** y ejecuta, en este orden, el
+   contenido de las dos migraciones de `supabase/migrations/`:
+   `20261021000000_shared_saas_infrastructure.sql` y
+   `20261029000000_rls_policies_and_grants.sql`. La segunda añade las políticas
+   RLS y los permisos; sin ella el esquema queda sin proteger. Con la CLI de
+   Supabase basta `supabase db push`.
 2. En **Project Settings → API**, guarda la Project URL, la clave `anon`/
    publishable y la clave `service_role`/secret.
 3. En **Project Settings → Database**, copia la URI de conexión PostgreSQL y
@@ -40,15 +45,25 @@ la autenticación de cada usuario.
 
 ## 3. Desplegar API y worker en Render
 
-1. En Render, elige crear un **Blueprint** desde el repositorio.
-2. Render detectará `render.yaml` y pedirá los valores marcados como
-   `sync: false`. Rellénalos desde el proyecto Supabase:
+1. En Render, crea un **Web Service** de tipo Docker con `backend/Dockerfile`,
+   contexto `backend` y comando `python -m app.render_service`. Usa
+   `render.yaml` como referencia de las variables; no crees un Blueprint, porque
+   Render pasaría a gestionar el servicio a partir de ese archivo.
+2. Añade las variables de `render.yaml`. Las marcadas `sync: false` se rellenan
+   a mano desde el proyecto Supabase:
    - `SUPABASE_URL`
    - `SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `SUPABASE_DB_URL`
    - `CORS_ORIGINS`: por ahora se puede poner `http://localhost:5173`; más
      adelante añade aquí el dominio `https://<tu-app>.vercel.app`.
+   - `TRUSTED_PROXY_HOPS=2` (Cloudflare + Render). Sin él, el límite por IP no
+     ve la IP real del cliente.
+   - Topes de abuso y de gasto: `IP_MAX_REQUESTS_PER_MINUTE=120`,
+     `IP_MAX_UPLOADS_PER_MINUTE=6`, `LLM_MAX_CALLS_PER_DAY` y
+     `LLM_MAX_CALLS_PER_DAY_GLOBAL`. Deja `LLM_DEMO=1` hasta poner
+     `ANTHROPIC_API_KEY`, y `MAX_UPLOAD_MB` igual o menor que el límite del
+     bucket.
 3. Despliega el servicio. La URL será similar a
    `https://<tu-servicio>.onrender.com`. Comprueba que
    `https://<url-api>/health` devuelve `"status": "ok"` y que `"auth"` informa
@@ -120,6 +135,8 @@ configurar el proveedor, o el botón daría error.
 - La aplicación ya separa usuarios por espacios de trabajo, pero aún no hay
   pagos, gestión de suscripciones, planes, cuotas distintas por plan ni soporte
   comercial. Los límites actuales son compartidos/configurados por el servicio.
+- En modo Supabase no se crean sesiones: la investigación interactiva con IA
+  solo está en el modo `token` (instalación propia).
 - No anuncies un SLA ni uses capturas sensibles de clientes reales hasta revisar
   el plan de alojamiento, la retención y borrado, el SMTP, las políticas de
   privacidad y las obligaciones legales aplicables.
