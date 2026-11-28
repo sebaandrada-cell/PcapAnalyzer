@@ -1,5 +1,8 @@
 # SPEC — PcapAnalyzer
 
+> Spec original del MVP (Fases 1-4, todas completadas). El estado actual del producto
+> está en [README.md](README.md) y [README.es.md](README.es.md); esto es referencia histórica.
+
 ## Problema
 
 Wireshark es potente pero hostil: los display filters tienen curva de aprendizaje
