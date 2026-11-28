@@ -29,6 +29,7 @@ from ..tshark import TsharkError, TsharkTimeoutError, find_tshark, install_instr
 from .demo import DEMO_CHAT_REPLY, demo_investigation
 from .prompts import INVESTIGATE_SENTINEL
 from .runner import AgentLimitError, SessionGoneError, TurnCancelled, TurnEvent, run_turn
+from .fields import redact_content_history
 from .tshark_run import ToolError, ToolTimeout, validate_filter
 from ..i18n import reset_lang, set_lang, tr
 
@@ -97,7 +98,21 @@ def session_patch(
     session = session_store.get(session_id, principal.tenant_id)
     if session is None:
         raise _not_found()
-    session.content_allowed = patch.content_allowed
+    if patch.content_allowed or not session.content_allowed:
+        session.content_allowed = patch.content_allowed
+        return _status(session)
+    # Turning content off also removes the content the AI already read, so it is
+    # not sent again with the next question. A running turn would write its own
+    # copy of the history back at the end, so wait for it to finish.
+    if not session.lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail=tr(
+            "Espera a que termine la investigación en curso para desactivar el contenido.",
+            "Wait for the running investigation to finish before turning content off."))
+    try:
+        session.content_allowed = False
+        session.messages = redact_content_history(session.messages)
+    finally:
+        session.lock.release()
     return _status(session)
 
 
