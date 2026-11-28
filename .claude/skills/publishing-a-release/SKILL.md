@@ -1,6 +1,6 @@
 ---
 name: publishing-a-release
-description: Use when the owner asks to publish, release, ship or upload a new PcapAnalyzer version (tar.gz on Gumroad, landing, hosted beta), bump the version, or asks "qué falta para sacar la X.Y.Z". Also when a merge to main changes anything a buyer downloads.
+description: Use when the owner asks to publish, release, ship or upload a new PcapAnalyzer version (tar.gz on Gumroad, landing, public demo site), bump the version, or asks "qué falta para sacar la X.Y.Z". Also when a merge to main changes anything a buyer downloads.
 ---
 
 # Publishing a PcapAnalyzer release
@@ -9,15 +9,15 @@ description: Use when the owner asks to publish, release, ship or upload a new P
 
 A release is five artifacts kept in sync: the tar.gz the buyer downloads
 from Gumroad, the texts that describe it (README, QUICKSTART, landing, product
-page, distribution plan), the hosted beta (Vercel + Render, auto-deployed from
-`main`), the project memory, and `main` itself. Nothing public changes without
+page, distribution plan), the public demo site (Vercel, demo-only, auto-deployed
+from `main`; the Render hosted beta was retired on 2026-11-28), the project memory, and `main` itself. Nothing public changes without
 the owner's explicit OK for that specific action, in that specific session.
 
 **Hard facts that are not in the code:**
 
 - The agent cannot `git push` (the permission classifier denies it). Give the
   owner the exact command; never claim the push happened. The owner running
-  the push is their consent to the beta deploy: say so when giving the command.
+  the push is their consent to the demo-site deploy: say so when giving the command.
 - The owner's rule: one change = one new branch + one PR, and no commit,
   push, merge or deploy unless asked in that session. A release goes on a
   `release/X.Y.Z` branch cut from `main`; the owner pushes it and merges the
@@ -32,8 +32,8 @@ the owner's explicit OK for that specific action, in that specific session.
 - There are no git tags and no CHANGELOG. Do not invent either.
 - Never message buyers, never post on LinkedIn or anywhere else. The owner only
   wants purchase simulations until the legal side is closed.
-- Vercel and Render redeploy on every push to `main`. A push *is* a deploy of
-  the hosted beta. Render needs ~2 min and a cold start; `curl` to Vercel gets
+- Vercel redeploys on every push to `main`. A push *is* a deploy of the
+  public demo site (demo-only, no backend). `curl` to Vercel gets
   HTTP 429 from the firewall challenge, verify Vercel with a browser.
 - Docker is not installed on the owner's Mac. The buyer-side test of the bundle
   runs in CI (`Release bundle check`, 22 checks through the shipped nginx).
@@ -79,7 +79,7 @@ it does not match.
    Expected: every line `✔`, exit 0. Any `✘` deletes the tarball: fix, commit,
    rebuild. Record the sha256; it is the one the owner compares later.
 7. **Push and CI** (owner runs the push of the release branch and opens or
-   merges the PR; only the merge into `main` deploys the beta):
+   merges the PR; only the merge into `main` deploys the demo site):
    ```bash
    cd /Users/sebas/Documents/Claude/wireapp && git push -u origin release/X.Y.Z
    ```
@@ -121,9 +121,8 @@ it does not match.
     ```
     Any other `<` line is a key with no English text; any other `>` line is
     an English text with no element. Fix before publishing.
-11. **Hosted beta.** `curl -s https://pcapanalyzer-api.onrender.com/health`
-    shows `"version":"X.Y.Z"`; in a browser,
-    `https://pcap-analyzer-seven.vercel.app/#demo` renders the new build.
+11. **Demo site.** In a browser, `https://pcap-analyzer-seven.vercel.app/#demo`
+    renders the new build (footer shows X.Y.Z if demo data was regenerated).
 12. **Memory.** Update `pcapanalyzer-project-state.md` (version, sha256 and
     build commit, what is live, what is pending) and its line in `MEMORY.md`;
     call `work_state_write` on the release list with `status: done`. Tick the
@@ -136,7 +135,7 @@ it does not match.
 | Bundle | `release/pcapanalyzer-X.Y.Z.tar.gz` | build script ✔ + CI 22/22 + sha256 of real download |
 | Gumroad | `gumroad.com/products/hspgx/edit/content` | reload shows one file |
 | Landing | `landing.html` → artifact ab64246d… | parity diff, then publish with `url` |
-| Hosted beta | push to `main` | `/health` version, `#demo` in browser |
+| Demo site | push to `main` | `#demo` in browser |
 | Memory | `memory/pcapanalyzer-project-state.md` | sha256 and date written |
 
 ## Common mistakes

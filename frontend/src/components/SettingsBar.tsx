@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DEMO_ONLY } from '../demo'
 import { useSettings } from '../settings'
 import { isSupabaseConfigured, supabaseClient } from '../supabase'
 
@@ -36,7 +37,7 @@ export default function SettingsBar() {
 
   return (
     <div className="settings-bar">
-      {isSupabaseConfigured ? (
+      {DEMO_ONLY ? null : isSupabaseConfigured ? (
         userEmail && (
           <div className="account-control">
             <span>{userEmail}</span>

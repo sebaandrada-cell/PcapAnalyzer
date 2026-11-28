@@ -1,4 +1,10 @@
-# Publicar una beta gratuita
+# Montar tu propia instancia multiusuario
+
+> **La beta pública se retiró el 28/11/2026.** La web pública
+> (https://pcap-analyzer-seven.vercel.app) solo muestra la demo, sin cuentas ni
+> backend. PcapAnalyzer se usa instalado en tu equipo ([QUICKSTART.md](QUICKSTART.md)).
+> Esta guía queda para quien quiera montar su propia instancia con cuentas de
+> usuario.
 
 Esta guía publica el frontend en Vercel (`*.vercel.app`), usa Supabase para
 cuentas/datos/almacenamiento y Render para la API. El backend incluye el worker
@@ -46,11 +52,11 @@ la autenticación de cada usuario.
 ## 3. Desplegar API y worker en Render
 
 1. En Render, crea un **Web Service** de tipo Docker con `backend/Dockerfile`,
-   contexto `backend` y comando `python -m app.render_service`. Usa
-   `render.yaml` como referencia de las variables; no crees un Blueprint, porque
-   Render pasaría a gestionar el servicio a partir de ese archivo.
-2. Añade las variables de `render.yaml`. Las marcadas `sync: false` se rellenan
-   a mano desde el proyecto Supabase:
+   contexto `backend`, comando `python -m app.render_service` y health check
+   `/health`.
+2. Añade estas variables. `AUTH_MODE=supabase` y
+   `SUPABASE_STORAGE_BUCKET=pcap-captures`; el resto se rellena a mano desde el
+   proyecto Supabase (las claves y la URI son secretos):
    - `SUPABASE_URL`
    - `SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
@@ -83,6 +89,8 @@ lo vuelve a desplegar.
    - `VITE_SUPABASE_ANON_KEY`: la clave `anon`/publishable de Supabase.
    - `VITE_API_URL`: la URL de Render, por ejemplo
      `https://<tu-servicio>.onrender.com` (sin `/` final).
+   - `VITE_DEMO_ONLY=0`: en Vercel la web se construye por defecto solo con la
+     demo (como la web pública); con `0` muestra el inicio de sesión y usa la API.
 4. Despliega y copia la URL gratuita `https://<tu-app>.vercel.app`.
 5. Vuelve a Render y añade esa URL a `CORS_ORIGINS`. Si conservas el acceso de
    desarrollo local, sepárala con una coma:
@@ -125,7 +133,7 @@ configurar el proveedor, o el botón daría error.
    Site URL y añade `https://<tu-dominio>/**` a Redirect URLs.
 3. En Vercel (Production) añade `VITE_GOOGLE_LOGIN=1` y vuelve a desplegar.
 
-## Límites de esta beta
+## Límites de este despliegue
 
 - Vercel proporciona un subdominio gratuito; no hace falta comprar un dominio
   para probar. GitHub Pages no es adecuado para esta configuración porque la

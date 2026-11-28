@@ -1,4 +1,4 @@
-import { BUY_URL, GITHUB_URL } from '../demo'
+import { BUY_URL, DEMO_ONLY, GITHUB_URL } from '../demo'
 import { useSettings } from '../settings'
 
 // Shown above the dashboard in the public demo: says what the visitor is
@@ -17,9 +17,11 @@ export default function DemoBanner() {
           {t('demo.github')}
         </a>
         {/* Empty fragment: leaves #demo and shows the normal sign-in screen. */}
-        <a className="demo-signin" href="#">
-          {t('demo.signIn')}
-        </a>
+        {!DEMO_ONLY && (
+          <a className="demo-signin" href="#">
+            {t('demo.signIn')}
+          </a>
+        )}
       </span>
     </div>
   )
