@@ -88,3 +88,117 @@ def test_capture_overview_strips_url_queries_without_the_switch(ctx):
     assert "tok-9f8e7d" not in text and "/reset" in text
     ctx.session.content_allowed = True
     assert "tok-9f8e7d" in _dump(capture_overview(ctx))
+
+
+# --- display filters cannot be used as an oracle with the switch off ----------
+
+from app.agent.fields import check_filter  # noqa: E402
+from app.agent.tools import statistics  # noqa: E402
+
+PROBES = [
+    'tcp.payload contains "Sup3r"',
+    'frame contains "PASS"',
+    'frame matches "(?i)pass"',
+    "frame[54:4] == 50:41:53:53",
+    'data.data contains 41',
+    'ftp.request.arg == "Sup3rSecret"',
+    'http.request.uri == "/reset?token=tok-9f8e7d"',
+    'http.request.full_uri contains "token"',
+    '_ws.col.info contains "PASS"',
+    'tcp.port == 21 && frame ~ "PASS"',
+    'len(http.authorization) > 5',
+]
+SAFE = [
+    "tcp.port == 21",
+    "ip.addr == 10.0.0.2 && tcp.flags.syn == 1",
+    'dns.qry.name == "intranet"',
+    'http.host == "intranet"',
+    "tcp.analysis.retransmission || icmp",
+    "!(udp.port == 53) and tcp.len > 0",
+]
+
+
+def test_check_filter_rejects_content_probes_without_the_switch():
+    for probe in PROBES:
+        assert check_filter(probe, False), probe
+        assert check_filter(probe, True) is None, probe
+    for safe in SAFE:
+        assert check_filter(safe, False) is None, safe
+
+
+@needs_tshark
+def test_filter_packets_cannot_probe_content_when_switch_off(ctx):
+    r = filter_packets(ctx, 'tcp.payload contains "Sup3r"', ["frame.number"])
+    assert r.is_error and r.content["error"] == "filter_not_allowed"
+    ok = filter_packets(ctx, "tcp.port == 21", ["frame.number"])
+    assert not ok.is_error and ok.content["returned"] == 1
+    ctx.session.content_allowed = True
+    assert not filter_packets(ctx, 'tcp.payload contains "Sup3r"', ["frame.number"]).is_error
+
+
+@needs_tshark
+def test_statistics_filter_cannot_probe_content_when_switch_off(ctx):
+    r = statistics(ctx, "io_per_interval", display_filter='frame contains "Sup3r"')
+    assert r.is_error and r.content["error"] == "filter_not_allowed"
+    assert not statistics(ctx, "io_per_interval", display_filter="tcp").is_error
+
+
+# --- turning the switch off removes content the AI already saw ----------------
+
+from app.agent.fields import redact_content_history  # noqa: E402
+
+
+def _turn(tool_name, tool_input, text):
+    return [
+        {"role": "assistant", "content": [
+            {"type": "text", "text": "mirando"},
+            {"type": "tool_use", "id": "t1", "name": tool_name, "input": tool_input}]},
+        {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "t1", "content": text, "is_error": False}]},
+    ]
+
+
+def test_redact_history_removes_follow_stream_and_content_fields():
+    history = (
+        [{"role": "user", "content": "investiga"}]
+        + _turn("follow_stream", {"stream_id": 0}, "PASS Sup3rSecret")
+    )
+    history += [dict(m) for m in _turn("filter_packets", {"display_filter": "tcp", "fields": ["tcp.payload"]},
+                                       "50415353")]
+    history[-2]["content"][1]["id"] = history[-1]["content"][0]["tool_use_id"] = "t2"
+    history += [dict(m) for m in _turn("filter_packets", {"display_filter": "tcp", "fields": ["ip.src"]},
+                                       "10.0.0.1")]
+    history[-2]["content"][1]["id"] = history[-1]["content"][0]["tool_use_id"] = "t3"
+
+    cleaned = redact_content_history(history)
+    text = json.dumps(cleaned)
+    assert "Sup3rSecret" not in text and "50415353" not in text
+    assert "10.0.0.1" in text  # metadata results stay
+    assert "Sup3rSecret" in json.dumps(history)  # the input list is not modified
+
+
+def test_patch_switch_off_redacts_history_and_waits_for_running_turn(ctx):
+    from fastapi.testclient import TestClient
+
+    from app import config
+    from app.main import app
+    from app.sessions import session_store
+
+    session = ctx.session
+    session.content_allowed = True
+    session.messages = [{"role": "user", "content": "x"}] + _turn("follow_stream", {"stream_id": 0}, "PASS Sup3rSecret")
+    original = (session_store.get, config.API_TOKENS)
+    session_store.get = lambda sid, tenant: session if sid == session.id else None
+    config.API_TOKENS = ["tok"]
+    try:
+        with TestClient(app, headers={"Authorization": "Bearer tok"}) as client:
+            assert session.lock.acquire(blocking=False)
+            try:  # a turn is running: switching off must wait, the history would come back
+                assert client.patch("/sessions/%s" % session.id, json={"content_allowed": False}).status_code == 409
+            finally:
+                session.lock.release()
+            r = client.patch("/sessions/%s" % session.id, json={"content_allowed": False})
+            assert r.status_code == 200 and r.json()["content_allowed"] is False
+    finally:
+        session_store.get, config.API_TOKENS = original
+    assert "Sup3rSecret" not in json.dumps(session.messages)

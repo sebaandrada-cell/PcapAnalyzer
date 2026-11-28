@@ -57,3 +57,78 @@ def check_fields(fields: List[str], content_allowed: bool) -> List[str]:
         elif not name.startswith(ALLOWED_PREFIXES):
             rejected.append(name)
     return rejected
+
+
+# ---- display filters with the content switch off ------------------------------
+# A filter is an oracle: "does any packet match?" can reveal content one byte
+# at a time (frame contains "P", data == 50:41...). Without the switch a filter
+# may only use header fields from the allowlist, never byte-level operators.
+
+# Header fields useful for tunnel and protocol troubleshooting that may appear
+# in filters (not returned as values unless they are also in ALLOWED_PREFIXES).
+FILTER_EXTRA_PREFIXES: Tuple[str, ...] = (
+    "esp.", "isakmp.", "wg.", "openvpn.", "gre.", "l2tp.", "teredo.", "vxlan.",
+    "ftp.request.command", "ftp.response.code", "smb2.cmd", "smb.cmd",
+)
+_FILTER_BLOCKED: Tuple[str, ...] = URL_FIELDS + ("_ws.col.",)
+_QUOTED = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
+_CONTENT_OPERATORS = re.compile(r"\b(contains|matches)\b|~|\[", re.IGNORECASE)
+_DOTTED = re.compile(r"(?<![\w.:])([A-Za-z_][\w-]*(?:\.[\w-]+)+)")
+_BARE_COMPARED = re.compile(
+    r"(?<![\w.:$])([A-Za-z_][\w-]*)\s*(===|!==|==|!=|<=|>=|<|>|\b(?:eq|ne|gt|lt|ge|le|in)\b)",
+    re.IGNORECASE,
+)
+_KEYWORDS = {"and", "or", "not", "xor", "true", "false"}
+
+
+def check_filter(display_filter: str, content_allowed: bool) -> "str | None":
+    """Why ``display_filter`` is not allowed without the content switch, or None."""
+    if content_allowed:
+        return None
+    text = _QUOTED.sub('""', display_filter)
+    if _CONTENT_OPERATORS.search(text):
+        return "byte-level operators (contains, matches, ~, slices) need packet content"
+    for name in _DOTTED.findall(text):
+        if _is_content(name) or name.startswith(_FILTER_BLOCKED):
+            return "field %s needs packet content" % name
+        if not name.startswith(ALLOWED_PREFIXES + FILTER_EXTRA_PREFIXES):
+            return "field %s is not a header field" % name
+    for name, _ in _BARE_COMPARED.findall(text):
+        if name.lower() not in _KEYWORDS:
+            return "comparing protocol %s compares its raw bytes" % name
+    return None
+
+
+_REDACTED = "[removed: the user turned packet content off]"
+
+
+def _shows_content(name: str, tool_input: dict) -> bool:
+    if name == "follow_stream":
+        return True
+    if name == "filter_packets" and any(_is_content(str(f)) for f in tool_input.get("fields") or []):
+        return True
+    flt = tool_input.get("display_filter")
+    return name in ("filter_packets", "statistics") and bool(flt) and check_filter(str(flt), False) is not None
+
+
+def redact_content_history(messages: List[dict]) -> List[dict]:
+    """Copy of ``messages`` where results that carried packet content are replaced."""
+    hidden = {
+        block.get("id")
+        for message in messages if message.get("role") == "assistant" and isinstance(message.get("content"), list)
+        for block in message["content"]
+        if isinstance(block, dict) and block.get("type") == "tool_use"
+        and _shows_content(str(block.get("name")), block.get("input") or {})
+    }
+    cleaned = []
+    for message in messages:
+        content = message.get("content")
+        if isinstance(content, list) and any(
+                isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id") in hidden
+                for b in content):
+            content = [dict(b, content=_REDACTED)
+                       if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id") in hidden
+                       else b for b in content]
+            message = dict(message, content=content)
+        cleaned.append(message)
+    return cleaned

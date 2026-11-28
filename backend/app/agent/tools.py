@@ -16,7 +16,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from .. import config
 from ..sessions import Session
 from . import stats_parse
-from .fields import SENSITIVE_INFO_PROTOCOLS, URL_FIELDS, check_fields, strip_query
+from .fields import SENSITIVE_INFO_PROTOCOLS, URL_FIELDS, check_fields, check_filter, strip_query
 from .masking import mask_sensitive
 from .stream_metrics import StreamPacket, compute_stream_metrics, select_rows
 from .tshark_run import ToolError, ToolTimeout, run_tshark, run_tshark_bounded, validate_filter
@@ -90,6 +90,13 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
 
 
 # ---- privacy without the content switch ---------------------------------------
+def _filter_not_allowed(reason: str) -> ToolResult:
+    return _error(
+        "filter_not_allowed",
+        message=reason,
+        hint="Without 'allow packet content' filters may only use header fields "
+             "(ip., tcp., udp., dns., tls.handshake., http.host...); ask the user to enable it.",
+    )
 def _redact_value(name: str, value: str, protocols: List[str]) -> str:
     """Hide credentials and URL queries that header fields can still carry."""
     if name == "_ws.col.info":
@@ -120,6 +127,9 @@ def filter_packets(
             fields=rejected,
             hint="Solo cabeceras y metadatos; el contenido requiere que el usuario active «permitir contenido».",
         )
+    blocked = check_filter(display_filter, ctx.session.content_allowed)
+    if blocked:
+        return _filter_not_allowed(blocked)
     try:
         validate_filter(ctx.pcap_path, display_filter)
     except ToolError as exc:
@@ -204,6 +214,9 @@ def statistics(
     """Aggregates from ``tshark -z``: where is the traffic and where are the symptoms."""
     if kind not in STAT_KINDS:
         return _error("unknown_kind", kinds=list(STAT_KINDS))
+    blocked = check_filter(display_filter or "", ctx.session.content_allowed)
+    if blocked:
+        return _filter_not_allowed(blocked)
     if display_filter:
         try:
             validate_filter(ctx.pcap_path, display_filter)
@@ -425,7 +438,9 @@ TOOL_DEFINITIONS: List[Dict[str, Any]] = [
             "Apply a real Wireshark display filter to the capture and return the requested fields per "
             "matching packet (frame.number is always included). Use it to verify a hypothesis or list "
             "specific packets; prefer statistics/stream_detail for aggregates. Payload fields "
-            "(tcp.payload, data.data, http.file_data...) need the user's content switch." + _TRUNCATION_NOTE
+            "(tcp.payload, data.data, http.file_data...) need the user's content switch. Without it the "
+            "display filter may only use header fields: no contains, matches, ~ or [slices], and no "
+            "comparisons on content fields, URLs or _ws.col.*." + _TRUNCATION_NOTE
         ),
         "strict": True,
         "input_schema": _schema({

@@ -55,7 +55,7 @@ export default function SessionBar({
         remaining != null && <span aria-live="off">{t('session.expiresIn', { mmss: mmss(Math.max(remaining, 0)) })}</span>
       )}
       <label title={t('session.contentWarning')}>
-        <input type="checkbox" checked={contentAllowed} disabled={expired} onChange={(e) => toggle(e.target.checked)} />{' '}
+        <input type="checkbox" checked={contentAllowed} disabled={expired || (streaming && contentAllowed)} onChange={(e) => toggle(e.target.checked)} />{' '}
         {t('session.content')}
       </label>
       <span className="spacer" />
