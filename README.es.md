@@ -25,10 +25,9 @@ wireapp/
 │   └── requirements-dev.txt
 ├── frontend/                 # Dashboard React + Recharts (Vite)
 │   ├── src/                  # api.ts, i18n.ts, componentes y tests (*.test.ts)
-│   └── api/contacto.js       # Función del formulario de contacto (solo beta alojada)
+│   └── api/contacto.js       # Función del formulario de contacto (solo web pública)
 ├── supabase/migrations/      # Esquema y políticas RLS del modo Supabase
 ├── docker-compose.yml, start.sh   # Instalación propia
-├── render.yaml               # Referencia del servicio de la beta en Render
 └── .github/workflows/        # CI: tests, gitleaks y comprobación del paquete
 ```
 
@@ -58,13 +57,12 @@ La presencia de tshark se comprueba al arrancar (se loguea con claridad si falta
 
 ## Puesta en marcha
 
-### Beta pública gratuita
+### Web pública y despliegue multiusuario
 
-Para publicar una beta con frontend en Vercel, autenticación/almacenamiento en
-Supabase y API/worker en Render, sigue [DEPLOYMENT.md](DEPLOYMENT.md). Render
-asigna una URL gratuita para la API y Vercel un subdominio `vercel.app` para la
-web. El plan gratuito de Render puede suspender el backend; es solo para pruebas
-beta, sin disponibilidad garantizada.
+La web pública (https://pcap-analyzer-seven.vercel.app/#demo) solo muestra la
+demo: no tiene cuentas ni backend, y no se sube ninguna captura. La beta alojada
+se retiró el 28/11/2026. Si quieres montar tu propia instancia con cuentas de
+usuario (Vercel + Supabase + Render), sigue [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Con Docker (variante on-premise, Fase 4)
 

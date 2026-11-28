@@ -24,7 +24,7 @@ import TopTalkers from './components/TopTalkers'
 import TrafficChart from './components/TrafficChart'
 import UploadScreen from './components/UploadScreen'
 import SupabaseAuthGate from './components/SupabaseAuthGate'
-import { loadDemo, useDemoRoute, type DemoData } from './demo'
+import { DEMO_ONLY, loadDemo, useDemoRoute, type DemoData } from './demo'
 import { useSettings } from './settings'
 import { isSupabaseConfigured } from './supabase'
 import CookieNotice from './components/CookieNotice'
@@ -188,7 +188,7 @@ function DemoView() {
       <SettingsBar />
       <div className="upload-wrap">
         <p className={failed ? 'upload-error' : 'sub'}>{t(failed ? 'demo.error' : 'demo.loading')}</p>
-        {failed && (
+        {failed && !DEMO_ONLY && (
           <a className="demo-signin" href="#">
             {t('demo.back')}
           </a>
@@ -200,6 +200,7 @@ function DemoView() {
 
 function Routes() {
   const demoRoute = useDemoRoute()
+  if (DEMO_ONLY) return <DemoView />
   if (!isSupabaseConfigured) return <Dashboard />
   // The demo only exists in the hosted build (Supabase configured): the
   // self-hosted download keeps its single token-protected dashboard.

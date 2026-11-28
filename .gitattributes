@@ -6,8 +6,7 @@
 PLAN-DIFUSION.md  export-ignore
 landing.html      export-ignore
 
-# Our own hosted beta (names our infrastructure) and agent tooling
-render.yaml       export-ignore
+# Agent tooling
 CLAUDE.md         export-ignore
 .claude           export-ignore
 

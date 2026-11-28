@@ -1,5 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { demoOnlyDefault } from './src/demoOnly.ts'
+
+// Vercel builds are demo-only (see src/demoOnly.ts). Vite reads VITE_* from
+// process.env after this file runs, so the default is set here.
+const demoOnly = demoOnlyDefault(process.env)
+if (demoOnly !== undefined) process.env.VITE_DEMO_ONLY = demoOnly
 
 // Dev proxy: the frontend talks to same-origin paths and Vite forwards them
 // to the FastAPI backend, so no CORS is involved during development.
