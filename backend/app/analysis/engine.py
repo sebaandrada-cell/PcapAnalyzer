@@ -145,6 +145,11 @@ class IcmpFragEvent:
     src: str  # router reporting the bottleneck
     dst: str  # sender of the too-big packet
     mtu: int
+    # The packet the ICMP quotes (its flow), when the capture shows it.
+    quoted_src: Optional[str] = None
+    quoted_dst: Optional[str] = None
+    quoted_proto: Optional[int] = None  # 50 = ESP, 17 = UDP (NAT-T on 4500)
+    quoted_ports: Tuple[int, ...] = ()
 
 
 @dataclass
@@ -180,6 +185,8 @@ class FragGroup:
     bytes: int = 0
     has_first: bool = False
     has_last: bool = False  # saw the MF=0, offset>0 fragment
+    first_len: int = 0  # IP length of the first fragment: the fragmenter's MTU is at least this
+    ipsec_port: bool = False  # UDP 500/4500 seen on the reassembled datagram (IKE / NAT-T)
 
 
 @dataclass
@@ -481,6 +488,27 @@ def _as_list(value) -> list:
     if value is None:
         return []
     return value if isinstance(value, list) else [value]
+
+
+IPSEC_UDP_PORTS = {500, 4500}  # IKE and NAT-T (ESP in UDP)
+
+
+def _quoted_flow(layers: dict, family: str) -> dict:
+    """Flow of the packet an ICMP error quotes: the second IP header in the frame.
+    The ICMP itself has no UDP header, so a quoted UDP header is the first one."""
+    srcs = _as_list(layers.get(family + "_src"))
+    dsts = _as_list(layers.get(family + "_dst"))
+    if len(srcs) < 2 or len(dsts) < 2:
+        return {}
+    protos = _as_list(layers.get("ip_proto")) if family == "ip" else []
+    ports = tuple(p for p in (_opt_int(fget(layers, "udp.srcport")),
+                              _opt_int(fget(layers, "udp.dstport"))) if p is not None)
+    return {
+        "quoted_src": _sanitize(str(srcs[1]), 45),
+        "quoted_dst": _sanitize(str(dsts[1]), 45),
+        "quoted_proto": _opt_int(str(protos[1])) if len(protos) > 1 else None,
+        "quoted_ports": ports,
+    }
 
 
 def _expert_messages(layers: dict) -> List[Tuple[str, str, str]]:
@@ -996,11 +1024,13 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             state.icmp_frag_events.append(IcmpFragEvent(
                 ts=ts, src=src, dst=dst,
                 mtu=int(fget(layers, "icmp.mtu", "0") or 0),
+                **_quoted_flow(layers, "ip"),
             )) if len(state.icmp_frag_events) < config.MAX_ICMP_EVENTS else state.truncated_sections.add("icmp")
         elif fget(layers, "icmpv6.type") == "2":
             state.icmp_frag_events.append(IcmpFragEvent(
                 ts=ts, src=src, dst=dst,
                 mtu=int(fget(layers, "icmpv6.mtu", "0") or 0),
+                **_quoted_flow(layers, "ipv6"),
             )) if len(state.icmp_frag_events) < config.MAX_ICMP_EVENTS else state.truncated_sections.add("icmp")
 
     # ICMP / ICMPv6 errors that point at a routing, firewall or host problem.
@@ -1054,6 +1084,11 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             group.bytes += length
             if frag_offset == 0 and field_bool(layers, "ip.flags.mf"):
                 group.has_first = True
+                group.first_len = _opt_int(fget(layers, "ip.len")) or 0
+            # tshark shows the UDP header on the frame that completes reassembly
+            if {_opt_int(fget(layers, "udp.srcport")),
+                    _opt_int(fget(layers, "udp.dstport"))} & IPSEC_UDP_PORTS:
+                group.ipsec_port = True
             if frag_offset > 0 and not field_bool(layers, "ip.flags.mf"):
                 group.has_last = True
 

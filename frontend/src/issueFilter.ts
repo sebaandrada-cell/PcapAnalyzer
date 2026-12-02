@@ -99,6 +99,11 @@ export function issueFilter(issue: Issue): string | null {
     const destination = str(ev['destination'])
     if (source && destination) return `${addr(source)} && ${addr(destination)} && _ws.col.info matches "fragment"`
   }
+  if (issue.type === 'ipsec_outer_fragmentation') {
+    const a = str(ev['gateway_a'])
+    const b = str(ev['gateway_b'])
+    if (a && b) return `${addr(a)} && ${addr(b)} && _ws.col.info matches "fragment"`
+  }
   if (issue.type === 'arp_storm') return 'arp && _ws.col.info contains "Who has"'
 
   const ip = str(ev['ip'])

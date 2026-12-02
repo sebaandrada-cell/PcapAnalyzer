@@ -19,7 +19,7 @@ wireapp/
 │   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
 │   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
 │   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
-│   │   └── detectors/        # 27 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   │   └── detectors/        # 28 módulos, uno por patrón (lista en __init__.py: DETECTORS)
 │   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
@@ -287,8 +287,9 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `tunnel_renegotiation` | ≥ `TUNNEL_RENEGOTIATION_MIN` (4) handshakes completados en un túnel, uno cada menos de `TUNNEL_RENEGOTIATION_MAX_INTERVAL_S` (60 s) de media: el túnel se cae y vuelve | `warning` |
 | `ip_fragments_incomplete` | Se vio fragmento inicial sin fragmento final; alerta de visibilidad incompleta, no prueba pérdida | `warning` |
 | `ip_fragmentation_high` | > 5 % de los paquetes son fragmentos IP | `warning` |
-| `icmp_frag_needed` | ICMP Fragmentation Needed / ICMPv6 Packet Too Big (MTU del camino) | `warning` |
-| `pmtud_blackhole` | ≥ 3 retransmisiones de segmentos tamaño-MSS sin ningún ICMP frag-needed → PMTUD roto | `warning` |
+| `icmp_frag_needed` | ICMP Fragmentation Needed / ICMPv6 Packet Too Big (MTU del camino). Si cita un paquete ESP o NAT-T, indica que el túnel IPsec no cabe en el camino | `warning` |
+| `pmtud_blackhole` | ≥ 3 retransmisiones de segmentos tamaño-MSS sin ningún ICMP frag-needed sobre ese mismo flujo → PMTUD roto | `warning` |
+| `ipsec_outer_fragmentation` | Paquetes ESP o NAT-T (UDP 4500) fragmentados después de cifrar entre dos gateways; muestra el tamaño del primer fragmento | `info` (uno, completo) / `warning` (≥ 3 o con fragmento perdido) |
 | `mss_low` | MSS negociado < 1300 bytes (overhead de túnel/VPN en el camino) | `info` |
 | `tcp_slow_handshake` | SYN → SYN-ACK > 500 ms (latencia alta o servidor saturado) | `warning` |
 | `dns_servfail` | Respuestas SERVFAIL de un servidor DNS | `warning` |
@@ -326,7 +327,7 @@ agente de IA y el PDF:
 Umbrales: `DUP_FRAME_WINDOW_S`, `QUALITY_DUP_WARN_PCT`, `QUALITY_ONE_WAY_WARN_PCT`,
 `QUALITY_ONE_WAY_INFO_PCT`, `QUALITY_MIDSTREAM_INFO_PCT`.
 
-Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`.
+Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `IPSEC_FRAG_MIN`, `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`.
 
 ### Qué diagnostica por capa OSI
 

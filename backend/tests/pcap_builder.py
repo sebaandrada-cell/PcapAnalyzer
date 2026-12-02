@@ -129,9 +129,16 @@ def dns_response(txid: int, name: str, addr: str = None, rcode: int = 0) -> byte
 
 
 def icmp_frag_needed(src: str, dst: str, mtu: int,
-                     orig_src: str, orig_dst: str) -> bytes:
-    """ICMP type 3 code 4 (Fragmentation Needed) quoting the original packet."""
-    orig = ipv4(orig_src, orig_dst, 17, struct.pack("!HHHH", 40000, 9999, 1508, 0))
+                     orig_src: str, orig_dst: str, orig_proto: int = 17,
+                     orig_dport: int = 9999) -> bytes:
+    """ICMP type 3 code 4 (Fragmentation Needed) quoting the original packet
+    (a UDP datagram by default, or ESP with orig_proto=50)."""
+    if orig_proto == 50:
+        quoted = struct.pack("!II", 0x1001, 1)
+    else:
+        quoted = struct.pack("!HHHH", 40000 if orig_dport != 4500 else 4500,
+                             orig_dport, 1508, 0)
+    orig = ipv4(orig_src, orig_dst, orig_proto, quoted)
     icmp = struct.pack("!BBHHH", 3, 4, 0, 0, mtu) + orig[:28]
     csum = _checksum(icmp)
     icmp = icmp[:2] + struct.pack("!H", csum) + icmp[4:]
@@ -173,20 +180,33 @@ def arp_announce(sender_mac: bytes, sender_ip: str) -> bytes:
     return MAC_BCAST + sender_mac + b"\x08\x06" + payload
 
 
+def ip_fragments(src: str, dst: str, proto: int, payload: bytes, ip_id: int,
+                 mtu: int = 1500, drop_last: bool = False):
+    """Return the IPv4 fragments of one datagram that does not fit in mtu."""
+    step = (mtu - 20) // 8 * 8
+    frags = []
+    offset = 0
+    while offset < len(payload):
+        chunk = payload[offset:offset + step]
+        last = offset + len(chunk) >= len(payload)
+        flags_frag = (0 if last else 0x2000) | (offset // 8)
+        frags.append(ipv4(src, dst, proto, chunk, ip_id=ip_id, flags_frag=flags_frag))
+        offset += len(chunk)
+    return frags[:-1] if drop_last else frags
+
+
 def udp_fragments(src: str, dst: str, sport: int, dport: int,
                   data_len: int, ip_id: int, drop_last: bool = False):
     """Return the IPv4 fragments of one oversized UDP datagram."""
-    data = b"z" * data_len
-    udp_packet = struct.pack("!HHHH", sport, dport, 8 + data_len, 0) + data
-    frags = []
-    offset = 0
-    while offset < len(udp_packet):
-        chunk = udp_packet[offset:offset + 1480]
-        last = offset + len(chunk) >= len(udp_packet)
-        flags_frag = (0 if last else 0x2000) | (offset // 8)
-        frags.append(ipv4(src, dst, 17, chunk, ip_id=ip_id, flags_frag=flags_frag))
-        offset += len(chunk)
-    return frags[:-1] if drop_last else frags
+    udp_packet = struct.pack("!HHHH", sport, dport, 8 + data_len, 0) + b"z" * data_len
+    return ip_fragments(src, dst, 17, udp_packet, ip_id, drop_last=drop_last)
+
+
+def esp_fragments(src: str, dst: str, spi: int, seq: int, size: int, ip_id: int,
+                  drop_last: bool = False):
+    """One ESP packet of `size` payload bytes, fragmented after encryption."""
+    payload = struct.pack("!II", spi, seq) + b"\xaa" * (size - 8)
+    return ip_fragments(src, dst, 50, payload, ip_id, drop_last=drop_last)
 
 
 TLS_ALERT_HANDSHAKE_FAILURE = b"\x15\x03\x03\x00\x02\x02\x28"  # fatal (2), handshake_failure (40)

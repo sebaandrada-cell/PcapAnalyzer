@@ -46,44 +46,89 @@ def _detect_mss_low(state, issues: List[Issue]) -> None:
         )
 
 
+_IPSEC_UDP_PORTS = {500, 4500}
+
+
+def _quotes_tunnel(event) -> bool:
+    """The ICMP is about an encrypted IPsec packet (ESP, or NAT-T / IKE in UDP)."""
+    if event.quoted_proto == 50:
+        return True
+    return event.quoted_proto in (17, None) and bool(set(event.quoted_ports) & _IPSEC_UDP_PORTS)
+
+
 def _detect_icmp_frag_needed(state, issues: List[Issue]) -> None:
     grouped = {}
     for event in state.icmp_frag_events:
-        grouped.setdefault((event.src, event.dst, event.mtu), []).append(event)
-    for idx, ((router, host, mtu), events) in enumerate(grouped.items()):
+        key = (event.src, event.dst, event.mtu, _quotes_tunnel(event))
+        grouped.setdefault(key, []).append(event)
+    for idx, ((router, host, mtu, tunnel), events) in enumerate(grouped.items()):
+        quoted = next((e for e in events if e.quoted_dst), None)
+        evidence = {"router": router, "affected_host": host,
+                    "path_mtu": mtu, "events": len(events), "tunnel_outer": tunnel}
+        if quoted is not None:
+            evidence.update(quoted_src=quoted.quoted_src, quoted_dst=quoted.quoted_dst,
+                            quoted_proto=quoted.quoted_proto)
+        if tunnel:
+            peer = quoted.quoted_dst if quoted is not None else "?"
+            title = "El túnel IPsec no cabe en el camino (MTU %d)" % mtu
+            detail = (
+                "El router %s avisó %d vez/veces al gateway %s de que sus paquetes "
+                "cifrados del túnel IPsec hacia %s no caben en el camino (MTU %d). "
+                "El paquete ya va cifrado: lo que no cabe es el tráfico interior más "
+                "el overhead del túnel. Baja el MTU de la interfaz del túnel o ajusta "
+                "el MSS de TCP en el gateway (MSS clamping); si no, los paquetes "
+                "grandes se fragmentarán o se perderán." % (router, len(events), host,
+                                                          peer, mtu))
+            title_en = "IPsec tunnel does not fit the path (MTU %d)" % mtu
+            detail_en = (
+                "Router %s told gateway %s (%d notice(s)) that its encrypted IPsec "
+                "packets towards %s do not fit the path (MTU %d). The packet is "
+                "already encrypted: what does not fit is the inner traffic plus the "
+                "tunnel overhead. Lower the MTU of the tunnel interface or clamp the "
+                "TCP MSS on the gateway; otherwise large packets will be fragmented "
+                "or lost." % (router, host, len(events), peer, mtu))
+        else:
+            title = "ICMP Fragmentation Needed (MTU %d en el camino)" % mtu
+            detail = (
+                "El router %s notificó a %s que sus paquetes exceden el MTU "
+                "del camino (%d bytes, %d aviso(s)). Si el emisor no reduce "
+                "el tamaño, ese tráfico se perderá." % (router, host, mtu,
+                                                        len(events)))
+            title_en = "ICMP Fragmentation Needed (path MTU %d)" % mtu
+            detail_en = (
+                "Router %s told %s that its packets exceed the path MTU "
+                "(%d bytes, %d notice(s)). If the sender does not reduce the "
+                "size, that traffic will be lost." % (router, host, mtu, len(events)))
         issues.append(
             Issue(
                 id="icmp-frag-needed-%d" % idx,
                 type="icmp_frag_needed",
                 severity="warning",
-                title="ICMP Fragmentation Needed (MTU %d en el camino)" % mtu,
-                detail=(
-                    "El router %s notificó a %s que sus paquetes exceden el MTU "
-                    "del camino (%d bytes, %d aviso(s)). Si el emisor no reduce "
-                    "el tamaño, ese tráfico se perderá." % (router, host, mtu,
-                                                            len(events))
-                ),
-                title_en="ICMP Fragmentation Needed (path MTU %d)" % mtu,
-                detail_en=(
-                    "Router %s told %s that its packets exceed the path MTU "
-                    "(%d bytes, %d notice(s)). If the sender does not reduce the "
-                    "size, that traffic will be lost."
-                    % (router, host, mtu, len(events))
-                ),
+                title=title,
+                detail=detail,
+                title_en=title_en,
+                detail_en=detail_en,
                 conversation="%s <-> %s" % (router, host),
-                evidence={"router": router, "affected_host": host,
-                          "path_mtu": mtu, "events": len(events)},
+                evidence=evidence,
             )
         )
+
+
+def _icmp_explains(conv, event) -> bool:
+    """An ICMP about this flow means PMTUD works for it (no black hole). Without
+    the quoted packet, fall back to "the ICMP reached one of the endpoints"."""
+    if event.quoted_src and event.quoted_dst:
+        return {event.quoted_src, event.quoted_dst} == {conv.src, conv.dst}
+    return event.dst in (conv.src, conv.dst)
 
 
 def _detect_pmtud_blackhole(state, issues: List[Issue]) -> None:
     for conv in state.tcp_convs.values():
         if conv.full_size_retrans < config.PMTUD_MIN_FULLSIZE_RETRANS:
             continue
-        # If an ICMP frag-needed reached either peer this is not a black hole;
+        # An ICMP frag-needed about this flow means it is not a black hole;
         # the icmp_frag_needed issue already covers it.
-        if any(e.dst in (conv.src, conv.dst) for e in state.icmp_frag_events):
+        if any(_icmp_explains(conv, e) for e in state.icmp_frag_events):
             continue
         issues.append(
             Issue(

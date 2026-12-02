@@ -117,6 +117,9 @@ TCP_HANDSHAKE_SLOW_S = float(os.environ.get("TCP_HANDSHAKE_SLOW_S", 0.5))
 MSS_LOW_THRESHOLD = _int_env("MSS_LOW_THRESHOLD", 1300)
 PMTUD_MIN_FULLSIZE_RETRANS = _int_env("PMTUD_MIN_FULLSIZE_RETRANS", 3)
 FRAG_HIGH_PCT = float(os.environ.get("FRAG_HIGH_PCT", 5.0))
+# IPsec packets fragmented after encryption before it becomes a warning
+# (any lost fragment is always a warning).
+IPSEC_FRAG_MIN = _int_env("IPSEC_FRAG_MIN", 3)
 ESP_ONE_WAY_MIN = _int_env("ESP_ONE_WAY_MIN", 3)
 IKE_NO_RESPONSE_MIN = _int_env("IKE_NO_RESPONSE_MIN", 2)
 # WireGuard / OpenVPN handshake requests with no answer before reporting it.
