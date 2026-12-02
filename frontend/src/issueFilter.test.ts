@@ -42,6 +42,7 @@ test('every generated filter compiles with the display-filter engine', () => {
     issue('ip_duplicate', { ip: '10.0.0.9' }),
     issue('arp_storm', {}),
     issue('ip_fragmentation_high', {}),
+    issue('ipsec_outer_fragmentation', { gateway_a: '198.51.100.1', gateway_b: '203.0.113.1' }),
     issue('esp_one_way', {}),
     issue('ike_no_response', {}),
   ]
@@ -107,4 +108,9 @@ test('security issues map to filters the local subset can run', () => {
     assert.equal(filter, expected, sample.type)
     assert.ok(compileFilter(filter!).ok, `${sample.type}: ${filter}`)
   }
+})
+
+test('IPsec fragmentation points at the fragments between the two gateways', () => {
+  const filter = issueFilter(issue('ipsec_outer_fragmentation', { gateway_a: '198.51.100.1', gateway_b: '203.0.113.1' }))
+  assert.equal(filter, 'ip.addr == 198.51.100.1 && ip.addr == 203.0.113.1 && _ws.col.info matches "fragment"')
 })

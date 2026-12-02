@@ -45,6 +45,9 @@ _NEXT_STEP_BY_TYPE = {
                                "MTU de los enlaces intermedios.",
     "pmtud_blackhole": "Permite ICMP tipo 3/código 4 en los firewalls del camino o "
                        "ajusta el MSS clamping en el router.",
+    "ipsec_outer_fragmentation": "Baja el MTU de la interfaz del túnel o ajusta el MSS "
+                                 "clamping en el gateway para que el paquete cifrado "
+                                 "quepa sin fragmentar.",
     "dns_unanswered": "Comprueba la disponibilidad del servidor DNS y que UDP 53 no "
                       "esté filtrado.",
     "dns_slow": "Mide la latencia hacia el servidor DNS y valora usar un resolver "
@@ -110,6 +113,9 @@ _NEXT_STEP_BY_TYPE_EN = {
                                "the MTU of the intermediate links.",
     "pmtud_blackhole": "Allow ICMP type 3/code 4 on the firewalls along the path or "
                        "adjust MSS clamping on the router.",
+    "ipsec_outer_fragmentation": "Lower the MTU of the tunnel interface or clamp the TCP "
+                                 "MSS on the gateway so the encrypted packet fits without "
+                                 "fragmenting.",
     "dns_unanswered": "Check the availability of the DNS server and that UDP 53 is "
                       "not filtered.",
     "dns_slow": "Measure the latency to the DNS server and consider using a closer "
@@ -259,7 +265,8 @@ _QUERY_RULES: List[Tuple[Tuple[str, ...], str, str, Tuple[str, ...]]] = [
     (("fragment", "mtu", "mss"),
      "ip.flags.mf == 1 || ip.frag_offset > 0 || icmp.type == 3",
      "Fragmentos IP y avisos de MTU",
-     ("ip_fragmentation_high", "ip_fragments_incomplete", "icmp_frag_needed", "mss_low")),
+     ("ip_fragmentation_high", "ip_fragments_incomplete", "icmp_frag_needed", "mss_low",
+      "ipsec_outer_fragmentation")),
     (("arp", "duplicad", "spoof"),
      "arp",
      "Tráfico ARP",

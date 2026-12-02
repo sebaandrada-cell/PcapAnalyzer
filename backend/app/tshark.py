@@ -44,6 +44,7 @@ FIELDS: List[str] = [
     "ipv6.dst",
     "ip.id",
     "ip.proto",
+    "ip.len",
     "ip.flags.mf",
     "ip.frag_offset",
     "tcp.stream",
