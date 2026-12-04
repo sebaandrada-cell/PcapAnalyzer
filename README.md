@@ -9,7 +9,7 @@ It runs on your own machine, so captures never leave your network.
 **Free and open source (Apache 2.0). Status: beta.**
 
 - Try it without installing anything: <https://pcap-analyzer-seven.vercel.app/#demo>
-- Download: <https://sebaandrada6.gumroad.com/l/hspgx> (free) or clone this repository.
+- Download: <https://sebaandrada6.gumroad.com/l/hspgx> (free), the same package from [GitHub Releases](https://github.com/sebaandrada-cell/PcapAnalyzer/releases/latest), or clone this repository.
 
 ## What it does
 

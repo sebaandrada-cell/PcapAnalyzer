@@ -12,7 +12,7 @@ quiere perder media hora leyendo paquetes.
 
 | | |
 |---|---|
-| Paquete 1.5.3 (MTU en túneles IPsec: paquetes fragmentados después de cifrar, ICMP «Fragmentation Needed» sobre el propio túnel, agujero negro PMTUD comprobado por flujo; 28 detectores) | ☐ pendiente de subir a Gumroad |
+| Paquete 1.5.3 (MTU en túneles IPsec: paquetes fragmentados después de cifrar, ICMP «Fragmentation Needed» sobre el propio túnel, agujero negro PMTUD comprobado por flujo; 28 detectores) | ☑ subido a Gumroad el 2026-12-04 (sha256 de la descarga real verificado) y publicado en GitHub Releases (v1.5.3), porque Chrome bloquea la descarga desde Gumroad como «peligrosa» y desde GitHub no |
 | Paquete 1.5.2 (privacidad: sin el interruptor de contenido la IA ya no puede usar filtros como oráculo del contenido, y apagarlo borra lo ya leído; documentación corregida) | ☑ subido a Gumroad el 2026-11-28 (sha256 verificado en el archivo que sirve Gumroad) |
 | Paquete 1.5.1 (arreglo de privacidad: sin el interruptor de contenido la IA ya no ve los logins en claro de FTP/POP/IMAP/SMTP/Telnet ni los query strings de las URL) | ☑ subido a Gumroad el 2026-11-27 (sha256 verificado en el archivo que sirve Gumroad) |
 | Paquete 1.5.0 (gratis, Apache 2.0; 27 detectores con seguridad, túneles y tormenta ARP; app en inglés según el navegador) | ☑ subido a Gumroad el 2026-11-20 a 0 € (sustituye al 1.4.1; sha256 verificado en el archivo que sirve Gumroad) |

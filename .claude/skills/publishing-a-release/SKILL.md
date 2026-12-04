@@ -29,7 +29,7 @@ the owner's explicit OK for that specific action, in that specific session.
   `docs/superpowers`) and the memory directory do not change the bundle, so
   bookkeeping commits after the build do not invalidate the sha256. Record the
   commit the bundle was built from next to the sha256.
-- There are no git tags and no CHANGELOG. Do not invent either.
+- Tags exist only as GitHub Releases (`vX.Y.Z`, from 1.5.3 on, created by `gh release create`). There is no CHANGELOG; do not invent one.
 - Never message buyers, never post on LinkedIn or anywhere else. The owner only
   wants purchase simulations until the legal side is closed.
 - Vercel redeploys on every push to `main`. A push *is* a deploy of the
@@ -100,12 +100,23 @@ it does not match.
    Product page texts: `https://gumroad.com/products/hspgx/edit`; after
    saving, read the public page `https://sebaandrada6.gumroad.com/l/hspgx`
    and confirm the new numbers appear.
-9. **Hash of the real download.** The owner downloads from
-   `https://app.gumroad.com/library` and runs:
+   **GitHub Release** (same OK as Gumroad): since 1.5.3 Chrome blocks the
+   Gumroad download as "dangerous" (the same bytes download fine from
+   GitHub), so every release also goes to GitHub Releases, and the Gumroad
+   description links to `/releases/latest`. Notes in Spanish with the sha256:
+   ```bash
+   cd /Users/sebas/Documents/Claude/wireapp && gh release create vX.Y.Z release/pcapanalyzer-X.Y.Z.tar.gz --target <build commit> --title "PcapAnalyzer X.Y.Z" --notes-file <notes.md> --latest
+   ```
+   Verify: `curl -sL` the asset URL and compare its sha256.
+9. **Hash of the real download.** The owner is the seller, so the product
+   is not in their Gumroad Library: download with the "Download" button of
+   `https://gumroad.com/products/hspgx/edit/content` and run:
    ```bash
    shasum -a 256 /Users/sebas/Downloads/pcapanalyzer-X.Y.Z.tar.gz
    ```
-   It must equal the sha256 of step 6. If Safari unpacked it, re-download.
+   It must equal the sha256 of step 6. Chrome keeps it as
+   `Unconfirmed N.crdownload` (hash that file). Safari unpacks it to `.tar`:
+   compare with `gunzip -c release/pcapanalyzer-X.Y.Z.tar.gz | shasum -a 256`.
 10. **Landing** (needs OK): source is `landing.html`, published as artifact
     `https://claude.ai/code/artifact/ab64246d-a88b-42d3-8fdb-617849352f6d`.
     `Artifact read` that url first, then publish with `url` so the link stays.
