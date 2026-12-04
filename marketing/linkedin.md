@@ -19,7 +19,7 @@ Verlo en Wireshark es cuestión de saber qué buscar. Encontrarlo entre decenas 
 Por eso he hecho PcapAnalyzer: subes un .pcap o .pcapng (también .gz) y te dice qué falla, por qué y qué mirar después.
 
 Lo que hace:
-- Detecta 27 tipos de problema, también de seguridad: bloqueos de firewall (SYN→RST), retransmisiones y ACK duplicados, pérdida y reordenamiento, ventana cero o llena, PMTUD, fragmentación, errores ICMP, DNS sin respuesta o lento, fallos TLS, túneles VPN e IPs duplicadas.
+- Detecta 28 tipos de problema, también de seguridad: bloqueos de firewall (SYN→RST), retransmisiones y ACK duplicados, pérdida y reordenamiento, ventana cero o llena, PMTUD, fragmentación, errores ICMP, DNS sin respuesta o lento, fallos TLS, túneles VPN e IPs duplicadas.
 - Investigación con IA: la IA aplica filtros reales, mira los flujos y las estadísticas, y entrega veredicto, hallazgos con evidencia (paquetes y filtros clicables), causa probable y qué hacer. Después le preguntas lo que falte. Con tu propia clave de Anthropic; sin clave funciona en modo demo, con texto generado sin IA.
 - Filtros estilo Wireshark sobre la lista de paquetes, colores, exportación CSV e información experta.
 - Informe en PDF, interfaz en español e inglés, tema claro y oscuro.

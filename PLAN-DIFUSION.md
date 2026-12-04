@@ -1,6 +1,6 @@
 # Plan de difusión — PcapAnalyzer (v2 · 24-oct-2026)
 
-**Producto:** PcapAnalyzer 1.5.2 · descarga self-hosted · gratis y de código abierto (Apache 2.0)
+**Producto:** PcapAnalyzer 1.5.3 · descarga self-hosted · gratis y de código abierto (Apache 2.0)
 **Compra:** https://sebaandrada6.gumroad.com/l/hspgx
 **Landing (ES/EN, pública):** https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv
 **Público:** sysadmins, MSPs y NOC de primer nivel. Gente que ya usa Wireshark y no
@@ -12,7 +12,8 @@ quiere perder media hora leyendo paquetes.
 
 | | |
 |---|---|
-| Paquete 1.5.2 (privacidad: sin el interruptor de contenido la IA ya no puede usar filtros como oráculo del contenido, y apagarlo borra lo ya leído; documentación corregida) | ☐ pendiente de subir a Gumroad |
+| Paquete 1.5.3 (MTU en túneles IPsec: paquetes fragmentados después de cifrar, ICMP «Fragmentation Needed» sobre el propio túnel, agujero negro PMTUD comprobado por flujo; 28 detectores) | ☐ pendiente de subir a Gumroad |
+| Paquete 1.5.2 (privacidad: sin el interruptor de contenido la IA ya no puede usar filtros como oráculo del contenido, y apagarlo borra lo ya leído; documentación corregida) | ☑ subido a Gumroad el 2026-11-28 (sha256 verificado en el archivo que sirve Gumroad) |
 | Paquete 1.5.1 (arreglo de privacidad: sin el interruptor de contenido la IA ya no ve los logins en claro de FTP/POP/IMAP/SMTP/Telnet ni los query strings de las URL) | ☑ subido a Gumroad el 2026-11-27 (sha256 verificado en el archivo que sirve Gumroad) |
 | Paquete 1.5.0 (gratis, Apache 2.0; 27 detectores con seguridad, túneles y tormenta ARP; app en inglés según el navegador) | ☑ subido a Gumroad el 2026-11-20 a 0 € (sustituye al 1.4.1; sha256 verificado en el archivo que sirve Gumroad) |
 | Paquete 1.4.1 (investigación con IA, 21 detectores, calidad de la captura, filtros reales de Wireshark sobre toda la captura), sin secretos ni datos internos | ☑ subido a Gumroad el 2026-11-17 (sustituye al 1.4.0; sha256 verificado en la descarga real) |
@@ -108,7 +109,7 @@ qué falla, por qué y cuál es el siguiente paso. Está pensada para MSPs, sysa
 de primer nivel que no quieren pasar media hora leyendo Wireshark paquete a paquete.
 
 Qué hace:
-- Detecta 27 tipos de problema, también de seguridad: bloqueos de firewall (SYN→RST), retransmisiones y ACK
+- Detecta 28 tipos de problema, también de seguridad: bloqueos de firewall (SYN→RST), retransmisiones y ACK
   duplicados, pérdida y reordenamiento, ventana cero o llena, PMTUD, fragmentación,
   errores ICMP, DNS sin respuesta o lento, fallos TLS, túneles VPN e IPs duplicadas.
 - Investigación con IA que aplica filtros reales y mira los flujos, con evidencia clicable y chat de seguimiento. Usa tu propia clave de
@@ -138,7 +139,7 @@ I kept scrolling through Wireshark packet by packet for routine troubleshooting,
 built PcapAnalyzer: drop in a .pcap/.pcapng (gzip too) and it tells you what is wrong,
 why, and what to check next.
 
-- 27 detectors, security included: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
+- 28 detectors, security included: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
   reordering, zero/full window, PMTUD black holes, IP fragmentation, ICMP errors,
   unanswered/slow DNS, HTTP errors and slow responses, DHCP failures, TLS handshake
   failures and obsolete TLS versions, VPN tunnel problems, duplicate IPs.
