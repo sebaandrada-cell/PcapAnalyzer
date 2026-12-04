@@ -1,8 +1,7 @@
 # Montar tu propia instancia multiusuario
 
-> **La beta pública se retiró el 28/11/2026.** La web pública
-> (https://pcap-analyzer-seven.vercel.app) solo muestra la demo, sin cuentas ni
-> backend. PcapAnalyzer se usa instalado en tu equipo ([QUICKSTART.md](QUICKSTART.md)).
+> **La beta pública se retiró el 28/11/2026.** La web pública (la demo enlazada
+> en el README) solo muestra la demo, sin cuentas ni backend. PcapAnalyzer se usa instalado en tu equipo ([QUICKSTART.md](QUICKSTART.md)).
 > Esta guía queda para quien quiera montar su propia instancia con cuentas de
 > usuario.
 
