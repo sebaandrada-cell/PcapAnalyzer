@@ -14,7 +14,7 @@ from array import array
 from bisect import bisect_left
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .. import __version__, config
 from ..detectors import build_issues
@@ -490,7 +490,8 @@ def _as_list(value) -> list:
     return value if isinstance(value, list) else [value]
 
 
-IPSEC_UDP_PORTS = {500, 4500}  # IKE and NAT-T (ESP in UDP)
+IPSEC_UDP_PORTS = {500, 4500}
+MULTICAST_NAME_PORTS = {5353, 5355}  # mDNS (Bonjour), LLMNR  # IKE and NAT-T (ESP in UDP)
 
 
 def _quoted_flow(layers: dict, family: str) -> dict:
@@ -668,6 +669,18 @@ def query_packets(
     finally:
         packets.close()
     return rows, has_more, seen
+
+
+def _learn_resolved(state: "CaptureState", layers: Dict[str, Any], name: str) -> None:
+    """Record the A/AAAA addresses of an answer under the queried name."""
+    for addr in _as_list(layers.get("dns_a")) + _as_list(layers.get("dns_aaaa")):
+        address = _sanitize(str(addr), 45)
+        if address in state.resolved:
+            continue
+        if len(state.resolved) >= config.MAX_RESOLVED_NAMES:
+            state.truncated_sections.add("resolved_names")
+            break
+        state.resolved[address] = name
 
 
 def _consume_packet(state: CaptureState, layers: dict) -> None:
@@ -919,7 +932,15 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         # was answered is a retry, not an unanswered query (see
         # _drop_answered_retries).
         key = (udp_stream or ("tcp-%s" % tcp_stream), dns_id)
-        if field_bool(layers, "dns.flags.response"):
+        # mDNS and LLMNR are multicast discovery: queries go unanswered or are
+        # answered seconds later by design, so they are not DNS transactions.
+        # Their answers still name local hosts.
+        multicast_names = bool({_opt_int(fget(layers, "udp.srcport")),
+                                _opt_int(fget(layers, "udp.dstport"))} & MULTICAST_NAME_PORTS)
+        if multicast_names:
+            if field_bool(layers, "dns.flags.response") and name:
+                _learn_resolved(state, layers, name)
+        elif field_bool(layers, "dns.flags.response"):
             pending = state.dns_pending.get(key)
             query = None
             if pending:
@@ -934,14 +955,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 state.dns_last_answer[(key, name)] = ts
             rcode = int(fget(layers, "dns.flags.rcode", "0") or 0)
             if rcode == 0 and name:
-                for addr in _as_list(layers.get("dns_a")) + _as_list(layers.get("dns_aaaa")):
-                    address = _sanitize(str(addr), 45)
-                    if address in state.resolved:
-                        continue
-                    if len(state.resolved) >= config.MAX_RESOLVED_NAMES:
-                        state.truncated_sections.add("resolved_names")
-                        break
-                    state.resolved[address] = name
+                _learn_resolved(state, layers, name)
             if query is not None:
                 if len(state.dns_answered) < config.MAX_DNS_TRANSACTIONS:
                     state.dns_answered.append(
