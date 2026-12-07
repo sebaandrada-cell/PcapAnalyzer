@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import selectors
 import subprocess
 import time
@@ -24,6 +25,19 @@ _MAX_FILTER_LEN = 2000
 
 
 _STDERR_CAP = 8192
+_CARET = re.compile(r"^(?P<lead>\s*)\^(?P<tail>~*)\s*$")
+
+
+def _caret_target(lines: List[str]) -> Optional[str]:
+    """The part of the filter that tshark's ``^~~~`` line underlines, if any."""
+    for index in range(1, len(lines)):
+        m = _CARET.match(lines[index])
+        if not m:
+            continue
+        start = len(m["lead"])
+        text = lines[index - 1][start:start + 1 + len(m["tail"])].strip()
+        return text or None
+    return None
 
 
 def run_tshark_bounded(
@@ -66,7 +80,7 @@ def run_tshark_bounded(
             if remaining <= 0:
                 proc.kill()
                 proc.wait()
-                raise ToolTimeout("tshark excedió el tiempo máximo (%ds)." % timeout_s)
+                raise ToolTimeout(tr("tshark excedió el tiempo máximo (%ds).", "tshark exceeded the time limit (%ds).") % timeout_s)
             for key, _ in selector.select(timeout=min(remaining, 0.25)):
                 chunk = os.read(key.fileobj.fileno(), 65536)
                 if not chunk:
@@ -90,18 +104,22 @@ def run_tshark_bounded(
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait()
-        raise ToolTimeout("tshark excedió el tiempo máximo (%ds)." % timeout_s)
+        raise ToolTimeout(tr("tshark excedió el tiempo máximo (%ds).", "tshark exceeded the time limit (%ds).") % timeout_s)
     finally:
         selector.close()
         proc.stdout.close()
         proc.stderr.close()
     if not truncated and proc.returncode != 0:
-        lines = [ln.strip() for ln in
-                 b"".join(err_parts).decode("utf-8", "replace").strip().splitlines() if ln.strip()]
+        raw = [ln for ln in b"".join(err_parts).decode("utf-8", "replace").splitlines() if ln.strip()]
+        lines = [ln.strip() for ln in raw]
         # tshark prints the reason on a "tshark: ..." line, then the filter and a
         # caret line pointing at the error; the reason is what helps.
         reason = next((ln for ln in lines if ln.startswith("tshark:")), lines[-1] if lines else "")
-        raise ToolError(reason or "tshark terminó con error %d." % proc.returncode)
+        culprit = _caret_target(raw)
+        if reason and culprit and culprit not in reason:
+            # Some versions only say "Constant expression is invalid."
+            reason = "%s (%s)" % (reason.rstrip(), culprit)
+        raise ToolError(reason or tr("tshark terminó con error %d.", "tshark exited with error %d.") % proc.returncode)
     return b"".join(out_parts).decode("utf-8", "replace"), truncated
 
 

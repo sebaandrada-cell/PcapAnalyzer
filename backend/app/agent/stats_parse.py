@@ -12,8 +12,8 @@ from typing import Dict, List
 _UNITS = {"bytes": 1, "kb": 1000, "mb": 1000 ** 2, "gb": 1000 ** 3, "tb": 1000 ** 4}
 
 
-def _size(amount: str, unit: str) -> int:
-    return int(round(float(amount) * _UNITS.get(unit.lower(), 1)))
+def _size(amount: str, unit: "str | None") -> int:
+    return int(round(float(amount) * _UNITS.get((unit or "").lower(), 1)))
 
 
 _CONV = re.compile(
@@ -41,10 +41,13 @@ def parse_conversations(text: str) -> List[dict]:
     return rows
 
 
+# Byte columns carry a unit ("12 kB") in recent tshark and none in 4.0/4.2
+# (Debian/Ubuntu packages, the Docker image), so the unit is optional.
+_UNIT = r"(?:\s+(?P<{0}>[A-Za-z]+))?"
 _ENDPOINT = re.compile(
-    r"^(?P<addr>\S+)\s+(?P<p>\d+)\s+(?P<b>[\d.]+)\s+(?P<u>\S+)\s+"
-    r"(?P<tp>\d+)\s+(?P<tb>[\d.]+)\s+(?P<tu>\S+)\s+"
-    r"(?P<rp>\d+)\s+(?P<rb>[\d.]+)\s+(?P<ru>\S+)\s*$"
+    r"^(?P<addr>\S+)\s+(?P<p>\d+)\s+(?P<b>[\d.]+)" + _UNIT.format("u") +
+    r"\s+(?P<tp>\d+)\s+(?P<tb>[\d.]+)" + _UNIT.format("tu") +
+    r"\s+(?P<rp>\d+)\s+(?P<rb>[\d.]+)" + _UNIT.format("ru") + r"\s*$"
 )
 
 
@@ -114,22 +117,32 @@ def parse_expert(text: str) -> List[dict]:
 
 
 def parse_dns_tree(text: str) -> dict:
-    """Sections of ``-z dns,tree`` as {section: {label: count}} plus totals."""
-    out: Dict[str, Dict[str, int]] = {}
-    section = None
+    """Sections of ``-z dns,tree`` as {section: {label: count}} plus totals.
+
+    A section is any line followed by a more indented one; its leaves go to
+    the nearest section above them. tshark 4.0/4.2 nest everything under
+    "Total Packets" ("rcode" at one space), newer versions start at column 0.
+    """
+    rows = []
     for line in text.splitlines():
-        if not line.strip() or line.startswith(("=", "-", "DNS:", "Packet Type")):
+        if not line.strip() or line.startswith(("=", "-", "DNS:", "Packet Type", "Topic")):
             continue
         m = re.match(r"^( *)(?P<label>.+?)\s{2,}(?P<count>\d+)\s", line)
-        if not m:
-            continue
-        indent = len(m.group(1))
-        if indent == 0:
-            section = m["label"].strip()
-            out.setdefault(section, {})
-            out[section]["_total"] = int(m["count"])
-        elif section is not None:
-            out[section][m["label"].strip()] = int(m["count"])
+        if m:
+            rows.append((len(m.group(1)), m["label"].strip(), int(m["count"])))
+    out: Dict[str, Dict[str, int]] = {}
+    stack: List[tuple] = []  # (indent, section label)
+    for index, (indent, label, count) in enumerate(rows):
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        is_section = index + 1 < len(rows) and rows[index + 1][0] > indent
+        if is_section:
+            out.setdefault(label, {})["_total"] = count
+            stack.append((indent, label))
+        elif stack:
+            out[stack[-1][1]][label] = count
+        else:
+            out.setdefault(label, {})["_total"] = count
     return out
 
 
