@@ -84,3 +84,16 @@ class TestDemoEndpoints:
     def test_health_reports_demo_model(self, client, demo_mode):
         data = client.get("/health").json()
         assert data["ai"] == {"available": True, "model": "demo", "hint": None}
+
+
+def test_demo_investigation_names_the_severity_in_the_reader_language():
+    from app.agent.demo import demo_investigation
+
+    analysis = make_analysis()
+    assert analysis.issues, "make_analysis() should carry findings"
+    spanish = demo_investigation(analysis, "es")
+    english = demo_investigation(analysis, "en")
+    for word in ("(critical)", "(warning)"):
+        assert word not in spanish
+    assert "(crítico)" in spanish or "(aviso)" in spanish
+    assert "(critical)" in english or "(warning)" in english
