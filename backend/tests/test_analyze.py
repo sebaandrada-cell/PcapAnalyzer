@@ -314,7 +314,8 @@ def test_issue_detection(client, sample_pcap):
 
     retrans = next(issue for issue in by_type["tcp_retransmissions"]
                    if issue["evidence"]["stream_id"] == 0)
-    assert retrans["severity"] == "critical"  # 22% > 2% (CLAUDE.md threshold)
+    # 22% > 2%, but two resends are below RETRANS_CRIT_MIN_COUNT: a warning.
+    assert retrans["severity"] == "warning"
     assert retrans["evidence"]["retransmission_pct"] == pytest.approx(22.2, abs=0.1)
 
     syn_rst = by_type["tcp_syn_rst"][0]

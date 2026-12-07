@@ -110,6 +110,9 @@ RETRANS_WARN_PCT = float(os.environ.get("RETRANS_WARN_PCT", 1.0))
 # into a high percentage, so at least this many are needed to report anything.
 RETRANS_MIN_COUNT = _int_env("RETRANS_MIN_COUNT", 2)
 RETRANS_CRIT_PCT = float(os.environ.get("RETRANS_CRIT_PCT", 2.0))
+# "Critical" also needs this many retransmissions: in a short conversation two
+# RTO resends already exceed 2% but are weak evidence of real packet loss.
+RETRANS_CRIT_MIN_COUNT = _int_env("RETRANS_CRIT_MIN_COUNT", 5)
 SYN_RST_MAX_DELAY_S = float(os.environ.get("SYN_RST_MAX_DELAY_S", 1.0))
 DNS_SLOW_THRESHOLD_S = float(os.environ.get("DNS_SLOW_THRESHOLD_S", 0.5))
 DNS_NXDOMAIN_MIN = _int_env("DNS_NXDOMAIN_MIN", 3)
