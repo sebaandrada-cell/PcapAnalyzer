@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from app import config
 from app.analysis.engine import (
     CaptureState,
     ConvState,
@@ -47,11 +48,18 @@ def _state(**kwargs) -> CaptureState:
 
 class TestTcpRetransmissions:
     def test_critical_above_2_pct(self):
-        state = _state(tcp_convs={0: _conv(packets=100, retransmissions=3)})
+        state = _state(tcp_convs={0: _conv(packets=200, retransmissions=6)})
         issues = tcp_retransmissions.detect(state)
         assert len(issues) == 1
         assert issues[0].severity == "critical"
         assert issues[0].evidence["retransmission_pct"] == 3.0
+        assert "pocas" not in issues[0].detail
+
+    def test_few_retransmissions_cap_at_warning(self, monkeypatch):
+        state = _state(tcp_convs={0: _conv(packets=100, retransmissions=4)})  # 4% but 4 < 5
+        assert tcp_retransmissions.detect(state)[0].severity == "warning"
+        monkeypatch.setattr(config, "RETRANS_CRIT_MIN_COUNT", 4)
+        assert tcp_retransmissions.detect(state)[0].severity == "critical"
 
     def test_warning_between_1_and_2_pct(self):
         state = _state(tcp_convs={0: _conv(packets=200, retransmissions=3)})

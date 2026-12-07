@@ -82,10 +82,13 @@ class TestRetransmissionsFromRealCaptures:
         conv = _conv(packets=7, retransmissions=1)
         assert tcp_retransmissions.detect(_state(tcp_convs={0: conv})) == []
 
-    def test_two_retransmissions_still_are(self):
+    def test_two_retransmissions_still_are_but_only_as_warning(self):
+        # 25% of a short conversation, yet only two resends: not enough for "critical".
         conv = _conv(packets=8, retransmissions=2)
         issues = tcp_retransmissions.detect(_state(tcp_convs={0: conv}))
-        assert [i.severity for i in issues] == ["critical"]
+        assert [i.severity for i in issues] == ["warning"]
+        assert "pocas retransmisiones" in issues[0].detail
+        assert "few retransmissions" in issues[0].detail_en
 
 
 def test_engine_counts_spurious_retransmissions_apart(monkeypatch):
