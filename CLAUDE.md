@@ -60,29 +60,22 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.5.3** (commit `bdebfb0`), gratis bajo Apache 2.0. Paquete
-  `pcapanalyzer-1.5.3.tar.gz`, sha256
-  `dcab35754cc5b0f760e16161f7785dd0bff9ce819baff0f3a7342c1caa676f71`
-  (verificado en la descarga real).
+- **Versión 1.5.4** (commit `c590d87`), gratis bajo Apache 2.0. Paquete
+  `pcapanalyzer-1.5.4.tar.gz`, sha256
+  `a1584c34b95d8ed34e8b1d05d5ecaa1934368b27b537ec5b9c25ed93753cbc59`
+  (verificado en las descargas reales de Gumroad y GitHub el 2026-12-07).
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.3
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.4
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub
     no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- Novedades de la 1.5.4: mDNS/LLMNR fuera de los avisos DNS (PR #43);
+  la IA sin «permitir contenido» ya no ve queries de URL en la información
+  experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
+  retransmisiones exige además 5 retransmisiones (PR #46).
 - 28 detectores. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
-
-### Preparada, sin publicar: 1.5.4
-
-- mDNS (UDP 5353) y LLMNR (UDP 5355) ya no salen como DNS sin respuesta o
-  lento (PR #43). Encontrado con la primera captura real (red doméstica,
-  tráfico normal): pasó de 27 avisos a 10.
-- Privacidad IA: con «permitir contenido» apagado, la información experta ya
-  no pasa la query de las URL (PR #45). Las herramientas del agente leen
-  también la salida de tshark 4.0/4.2.
-- Retransmisiones: «crítico» exige además `RETRANS_CRIT_MIN_COUNT` (5)
-  retransmisiones; con menos, aviso (PR #46).
 
 ### Pendiente
 
@@ -91,14 +84,13 @@ Patrones que el motor debe detectar, con severidad:
    porque las capturas no se suben al repositorio.
 2. Umbral de retransmisiones: el mínimo de 5 para «crítico» es provisional;
    revisarlo con más capturas reales.
-3. Publicar la 1.5.4 (Gumroad, GitHub Releases, sha256 de la descarga real).
-4. MTU fase 2: `mss_not_clamped`, `df_exceeds_tunnel_mtu`, MTU del túnel inferido.
-5. RADIUS/EAP, cuando haya capturas de ClearPass.
-6. Auditoría, puntos medios sin hacer: Info por lista blanca, tope de IA en
+3. MTU fase 2: `mss_not_clamped`, `df_exceeds_tunnel_mtu`, MTU del túnel inferido.
+4. RADIUS/EAP, cuando haya capturas de ClearPass.
+5. Auditoría, puntos medios sin hacer: Info por lista blanca, tope de IA en
    euros en vez de por preguntas, IP falsificable en el rate limit,
    cabeceras de seguridad, endurecer el contenedor Docker, validar hostname
    y action de Turnstile.
-7. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
+6. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
    y `VITE_GOOGLE_LOGIN`, y pausar el proyecto Supabase de la beta.
 
 ### A tener en cuenta
@@ -108,5 +100,8 @@ Patrones que el motor debe detectar, con severidad:
   compatible con 3.9 (Docker usa 3.12).
 - `opentelemetry-api` está limitado a `<1.46` en `backend/requirements.txt`:
   la 1.46.0 rompe la telemetría de FastAPI (todas las peticiones devuelven 500).
-- El repositorio está en una carpeta de iCloud; un push falló una vez con
-  `mmap failed` y repetirlo funcionó.
+- El repositorio original está en iCloud (`/Users/sebas/Documents/Claude/wireapp`)
+  y `git pull` falla a menudo con `mmap failed`. Desde la 1.5.4 hay un clon
+  fuera de iCloud en `/Users/sebas/Code/PcapAnalyzer`: construir las
+  releases desde ahí.
+- `gh release create --target` exige el SHA completo del commit, no el corto.
