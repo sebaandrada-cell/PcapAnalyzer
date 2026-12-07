@@ -684,19 +684,34 @@ def _learn_resolved(state: "CaptureState", layers: Dict[str, Any], name: str) ->
 
 
 def _consume_packet(state: CaptureState, layers: dict) -> None:
-    ts = _epoch(fget(layers, "frame.time_epoch"), state.last_ts or 0.0)
+    raw_ts = _epoch(fget(layers, "frame.time_epoch"), -1.0)
     length = int(fget(layers, "frame.len", "0") or 0)
 
     state.packets += 1
     state.bytes += length
-    if state.first_ts is None:
-        state.first_ts = ts
-    state.last_ts = ts
 
     chain = [token for token in (fget(layers, "frame.protocols", "") or "").split(":") if token]
     label = _protocol_label(chain)
     state.proto_packets[label] = state.proto_packets.get(label, 0) + 1
     state.proto_bytes[label] = state.proto_bytes.get(label, 0) + length
+
+    if raw_ts < 0.0 or "pcapng" in chain:
+        # A record with no timestamp: a pcapng block that is not a packet (the
+        # custom block Wireshark writes when saving, a systemd journal
+        # entry...). Count it and list it, but keep it out of the capture's
+        # time span and of the analysis: read as 1970-01-01 it made a
+        # 3-minute capture last 57 years.
+        ts = state.last_ts if state.last_ts is not None else 0.0
+        if len(state.packet_rows) < config.PACKET_LIST_MAX:
+            state.packet_rows.append(build_packet_row(
+                layers, chain, ts, state.first_ts if state.first_ts is not None else ts,
+                length, None, None, [], False))
+        return
+
+    ts = raw_ts
+    if state.first_ts is None:
+        state.first_ts = ts
+    state.last_ts = ts
 
     src = fget(layers, "ip.src") or fget(layers, "ipv6.src")
     dst = fget(layers, "ip.dst") or fget(layers, "ipv6.dst")
