@@ -44,6 +44,16 @@ _HINT = {
         "A firewall or ACL is explicitly rejecting the traffic: it replies with "
         "ICMP instead of silently dropping it.",
     ),
+    "late": (
+        "Son respuestas (DNS, QUIC...) que llegaron a un puerto que el propio "
+        "equipo ya había cerrado: la respuesta llegó tarde o la conexión ya "
+        "había terminado. No indica un servicio caído; si se repite con el "
+        "servidor DNS, revisa su latencia.",
+        "These are replies (DNS, QUIC...) that reached a port the host itself "
+        "had already closed: the answer came late or the connection had "
+        "already ended. It does not point to a service being down; if it keeps "
+        "happening with the DNS server, check its latency.",
+    ),
     "route": (
         "Un router no encuentra ruta o no resuelve el destino: host caído, ruta "
         "ausente, VLAN equivocada o ARP sin respuesta.",
@@ -70,14 +80,19 @@ def detect(state) -> List[Issue]:
             continue
         names = (_V4 if group.family == 4 else _V6).get(
             group.code, ("código %d" % group.code, "code %d" % group.code))
-        hint_es, hint_en = _HINT[_kind(group.family, group.code)]
+        kind = _kind(group.family, group.code)
+        late = kind == "port" and group.late_replies >= group.count
+        hint_es, hint_en = _HINT["late" if late else kind]
+        if kind == "port" and 0 < group.late_replies < group.count:
+            hint_es += " %d de ellos eran respuestas tardías a puertos ya cerrados." % group.late_replies
+            hint_en += " %d of them were late replies to ports already closed." % group.late_replies
         targets = ", ".join(group.targets) or "?"
         victims = ", ".join(group.victims) or "?"
         issues.append(
             Issue(
                 id="icmp-unreachable-%d-%s-%d" % (group.family, group.reporter, group.code),
                 type="icmp_unreachable",
-                severity="warning",
+                severity="info" if late else "warning",
                 title="Destino inalcanzable: %s" % names[0],
                 detail=(
                     "%s informó %d vez/veces «%s» a %s por el destino %s. %s"
@@ -96,6 +111,7 @@ def detect(state) -> List[Issue]:
                     "count": group.count,
                     "targets": list(group.targets),
                     "victims": list(group.victims),
+                    "late_replies": group.late_replies,
                 },
             )
         )

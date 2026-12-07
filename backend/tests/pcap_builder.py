@@ -146,11 +146,12 @@ def icmp_frag_needed(src: str, dst: str, mtu: int,
 
 
 def icmp_error(src: str, dst: str, icmp_type: int, code: int,
-               orig_src: str, orig_dst: str, orig_proto: int = 17) -> bytes:
+               orig_src: str, orig_dst: str, orig_proto: int = 17,
+               orig_ports: tuple = (40000, 9999)) -> bytes:
     """Generic ICMP error (dest unreachable, time exceeded...) quoting the
     first 28 bytes of the offending datagram, as routers and hosts do."""
     if orig_proto == 17:
-        inner = struct.pack("!HHHH", 40000, 9999, 20, 0)
+        inner = struct.pack("!HHHH", orig_ports[0], orig_ports[1], 20, 0)
     else:
         inner = struct.pack("!HHII", 40000, 80, 1, 0)
     orig = ipv4(orig_src, orig_dst, orig_proto, inner)

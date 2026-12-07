@@ -171,6 +171,9 @@ TCP_RESET_MIN_CONVS = _int_env("TCP_RESET_MIN_CONVS", 3)     # conversations res
 # ICMP errors: a single unreachable is already a signal; TTL exceeded needs a pattern.
 ICMP_UNREACHABLE_MIN = _int_env("ICMP_UNREACHABLE_MIN", 1)
 ICMP_TTL_EXCEEDED_MIN = _int_env("ICMP_TTL_EXCEEDED_MIN", 5)
+# Port unreachable for a UDP packet from a port <= this to one above it is a
+# late reply (DNS, QUIC) to a socket the host had closed: info, not a warning.
+ICMP_LATE_REPLY_SERVICE_PORT_MAX = _int_env("ICMP_LATE_REPLY_SERVICE_PORT_MAX", 1023)
 MAX_ARP_CLAIMS = _int_env("MAX_ARP_CLAIMS", 20000)
 MAX_ARP_MACS_PER_IP = _int_env("MAX_ARP_MACS_PER_IP", 32)
 # --- Security analysis (analysis/security.py and its detectors) ---
