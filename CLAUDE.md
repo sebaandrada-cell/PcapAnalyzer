@@ -73,20 +73,25 @@ Patrones que el motor debe detectar, con severidad:
 - 28 detectores. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
-### En `main` pero sin publicar (irá en la 1.5.4)
+### Preparada, sin publicar: 1.5.4
 
 - mDNS (UDP 5353) y LLMNR (UDP 5355) ya no salen como DNS sin respuesta o
   lento (PR #43). Encontrado con la primera captura real (red doméstica,
   tráfico normal): pasó de 27 avisos a 10.
+- Privacidad IA: con «permitir contenido» apagado, la información experta ya
+  no pasa la query de las URL (PR #45). Las herramientas del agente leen
+  también la salida de tshark 4.0/4.2.
+- Retransmisiones: «crítico» exige además `RETRANS_CRIT_MIN_COUNT` (5)
+  retransmisiones; con menos, aviso (PR #46).
 
 ### Pendiente
 
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.
-2. Umbral de retransmisiones: hoy 2 retransmisiones en una conversación de
-   10 paquetes dan «crítico». Decidir el mínimo con más capturas reales.
-3. Publicar la 1.5.4 cuando haya más arreglos que el de mDNS.
+2. Umbral de retransmisiones: el mínimo de 5 para «crítico» es provisional;
+   revisarlo con más capturas reales.
+3. Publicar la 1.5.4 (Gumroad, GitHub Releases, sha256 de la descarga real).
 4. MTU fase 2: `mss_not_clamped`, `df_exceeds_tunnel_mtu`, MTU del túnel inferido.
 5. RADIUS/EAP, cuando haya capturas de ClearPass.
 6. Auditoría, puntos medios sin hacer: Info por lista blanca, tope de IA en
