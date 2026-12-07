@@ -48,6 +48,9 @@ def evidence_filter(issue: Issue) -> Optional[str]:
     return None
 
 
+_SEVERITY_ES = {"critical": "crítico", "warning": "aviso", "info": "info"}
+
+
 def demo_investigation(analysis: AnalysisResult, lang: str) -> str:
     english = lang == "en"
     report = demo_diagnosis(analysis, lang)["diagnosis"]
@@ -58,7 +61,8 @@ def demo_investigation(analysis: AnalysisResult, lang: str) -> str:
     for issue in analysis.issues:
         title = (issue.title_en if english and issue.title_en else issue.title)
         mark = evidence_filter(issue)
-        lines.append("- **%s** (%s)%s" % (title, issue.severity, " [[filter: %s]]" % mark if mark else ""))
+        severity = issue.severity if english else _SEVERITY_ES.get(issue.severity, issue.severity)
+        lines.append("- **%s** (%s)%s" % (title, severity, " [[filter: %s]]" % mark if mark else ""))
     note = (
         "_(demo mode: this text is generated without AI from the detectors' findings)_"
         if english else
