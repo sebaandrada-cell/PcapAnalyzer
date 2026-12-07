@@ -30,6 +30,7 @@ export default function ContactForm() {
         widgetId.current = api.render(widget.current, {
           sitekey: SITE_KEY,
           language: lang,
+          action: 'contact', // checked by api/contacto.js
           callback: setToken,
           'expired-callback': () => setToken(''),
           'error-callback': () => setToken(''),
