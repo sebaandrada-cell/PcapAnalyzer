@@ -164,6 +164,9 @@ class IcmpErrorGroup:
     first_ts: float = 0.0
     targets: List[str] = field(default_factory=list)  # destinations that failed
     victims: List[str] = field(default_factory=list)  # hosts that got the error
+    # Port-unreachable errors for a reply from a service port (DNS, QUIC...)
+    # to an ephemeral port the reporter had already closed: a late answer.
+    late_replies: int = 0
 
 
 @dataclass
@@ -510,6 +513,22 @@ def _quoted_flow(layers: dict, family: str) -> dict:
         "quoted_proto": _opt_int(str(protos[1])) if len(protos) > 1 else None,
         "quoted_ports": ports,
     }
+
+
+_PORT_UNREACHABLE = {(4, 3, 3), (6, 1, 4)}  # (family, type, code)
+
+
+def _is_late_reply(error_key: Tuple[int, str, int, int], ports: Tuple[int, ...]) -> bool:
+    """Port unreachable for a UDP reply from a service port to an ephemeral port.
+
+    The reporter had asked something (a DNS query, a QUIC connection) and
+    closed its socket before the answer arrived; the kernel rejects the late
+    answer. Nothing is wrong with the service the reporter talked to."""
+    if (error_key[0], error_key[2], error_key[3]) not in _PORT_UNREACHABLE or len(ports) != 2:
+        return False
+    src_port, dst_port = ports
+    return (src_port <= config.ICMP_LATE_REPLY_SERVICE_PORT_MAX
+            and dst_port > config.ICMP_LATE_REPLY_SERVICE_PORT_MAX)
 
 
 def _expert_messages(layers: dict) -> List[Tuple[str, str, str]]:
@@ -1079,6 +1098,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 error_key = (6, src, kind, code)
                 inner_dsts = _as_list(layers.get("ipv6_dst"))
         if error_key is not None:
+            quoted = _quoted_flow(layers, "ip" if error_key[0] == 4 else "ipv6")
             group = state.icmp_errors.get(error_key)
             if group is None:
                 if len(state.icmp_errors) < config.MAX_ICMP_ERROR_GROUPS:
@@ -1096,6 +1116,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                     group.targets.append(target)
                 if dst not in group.victims and len(group.victims) < 3:
                     group.victims.append(dst)
+                if _is_late_reply(error_key, quoted.get("quoted_ports", ())):
+                    group.late_replies += 1
 
     # IPv4 fragments (MF set, or a trailing fragment with offset > 0)
     frag_offset = int(fget(layers, "ip.frag_offset", "0") or 0)
