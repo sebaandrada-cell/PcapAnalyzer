@@ -73,7 +73,12 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
             i.model_dump(include={"id", "type", "severity", "title", "detail", "conversation", "evidence"})
             for i in _cap(list(a.issues), "issues", truncated)
         ],
-        "expert_info": [e.model_dump() for e in _cap(list(a.expert_info), "expert_info", truncated)],
+        # Expert "chat" lines echo HTTP request lines, URL query included.
+        "expert_info": [
+            e.model_dump() if ctx.session.content_allowed
+            else dict(e.model_dump(), summary=strip_query(e.summary))
+            for e in _cap(list(a.expert_info), "expert_info", truncated)
+        ],
         "dns_queries": [d.model_dump() for d in _cap(list(a.dns_queries), "dns_queries", truncated)],
         "tls_sessions": [t.model_dump() for t in _cap(list(a.tls_sessions), "tls_sessions", truncated)],
         "http_requests": [
@@ -242,6 +247,8 @@ def statistics(
     except ToolError as exc:
         return _error("tool_failed", message=str(exc))
     rows = parser(text)
+    if kind == "expert" and not ctx.session.content_allowed:
+        rows = [dict(r, summary=strip_query(r.get("summary", ""))) for r in rows]
     truncated = isinstance(rows, list) and len(rows) > config.TOOL_MAX_ROWS
     if truncated:
         rows = rows[: config.TOOL_MAX_ROWS]
