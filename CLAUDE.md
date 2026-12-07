@@ -53,3 +53,55 @@ Patrones que el motor debe detectar, con severidad:
 - Si la tarea es trivial o delegar añade trabajo innecesario, resuélvela
   directamente.
 - No afirmes que hubo delegación si no aparece en la ejecución.
+
+## Estado (actualizar al terminar cada sesión)
+
+Última actualización: 2026-12-07.
+
+### Publicado
+
+- **Versión 1.5.3** (commit `bdebfb0`), gratis bajo Apache 2.0. Paquete
+  `pcapanalyzer-1.5.3.tar.gz`, sha256
+  `dcab35754cc5b0f760e16161f7785dd0bff9ce819baff0f3a7342c1caa676f71`
+  (verificado en la descarga real).
+  - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.3
+    (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub
+    no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
+  - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
+  - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- 28 detectores. La beta alojada en Render se retiró el 2026-11-28.
+- El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
+
+### En `main` pero sin publicar (irá en la 1.5.4)
+
+- mDNS (UDP 5353) y LLMNR (UDP 5355) ya no salen como DNS sin respuesta o
+  lento (PR #43). Encontrado con la primera captura real (red doméstica,
+  tráfico normal): pasó de 27 avisos a 10.
+
+### Pendiente
+
+1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
+   problemas con causa conocida. Las aporta el dueño; se analizan en local
+   porque las capturas no se suben al repositorio.
+2. Umbral de retransmisiones: hoy 2 retransmisiones en una conversación de
+   10 paquetes dan «crítico». Decidir el mínimo con más capturas reales.
+3. Publicar la 1.5.4 cuando haya más arreglos que el de mDNS.
+4. MTU fase 2: `mss_not_clamped`, `df_exceeds_tunnel_mtu`, MTU del túnel inferido.
+5. RADIUS/EAP, cuando haya capturas de ClearPass.
+6. Auditoría, puntos medios sin hacer: Info por lista blanca, tope de IA en
+   euros en vez de por preguntas, IP falsificable en el rate limit,
+   cabeceras de seguridad, endurecer el contenedor Docker, validar hostname
+   y action de Turnstile.
+7. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
+   y `VITE_GOOGLE_LOGIN`, y pausar el proyecto Supabase de la beta.
+
+### A tener en cuenta
+
+- El dueño hace los `git push`; un cambio = rama nueva + PR.
+- `backend/.venv` usa el Python 3.9 del sistema; el código se mantiene
+  compatible con 3.9 (Docker usa 3.12).
+- `opentelemetry-api` está limitado a `<1.46` en `backend/requirements.txt`:
+  la 1.46.0 rompe la telemetría de FastAPI (todas las peticiones devuelven 500).
+- El repositorio está en una carpeta de iCloud; un push falló una vez con
+  `mmap failed` y repetirlo funcionó.
