@@ -32,6 +32,20 @@ export function allowedOrigins(env = process.env) {
   return [...BASE_ORIGINS, ...extra]
 }
 
+// Action the contact widget declares (ContactForm.tsx); siteverify echoes it.
+export const TURNSTILE_ACTION = 'contact'
+
+// Hostnames where a Turnstile token may have been solved: those of the allowed origins.
+export function turnstileHostnames(env = process.env) {
+  return allowedOrigins(env).flatMap((o) => {
+    try {
+      return [new URL(o).hostname]
+    } catch {
+      return []
+    }
+  })
+}
+
 // Validates and normalises the body. Returns { error } or { value }.
 export function validate(body) {
   const email = clean(body.email, 200)
@@ -92,7 +106,11 @@ export default async function handler(req, res) {
       signal: AbortSignal.timeout(5000),
     })
     const j = await v.json()
-    if (!j.success) return res.status(403).json({ error: 'captcha' })
+    // A token is only worth something if it was solved on our own pages and
+    // for this form: a token from another site or the sign-in widget is refused.
+    if (!j.success || j.action !== TURNSTILE_ACTION || !turnstileHostnames().includes(j.hostname)) {
+      return res.status(403).json({ error: 'captcha' })
+    }
   } catch {
     return res.status(502).json({ error: 'captcha' })
   }

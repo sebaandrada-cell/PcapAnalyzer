@@ -2,7 +2,7 @@
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
 export type TurnstileApi = {
-  render: (el: string | HTMLElement, opts: { sitekey: string; language?: string; callback?: (token: string) => void; 'expired-callback'?: () => void; 'error-callback'?: () => void }) => string
+  render: (el: string | HTMLElement, opts: { sitekey: string; language?: string; action?: string; callback?: (token: string) => void; 'expired-callback'?: () => void; 'error-callback'?: () => void }) => string
   reset: (id?: string) => void
   remove: (id?: string) => void
 }

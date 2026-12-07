@@ -1,7 +1,7 @@
 // Run with: node --test api/contacto.test.js
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import handler, { MAX_BODY, allowedOrigins, validate } from './contacto.js'
+import handler, { MAX_BODY, allowedOrigins, turnstileHostnames, validate } from './contacto.js'
 
 const ORIGIN = 'https://pcap-analyzer-seven.vercel.app'
 const ENV_KEYS = ['RESEND_API_KEY', 'CONTACT_TO', 'TURNSTILE_SECRET', 'CONTACT_ORIGINS', 'CONTACT_FROM']
@@ -55,6 +55,7 @@ function mockFetch(handlers) {
     throw new Error('unexpected fetch ' + url)
   }
 }
+const PASSED = { success: true, action: 'contact', hostname: 'pcap-analyzer-seven.vercel.app' }
 const ok = (data) => async () => ({ ok: true, status: 200, json: async () => data, text: async () => JSON.stringify(data) })
 
 test('validate normalises and rejects bad input', () => {
@@ -108,7 +109,7 @@ test('403 without a Turnstile token and when Turnstile says no', async () => {
 
 test('sends the email with a cleaned recipient and reply_to', async () => {
   configure()
-  mockFetch([['turnstile', ok({ success: true })], ['resend', ok({ id: 'x' })]])
+  mockFetch([['turnstile', ok(PASSED)], ['resend', ok({ id: 'x' })]])
   const res = makeRes(); await handler(makeReq(GOOD), res)
   assert.equal(res.statusCode, 202)
   const mail = JSON.parse(calls.find((c) => c.url.includes('resend')).init.body)
@@ -121,7 +122,7 @@ test('sends the email with a cleaned recipient and reply_to', async () => {
 test('502 when Resend fails, and the failure does not count against the limit', async () => {
   configure()
   const ip = { headers: { 'x-real-ip': '198.51.100.9' } }
-  mockFetch([['turnstile', ok({ success: true })], ['resend', async () => ({ ok: false, status: 422, text: async () => 'bad' })]])
+  mockFetch([['turnstile', ok(PASSED)], ['resend', async () => ({ ok: false, status: 422, text: async () => 'bad' })]])
   const quiet = console.error; console.error = () => {}
   try {
     for (let i = 0; i < 5; i++) { const r = makeRes(); await handler(makeReq(GOOD, ip), r); assert.equal(r.statusCode, 502) }
@@ -131,8 +132,30 @@ test('502 when Resend fails, and the failure does not count against the limit', 
 test('429 after 3 successful sends from the same IP', async () => {
   configure()
   const ip = { headers: { 'x-real-ip': '198.51.100.77' } }
-  mockFetch([['turnstile', ok({ success: true })], ['resend', ok({ id: 'x' })]])
+  mockFetch([['turnstile', ok(PASSED)], ['resend', ok({ id: 'x' })]])
   for (let i = 0; i < 3; i++) { const r = makeRes(); await handler(makeReq(GOOD, ip), r); assert.equal(r.statusCode, 202) }
   const res = makeRes(); await handler(makeReq(GOOD, ip), res)
   assert.equal(res.statusCode, 429)
+})
+
+test('a Turnstile token for another action or another site is refused', async () => {
+  configure()
+  for (const verdict of [
+    { ...PASSED, action: 'login' },
+    { ...PASSED, action: undefined },
+    { ...PASSED, hostname: 'evil.example' },
+  ]) {
+    calls = []
+    mockFetch([['turnstile', ok(verdict)], ['resend', ok({ id: 'x' })]])
+    const res = makeRes()
+    await handler(makeReq(GOOD), res)
+    assert.equal(res.statusCode, 403)
+    assert.deepEqual(res.body, { error: 'captcha' })
+    assert.equal(calls.some((c) => c.url.includes('resend')), false)
+  }
+})
+
+test('extra origins also count as Turnstile hostnames', () => {
+  assert.ok(turnstileHostnames({ CONTACT_ORIGINS: 'https://pcap.example.org' }).includes('pcap.example.org'))
+  assert.ok(turnstileHostnames({}).includes('pcap-analyzer-seven.vercel.app'))
 })
