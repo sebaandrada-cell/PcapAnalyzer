@@ -24,7 +24,22 @@ CONTENT_FIELDS: Tuple[str, ...] = (
     "smb2", "sip.msg_body", "ftp.request.arg", "imf.", "mime_multipart.",
     # URL query strings often carry tokens or session ids.
     "http.request.uri.query",
+    # Free text people type into a capture (packet comments) and, from
+    # Wireshark 5.0, the process that sent each packet: user name, executable
+    # path and command line, which can carry passwords or tokens.
+    "frame.comment", "frame.process", "frame.pcaplog.data",
 )
+
+# Packet list columns that only repeat header data. Any other ``_ws.col.*``
+# (e.g. the "User name" column Wireshark 5.0 fills from process information)
+# counts as content.
+HEADER_COLUMNS: Tuple[str, ...] = (
+    "_ws.col.number", "_ws.col.cls_time", "_ws.col.def_src", "_ws.col.def_dst",
+    "_ws.col.protocol", "_ws.col.packet_length", "_ws.col.info",
+)
+# Expert-info group under which Wireshark repeats packet comments verbatim.
+COMMENT_EXPERT_GROUP = "Comment"
+HIDDEN_COMMENT = "[hidden: packet comment; enable packet content to see it]"
 
 # Protocols whose Info column shows login commands and their arguments
 # (FTP "PASS x", IMAP "LOGIN user pass", SMTP "AUTH PLAIN ...").
@@ -42,6 +57,8 @@ _FIELD_NAME = re.compile(r"^[A-Za-z0-9_.]+$")
 
 
 def _is_content(name: str) -> bool:
+    if (name == "_ws.col" or name.startswith("_ws.col.")) and name not in HEADER_COLUMNS:
+        return True
     return any(name == c or name.startswith(c if c.endswith(".") else c + ".") for c in CONTENT_FIELDS)
 
 
@@ -70,7 +87,8 @@ FILTER_EXTRA_PREFIXES: Tuple[str, ...] = (
     "esp.", "isakmp.", "wg.", "openvpn.", "gre.", "l2tp.", "teredo.", "vxlan.",
     "ftp.request.command", "ftp.response.code", "smb2.cmd", "smb.cmd",
 )
-_FILTER_BLOCKED: Tuple[str, ...] = URL_FIELDS + ("_ws.col.",)
+# _ws.expert.message repeats packet comments, so comparing it is an oracle too.
+_FILTER_BLOCKED: Tuple[str, ...] = URL_FIELDS + ("_ws.col.", "_ws.expert.message")
 _QUOTED = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 _CONTENT_OPERATORS = re.compile(r"\b(contains|matches)\b|~|\[", re.IGNORECASE)
 _DOTTED = re.compile(r"(?<![\w.:])([A-Za-z_][\w-]*(?:\.[\w-]+)+)")
@@ -102,10 +120,18 @@ def check_filter(display_filter: str, content_allowed: bool) -> "str | None":
 _REDACTED = "[removed: the user turned packet content off]"
 
 
+# Results that are redacted with the switch off but shown whole with it on:
+# turning the switch off must drop them from the history too.
+_REDACTED_WHEN_OFF: Tuple[str, ...] = URL_FIELDS + ("_ws.col.info", "_ws.expert.message")
+
+
 def _shows_content(name: str, tool_input: dict) -> bool:
-    if name == "follow_stream":
+    if name in ("follow_stream", "capture_overview"):
         return True
-    if name == "filter_packets" and any(_is_content(str(f)) for f in tool_input.get("fields") or []):
+    if name == "statistics" and tool_input.get("kind") == "expert":
+        return True
+    fields = [str(f) for f in tool_input.get("fields") or []]
+    if name == "filter_packets" and any(_is_content(f) or f in _REDACTED_WHEN_OFF for f in fields):
         return True
     flt = tool_input.get("display_filter")
     return name in ("filter_packets", "statistics") and bool(flt) and check_filter(str(flt), False) is not None

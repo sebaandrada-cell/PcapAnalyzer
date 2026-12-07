@@ -62,7 +62,7 @@ npm run dev
 ## Gizlilik
 
 - Yakalama kendi makinenizde analiz edilir. Yapay zeka incelemesi sürerken şifreli olarak saklanır (60 dakika hareketsizlik veya "Delete capture now" düğmesine basana kadar) ve ardından silinir.
-- Yapay zeka isteğe bağlıdır ve kendi Anthropic API anahtarınızı kullanır. Yalnızca araçlarının döndürdüğü verileri görür, `.pcap` dosyasını asla görmez. "allow packet content" kapalıyken (varsayılan) bu veriler paket meta verileridir: IP'ler, MAC'ler, portlar, DNS adları, TLS SNI ve HTTP host ile yol (path). URL sorgu dizeleri ve FTP, POP3, IMAP, SMTP ile Telnet oturum açma komutları gizlenir. Hiçbir şey anonimleştirilmez: IP adresleri ve ana bilgisayar adları olduğu gibi gönderilir.
+- Yapay zeka isteğe bağlıdır ve kendi Anthropic API anahtarınızı kullanır. Yalnızca araçlarının döndürdüğü verileri görür, `.pcap` dosyasını asla görmez. "allow packet content" kapalıyken (varsayılan) bu veriler paket meta verileridir: IP'ler, MAC'ler, portlar, DNS adları, TLS SNI ve HTTP host ile yol (path). URL sorgu dizeleri, FTP, POP3, IMAP, SMTP ile Telnet oturum açma komutları, paket yorumları ve Wireshark 5.0'ın kaydedebildiği süreç bilgileri (kullanıcı adı, program yolu, komut satırı) gizlenir. Hiçbir şey anonimleştirilmez: IP adresleri ve ana bilgisayar adları olduğu gibi gönderilir.
 - Kendi barındırdığınız sürümde telemetri ve hesap yoktur.
 
 ## Testler

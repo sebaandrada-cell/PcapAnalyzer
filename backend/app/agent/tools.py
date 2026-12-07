@@ -16,7 +16,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from .. import config
 from ..sessions import Session
 from . import stats_parse
-from .fields import SENSITIVE_INFO_PROTOCOLS, URL_FIELDS, check_fields, check_filter, strip_query
+from .fields import (
+    COMMENT_EXPERT_GROUP, HIDDEN_COMMENT, SENSITIVE_INFO_PROTOCOLS, URL_FIELDS,
+    check_fields, check_filter, strip_query,
+)
 from .masking import mask_sensitive
 from .stream_metrics import StreamPacket, compute_stream_metrics, select_rows
 from .tshark_run import ToolError, ToolTimeout, run_tshark, run_tshark_bounded, validate_filter
@@ -73,10 +76,11 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
             i.model_dump(include={"id", "type", "severity", "title", "detail", "conversation", "evidence"})
             for i in _cap(list(a.issues), "issues", truncated)
         ],
-        # Expert "chat" lines echo HTTP request lines, URL query included.
+        # Expert "chat" lines echo HTTP request lines, URL query included, and
+        # "Comment" lines repeat packet comments verbatim.
         "expert_info": [
             e.model_dump() if ctx.session.content_allowed
-            else dict(e.model_dump(), summary=strip_query(e.summary))
+            else dict(e.model_dump(), summary=_redact_expert_summary(e.group, e.summary))
             for e in _cap(list(a.expert_info), "expert_info", truncated)
         ],
         "dns_queries": [d.model_dump() for d in _cap(list(a.dns_queries), "dns_queries", truncated)],
@@ -102,6 +106,13 @@ def _filter_not_allowed(reason: str) -> ToolResult:
         hint="Without 'allow packet content' filters may only use header fields "
              "(ip., tcp., udp., dns., tls.handshake., http.host...); ask the user to enable it.",
     )
+def _redact_expert_summary(group: str, summary: str) -> str:
+    """An expert-info summary as the AI may see it without the content switch."""
+    if group == COMMENT_EXPERT_GROUP:
+        return HIDDEN_COMMENT
+    return strip_query(summary)
+
+
 def _redact_value(name: str, value: str, protocols: List[str]) -> str:
     """Hide credentials and URL queries that header fields can still carry."""
     if name == "_ws.col.info":
@@ -145,7 +156,11 @@ def filter_packets(
     # The Info column of login protocols shows the credentials; to hide it we
     # need each row's protocol chain, fetched as a helper field never returned.
     want_info = redact and "_ws.col.info" in wanted
-    query_fields = wanted + (["frame.protocols"] if want_info else [])
+    # Expert messages repeat packet comments: fetch the comments to spot them.
+    want_comments = redact and "_ws.expert.message" in wanted
+    helpers = [h for h in (["frame.protocols"] if want_info else []) + (["frame.comment"] if want_comments else [])
+               if h not in wanted]
+    query_fields = wanted + helpers
     args = [
         "-r", ctx.pcap_path, "-Y", display_filter, "-T", "fields",
         "-E", "separator=\t", "-E", "occurrence=a", "-E", "aggregator=|",
@@ -172,9 +187,13 @@ def filter_packets(
         parts = line.split("\t")
         row: Dict[str, Any] = {"frame": int(parts[0]) if parts[0].isdigit() else parts[0]}
         values = dict(zip(query_fields, parts[1:]))
-        protocols = values.pop("frame.protocols", "").split(":")
+        protocols = values.get("frame.protocols", "").split(":")
+        comments = set(values.get("frame.comment", "").split("|")) - {""} if want_comments else set()
         for name in wanted:
             value = values.get(name, "")
+            if redact and name == "_ws.expert.message" and comments:
+                value = "|".join(HIDDEN_COMMENT if part in comments else part
+                                 for part in value.split("|"))
             if redact:
                 value = _redact_value(name, value, protocols)
             row[name] = value.split("|") if "|" in value else value
@@ -248,7 +267,8 @@ def statistics(
         return _error("tool_failed", message=str(exc))
     rows = parser(text)
     if kind == "expert" and not ctx.session.content_allowed:
-        rows = [dict(r, summary=strip_query(r.get("summary", ""))) for r in rows]
+        rows = [dict(r, summary=_redact_expert_summary(r.get("group", ""), r.get("summary", "")))
+                for r in rows]
     truncated = isinstance(rows, list) and len(rows) > config.TOOL_MAX_ROWS
     if truncated:
         rows = rows[: config.TOOL_MAX_ROWS]
