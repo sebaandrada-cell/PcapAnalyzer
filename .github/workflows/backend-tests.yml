@@ -1,0 +1,62 @@
+# Backend tests against the two tshark generations the app meets in practice:
+# - 4.2 (Ubuntu 24.04 apt): older output formats of `-z endpoints`,
+#   `-z dns,tree` and filter errors (see tests/test_tshark_versions.py),
+#   with Python 3.9, the interpreter of backend/.venv on the owner's Mac.
+# - the current stable release (Wireshark PPA, what Wireshark.app ships),
+#   with Python 3.12, the interpreter of the Docker image.
+name: Backend tests
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend-tests.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: pytest (tshark ${{ matrix.tshark }}, Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tshark: distro
+            python: '3.9'
+          - tshark: stable
+            python: '3.12'
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Add the Wireshark stable PPA
+        if: matrix.tshark == 'stable'
+        run: sudo add-apt-repository -y ppa:wireshark-dev/stable
+
+      - name: Install tshark
+        run: |
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark
+          tshark --version | head -1
+
+      - run: pip install -r requirements-dev.txt
+
+      - run: python -m pytest -q
