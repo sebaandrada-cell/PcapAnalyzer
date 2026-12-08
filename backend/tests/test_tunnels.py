@@ -23,11 +23,13 @@ def _wg(ts, src, dst, wg_type):
     return _pkt(ts, src, dst, "eth:ethertype:ip:udp:wg", wg_type=str(wg_type))
 
 
-def _ike(ts, src, dst, response):
-    return _pkt(ts, src, dst, "eth:ethertype:ip:udp:isakmp",
-                isakmp_exchangetype="34",
-                isakmp_rspi="f05534eef373dc1b" if response else "0000000000000000",
-                isakmp_flag_r="True" if response else "False")
+def _ike(ts, src, dst, response, name="isakmp"):
+    """IKE_SA_INIT as tshark reports it: "isakmp" before 5.0, "ike" from 5.0."""
+    return _pkt(ts, src, dst, "eth:ethertype:ip:udp:" + name, **{
+        name + "_exchangetype": "34",
+        name + "_rspi": "f05534eef373dc1b" if response else "0000000000000000",
+        name + "_flag_r": "True" if response else "False",
+    })
 
 
 def _types(state):
@@ -125,6 +127,35 @@ def test_frequent_ike_renegotiation():
     issues = vpn_tunnels.detect(state)
     assert [i.type for i in issues] == ["tunnel_renegotiation"]
     assert issues[0].evidence["tunnel_type"] == "ike"
+
+
+def test_ike_with_wireshark_5_names():
+    # Wireshark 5.0 renamed the dissector: frame.protocols says "ike" and
+    # "-e isakmp.flag_r" comes back as ike_flag_r.
+    state = CaptureState()
+    for i in range(config.TUNNEL_RENEGOTIATION_MIN):
+        _consume_packet(state, _ike(10.0 + 5 * i, A, B, response=False, name="ike"))
+        _consume_packet(state, _ike(10.1 + 5 * i, B, A, response=True, name="ike"))
+        _consume_packet(state, _pkt(10.2 + 5 * i, A, B, "eth:ethertype:ip:esp"))
+        _consume_packet(state, _pkt(10.3 + 5 * i, B, A, "eth:ethertype:ip:esp"))
+    tunnels = _build_tunnels(state)
+    ike = next(t for t in tunnels if t.type == "ike")
+    assert ike.handshakes == config.TUNNEL_RENEGOTIATION_MIN
+    assert _types(state) == ["tunnel_renegotiation"]
+
+
+def test_ike_without_response_with_wireshark_5_names():
+    state = CaptureState()
+    for i in range(3):
+        _consume_packet(state, _ike(10.0 + i, A, B, response=False, name="ike"))
+    assert _types(state) == ["ike_no_response"]
+
+
+def test_ike_is_counted_once_if_both_names_appear():
+    state = CaptureState()
+    _consume_packet(state, _pkt(1.0, A, B, "eth:ethertype:ip:udp:isakmp:ike"))
+    tunnels = _build_tunnels(state)
+    assert [(t.type, t.packets_a_to_b) for t in tunnels] == [("ike", 1)]
 
 
 def test_demo_next_steps_exist_for_new_types():

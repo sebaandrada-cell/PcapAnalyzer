@@ -115,6 +115,8 @@ SAFE = [
     'http.host == "intranet"',
     "tcp.analysis.retransmission || icmp",
     "!(udp.port == 53) and tcp.len > 0",
+    "isakmp.exchangetype == 34",
+    "ike.exchangetype == 34 && ike.flag_r == 0",  # Wireshark 5.0 name
 ]
 
 

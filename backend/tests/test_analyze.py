@@ -129,8 +129,10 @@ def test_protocol_distribution(client, sample_pcap):
     result = _analyze(client, sample_pcap)
     protocols = {item["protocol"]: item for item in result["protocols"]}
     assert protocols["dns"]["packets"] == 13
-    for expected in ("tls", "tcp", "esp", "isakmp", "arp", "icmp"):
+    for expected in ("tls", "tcp", "esp", "arp", "icmp"):
         assert expected in protocols, "falta %s" % expected
+    # Wireshark 5.0 renamed the IKE dissector from "isakmp" to "ike".
+    assert "isakmp" in protocols or "ike" in protocols
     total_pct = sum(item["packet_pct"] for item in result["protocols"])
     assert total_pct == pytest.approx(100.0, abs=0.5)
     total_bytes_pct = sum(item["bytes_pct"] for item in result["protocols"])

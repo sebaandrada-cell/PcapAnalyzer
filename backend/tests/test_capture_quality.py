@@ -32,10 +32,13 @@ def healthy_flows(n_flows: int = 6, data_pkts: int = 10, size: int = 600):
     for flow in range(n_flows):
         client, server = "10.1.0.%d" % (flow + 1), "10.2.0.%d" % (flow % 3 + 1)
         sport, dport, isn_c, isn_s = 20000 + flow, 443, 1000, 5000
-        pkts.append((t, _a2b(pb.tcp(client, server, sport, dport, isn_c, 0, pb.SYN))))
+        # Real stacks send an MSS option; Wireshark 5.0 flags option-less SYNs
+        # as a scanner.
+        pkts.append((t, _a2b(pb.tcp(client, server, sport, dport, isn_c, 0, pb.SYN,
+                                    options=pb.mss_option(1460)))))
         t += 0.001
         pkts.append((t, _b2a(pb.tcp(server, client, dport, sport, isn_s, isn_c + 1,
-                                    pb.SYN | pb.ACK))))
+                                    pb.SYN | pb.ACK, options=pb.mss_option(1460)))))
         t += 0.001
         pkts.append((t, _a2b(pb.tcp(client, server, sport, dport, isn_c + 1, isn_s + 1,
                                     pb.ACK))))
