@@ -24,7 +24,7 @@ Lo que hace:
 - Filtros estilo Wireshark sobre la lista de paquetes, colores, exportación CSV e información experta.
 - Informe en PDF, interfaz en español e inglés, tema claro y oscuro.
 
-Se ejecuta en tu máquina con Docker, con un solo comando (./start.sh). Las capturas, que suelen llevar credenciales y datos de clientes, no salen de tu equipo. Solo si activas la IA se envía un resumen en JSON, nunca el pcap.
+Se ejecuta en tu máquina con Docker, con un solo comando (./start.sh). Las capturas, que suelen llevar credenciales y datos de clientes, no salen de tu equipo. Si activas la IA, a Anthropic solo llegan los metadatos que consulta (IPs, nombres DNS, puertos), y el contenido de los paquetes solo si lo permites. Nunca el pcap.
 
 Gratis y de código abierto (Apache 2.0).
 
@@ -49,12 +49,12 @@ Spotting it in Wireshark is a matter of knowing what to look for. Finding it amo
 That is why I built PcapAnalyzer: you upload a .pcap or .pcapng (gzip works too) and it tells you what is failing, why, and what to check next.
 
 What it does:
-- Detects 18 kinds of problem: firewall blocks (SYN→RST), retransmissions and duplicate ACKs, loss and reordering, zero or full window, PMTUD black holes, IP fragmentation, ICMP errors, unanswered or slow DNS, TLS failures, VPN tunnel issues and duplicate IPs.
+- Detects 28 kinds of problem, security included: firewall blocks (SYN→RST), retransmissions and duplicate ACKs, loss and reordering, zero or full window, PMTUD black holes, IP fragmentation, ICMP errors, unanswered or slow DNS, TLS failures, VPN tunnel issues and duplicate IPs.
 - AI investigation: the AI applies real filters, looks at streams and statistics, and delivers a verdict, findings with evidence (clickable packets and filters), the likely cause and what to do. Then you ask whatever is missing. It uses your own Anthropic key; without one it runs in a demo mode with text generated without AI.
 - Wireshark-style display filters on the packet list, colouring, CSV export and expert information.
 - PDF report, Spanish and English interface, light and dark theme.
 
-It runs on your own machine with Docker, with a single command (./start.sh). Captures, which often hold credentials and customer data, do not leave your computer. Only if you turn on the AI is a JSON summary sent, never the pcap.
+It runs on your own machine with Docker, with a single command (./start.sh). Captures, which often hold credentials and customer data, do not leave your computer. If you turn on the AI, Anthropic only gets the metadata it queries (IPs, DNS names, ports), and packet content only if you allow it. Never the pcap.
 
 Free and open source (Apache 2.0).
 

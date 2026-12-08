@@ -90,6 +90,14 @@ set `TSHARK_PATH` to the binary.
   path, command line) are hidden.
   Nothing is anonymised: IP addresses and hostnames are sent as they are.
 - No telemetry and no accounts for the self-hosted version.
+- If the capture belongs to a customer, you decide what reaches Anthropic and you are
+  responsible for that data. Anthropic processes API data under its
+  [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) and Data Processing
+  Addendum; by default it does not train on it and deletes it within 30 days
+  ([details](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)).
+  The author of PcapAnalyzer receives nothing. Without a key, or in demo mode, nothing
+  leaves your machine.
+- Only analyse captures you are allowed to make and to process.
 
 ## Tests
 
@@ -110,7 +118,17 @@ them first or describe the pattern.
 The technical reference (JSON schema, detector thresholds, limits, API errors) is in
 [README.es.md](README.es.md), in Spanish.
 
+## Disclaimer
+
+The diagnosis is automatic and meant as a starting point: check it before you act on it
+or pass it on. PcapAnalyzer is provided "as is", without warranties of any kind (see
+sections 7 and 8 of the license).
+
 ## License
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for third-party software: tshark /
 Wireshark (GPL) runs as a separate program and is not distributed with PcapAnalyzer.
+
+Wireshark and the "fin" logo are registered trademarks of the Wireshark Foundation.
+Anthropic and Claude are trademarks of Anthropic, PBC. PcapAnalyzer is an independent
+project, not affiliated with or endorsed by either of them.

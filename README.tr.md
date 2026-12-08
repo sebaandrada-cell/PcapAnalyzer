@@ -64,6 +64,9 @@ npm run dev
 - Yakalama kendi makinenizde analiz edilir. Yapay zeka incelemesi sürerken şifreli olarak saklanır (60 dakika hareketsizlik veya "Delete capture now" düğmesine basana kadar) ve ardından silinir.
 - Yapay zeka isteğe bağlıdır ve kendi Anthropic API anahtarınızı kullanır. Yalnızca araçlarının döndürdüğü verileri görür, `.pcap` dosyasını asla görmez. "allow packet content" kapalıyken (varsayılan) bu veriler paket meta verileridir: IP'ler, MAC'ler, portlar, DNS adları, TLS SNI ve HTTP host ile yol (path). URL sorgu dizeleri, FTP, POP3, IMAP, SMTP ile Telnet oturum açma komutları, paket yorumları ve Wireshark 5.0'ın kaydedebildiği süreç bilgileri (kullanıcı adı, program yolu, komut satırı) gizlenir. Hiçbir şey anonimleştirilmez: IP adresleri ve ana bilgisayar adları olduğu gibi gönderilir.
 - Kendi barındırdığınız sürümde telemetri ve hesap yoktur.
+- Yakalama bir müşteriye aitse Anthropic'e neyin gideceğine siz karar verirsiniz ve bu verilerden siz sorumlusunuz. Anthropic API verilerini [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) ve Data Processing Addendum kapsamında işler; varsayılan olarak bu verilerle model eğitmez ve 30 gün içinde siler. PcapAnalyzer'ın yazarı hiçbir veri almaz.
+- Yalnızca yapma ve işleme hakkınız olan yakalamaları analiz edin.
+- Teşhis otomatiktir ve yol göstericidir: harekete geçmeden önce doğrulayın. Yazılım "olduğu gibi", hiçbir garanti olmadan sunulur (lisansın 7. ve 8. bölümleri).
 
 ## Testler
 
@@ -82,3 +85,5 @@ Teknik referans (JSON şeması, algılayıcı eşikleri, sınırlar, API hatalar
 ## Lisans
 
 [Apache License 2.0](LICENSE). Üçüncü taraf yazılımlar için [NOTICE](NOTICE) dosyasına bakın: tshark / Wireshark (GPL) ayrı bir program olarak çalışır ve PcapAnalyzer ile birlikte dağıtılmaz.
+
+Wireshark ve "yüzgeç" logosu Wireshark Foundation'ın tescilli ticari markalarıdır. Anthropic ve Claude, Anthropic, PBC'nin ticari markalarıdır. PcapAnalyzer bağımsız bir projedir; bu kuruluşlarla bağlantılı değildir ve onlar tarafından desteklenmez.

@@ -263,7 +263,8 @@
   footer .wrap { padding: 34px 24px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; font-size: 13px; }
   footer .brand { color: var(--ink-2); }
   footer a { color: var(--ink-2); text-decoration: underline; }
-  footer .wrap > span:last-child { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  footer .wrap > span:nth-child(2) { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  footer .legal-note { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.5; }
   .cookies-sec { border-top: 1px solid var(--border); }
   .cookies-sec h2 { font-size: 22px; margin: 0 0 12px; }
   .cookies-sec h3 { font-size: 15px; margin: 22px 0 6px; }
@@ -367,14 +368,14 @@
   <div class="wrap">
     <div class="section-head">
       <p class="eyebrow" data-k="feat.eyebrow">Qué hace</p>
-      <h2 data-k="feat.h2">La potencia de Wireshark, con la investigación ya hecha.</h2>
+      <h2 data-k="feat.h2">El detalle de un analizador de paquetes, con la investigación ya hecha.</h2>
       <p data-k="feat.sub">Todas las vistas que esperas de un analizador, más un motor que señala los problemas y una IA que los explica en tu idioma.</p>
     </div>
     <div class="grid">
-      <div class="card"><div class="k" data-k="card1.k">Motor de detección</div><h3 data-k="card1.h3">28 patrones, sin buscarlos a mano</h3><p data-k="card1.p">SYN→RST, retransmisiones, ACK duplicados, pérdida y reordenamiento, ventana cero/llena, PMTUD, fragmentación (también la de IPsec después de cifrar), errores ICMP, DNS sin respuesta o lento, errores y lentitud HTTP, fallos DHCP, TLS obsoleto o fallido, túneles (IPsec, WireGuard, OpenVPN, GRE, Teredo) que caen o renegocian, tormentas ARP e IP duplicada, y seguridad: escaneos, credenciales sin cifrar, protocolos inseguros, ARP spoofing y fragmentos solapados — con severidad, aviso de los límites de la propia captura (mirror que duplica, un solo sentido) y filtros reales de Wireshark sobre toda la captura.</p></div>
+      <div class="card"><div class="k" data-k="card1.k">Motor de detección</div><h3 data-k="card1.h3">28 patrones, sin buscarlos a mano</h3><p data-k="card1.p">SYN→RST, retransmisiones, ACK duplicados, pérdida y reordenamiento, ventana cero/llena, PMTUD, fragmentación (también la de IPsec después de cifrar), errores ICMP, DNS sin respuesta o lento, errores y lentitud HTTP, fallos DHCP, TLS obsoleto o fallido, túneles (IPsec, WireGuard, OpenVPN, GRE, Teredo) que caen o renegocian, tormentas ARP e IP duplicada, y seguridad: escaneos, credenciales sin cifrar, protocolos inseguros, ARP spoofing y fragmentos solapados — con severidad, aviso de los límites de la propia captura (mirror que duplica, un solo sentido) y filtros con la sintaxis de Wireshark sobre toda la captura.</p></div>
       <div class="card"><div class="k" data-k="card2.k">Investigación IA</div><h3 data-k="card2.h3">Veredicto · hallazgos · causa · qué hacer</h3><p data-k="card2.p">La IA investiga la captura con herramientas (filtros reales, detalle de flujos, estadísticas) y cada afirmación trae su evidencia: paquetes y filtros que aplicas con un clic. La captura se queda cifrada en tu máquina; la IA solo ve lo que devuelven sus herramientas.</p></div>
       <div class="card"><div class="k" data-k="card3.k">Chat sobre la captura</div><h3 data-k="card3.h3">«¿Por qué se para el flujo 7 en el segundo 3?»</h3><p data-k="card3.p">Preguntas de seguimiento con respuesta investigada, no inventada: la IA vuelve a mirar los paquetes y te dice qué prueba la captura y qué no.</p></div>
-      <div class="card"><div class="k" data-k="card4.k">Vistas Wireshark</div><h3 data-k="card4.h3">Paquetes, HTTP, DNS, TLS, SRT</h3><p data-k="card4.p">Lista de paquetes con filtros y orden, tablas de protocolo, tiempos de respuesta y un diagrama de flujo por conversación.</p></div>
+      <div class="card"><div class="k" data-k="card4.k">Vistas estilo Wireshark</div><h3 data-k="card4.h3">Paquetes, HTTP, DNS, TLS, SRT</h3><p data-k="card4.p">Lista de paquetes con filtros y orden, tablas de protocolo, tiempos de respuesta y un diagrama de flujo por conversación.</p></div>
       <div class="card"><div class="k" data-k="card5.k">Privado por diseño</div><h3 data-k="card5.h3">Corre en tu máquina</h3><p data-k="card5.p">El archivo se procesa en tu máquina y solo se conserva cifrado mientras dura la sesión de investigación (60 min sin actividad); después se borra. La IA recibe únicamente lo que devuelven sus herramientas: metadatos, y contenido de paquetes solo si lo activas. Ideal para MSP y NOC con datos sensibles. Docker, un comando.</p></div>
       <div class="card"><div class="k" data-k="card6.k">Listo para entregar</div><h3 data-k="card6.h3">Informe PDF + bilingüe</h3><p data-k="card6.p">Exporta un informe en PDF para el cliente. Interfaz en español o inglés, tema claro u oscuro, a un clic.</p></div>
     </div>
@@ -420,7 +421,7 @@
     <ul>
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li1">El archivo se analiza en tu equipo y solo se guarda cifrado mientras dura la sesión de investigación; después se borra.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li2">La IA es opcional: recibe lo que devuelven sus herramientas (metadatos; contenido de paquetes solo si activas el interruptor), nunca el pcap.</span></li>
-      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li3">Usas tu propia clave de API — o el modo demo, sin clave alguna.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li3">Usas tu propia clave de API de Anthropic (que no entrena con esos datos y los borra en 30 días) — o el modo demo, sin clave alguna. Yo no recibo nada.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li4">Sin telemetría, sin cuentas, sin dependencias externas para el análisis.</span></li>
     </ul>
   </div>
@@ -439,7 +440,7 @@
       <ul class="plist">
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li1">Código completo + Docker Compose (arranque en un comando)</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li2">Motor de 28 detectores + investigación con IA</span></li>
-        <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li3">Vistas Wireshark, informe PDF, interfaz ES/EN claro-oscuro</span></li>
+        <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li3">Vistas estilo Wireshark, informe PDF, interfaz ES/EN claro-oscuro</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li4">Modo demo incluido — pruébalo sin clave de API</span></li>
       </ul>
       <a class="btn btn-primary" href="#pricing" data-buy data-buy-final aria-label="Descargar gratis" data-k="price.buy">Descargar gratis</a>
@@ -482,14 +483,15 @@
     <h3 data-k="ck.h3c">Cómo borrarlo</h3>
     <p data-k="ck.del">Desde los ajustes de tu navegador (borrar datos del sitio) o con las herramientas de desarrollo (Aplicación, Almacenamiento local). Si lo borras, la web vuelve al idioma del navegador.</p>
     <h3 data-k="ck.h3d">Contacto</h3>
-    <p data-k="ck.contact">Responsable: Noviembrepunk. Contacto: <a href="https://pcap-analyzer-seven.vercel.app/#contacto">formulario de contacto</a>.</p>
+    <p data-k="ck.contact">Responsable, datos de contacto y política de privacidad: <a href="https://pcap-analyzer-seven.vercel.app/#privacidad">aviso legal y privacidad</a>.</p>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
     <span class="brand"><span class="dot"></span>PcapAnalyzer</span>
-    <span><span data-k="footer.tag">Analizador de capturas de red · self-hosted · Apache 2.0</span><a href="#cookies" data-k="footer.cookies">Cookies</a></span>
+    <span><span data-k="footer.tag">Analizador de capturas de red · self-hosted · Apache 2.0</span><a href="#cookies" data-k="footer.cookies">Cookies</a><a href="https://pcap-analyzer-seven.vercel.app/#privacidad" target="_blank" rel="noopener" data-k="footer.privacy">Aviso legal y privacidad</a></span>
+    <p class="legal-note" data-k="footer.legal">Diagnóstico automático y orientativo: verifícalo antes de actuar. Se ofrece «tal cual», sin garantías (licencia Apache 2.0). Analiza solo capturas que tengas derecho a hacer y tratar. Wireshark es marca registrada de la Wireshark Foundation; Anthropic y Claude, de Anthropic, PBC. PcapAnalyzer es un proyecto independiente, no afiliado ni respaldado por ellas.</p>
   </div>
 </footer>
 
@@ -553,18 +555,18 @@
       "stat.pdf": "exportable report",
 
       "feat.eyebrow": "What it does",
-      "feat.h2": "Wireshark's power, with the investigation already done.",
+      "feat.h2": "The depth of a packet analyzer, with the investigation already done.",
       "feat.sub": "Every view you expect from an analyzer, plus an engine that flags the problems and an AI that explains them in your language.",
       "card1.k": "Detection engine",
       "card1.h3": "28 patterns, no manual hunting",
-      "card1.p": "SYN→RST, retransmissions, duplicate ACKs, loss and reordering, zero/full window, PMTUD, fragmentation (IPsec fragmented after encryption too), ICMP errors, unanswered or slow DNS, HTTP errors and slowness, DHCP failures, obsolete or failed TLS, tunnels (IPsec, WireGuard, OpenVPN, GRE, Teredo) that drop or renegotiate, ARP storms and duplicate IP, and security: scans, cleartext credentials, insecure protocols, ARP spoofing and overlapping fragments — with severity, a warning about the limits of the capture itself (mirror duplicates, one direction only) and real Wireshark filters over the whole capture.",
+      "card1.p": "SYN→RST, retransmissions, duplicate ACKs, loss and reordering, zero/full window, PMTUD, fragmentation (IPsec fragmented after encryption too), ICMP errors, unanswered or slow DNS, HTTP errors and slowness, DHCP failures, obsolete or failed TLS, tunnels (IPsec, WireGuard, OpenVPN, GRE, Teredo) that drop or renegotiate, ARP storms and duplicate IP, and security: scans, cleartext credentials, insecure protocols, ARP spoofing and overlapping fragments — with severity, a warning about the limits of the capture itself (mirror duplicates, one direction only) and filters in Wireshark syntax over the whole capture.",
       "card2.k": "AI investigation",
       "card2.h3": "Verdict · findings · cause · what to do",
       "card2.p": "The AI investigates the capture with tools (real filters, stream detail, statistics) and every claim carries its evidence: packets and filters you apply with one click. The capture stays encrypted on your machine; the AI only sees what its tools return.",
       "card3.k": "Chat about the capture",
       "card3.h3": "“Why does stream 7 stall at second 3?”",
       "card3.p": "Follow-up questions answered by investigating, not guessing: the AI goes back to the packets and tells you what the capture proves and what it does not.",
-      "card4.k": "Wireshark views",
+      "card4.k": "Wireshark-style views",
       "card4.h3": "Packets, HTTP, DNS, TLS, SRT",
       "card4.p": "Packet list with filters and sorting, protocol tables, response times and a per-conversation flow diagram.",
       "card5.k": "Private by design",
@@ -592,7 +594,7 @@
       "priv.p": "A pcap can contain credentials, internal hosts and your clients' data. That is why PcapAnalyzer runs on your own infrastructure, not someone else's cloud.",
       "priv.li1": "The file is analyzed on your machine and kept encrypted only while the investigation session lasts; then it is deleted.",
       "priv.li2": "AI is optional: it receives what its tools return (metadata; packet content only if you flip the switch), never the pcap.",
-      "priv.li3": "You use your own API key — or the demo mode, with no key at all.",
+      "priv.li3": "You use your own Anthropic API key (Anthropic does not train on that data and deletes it within 30 days) — or the demo mode, with no key at all. I receive nothing.",
       "priv.li4": "No telemetry, no accounts, no external dependencies for the analysis.",
 
       "price.eyebrow": "Download",
@@ -602,7 +604,7 @@
       "price.sub": "Full download · self-hosted · no subscription or sign-up",
       "price.li1": "Full source + Docker Compose (one-command start)",
       "price.li2": "28-detector engine + AI investigation",
-      "price.li3": "Wireshark views, PDF report, ES/EN light-dark UI",
+      "price.li3": "Wireshark-style views, PDF report, ES/EN light-dark UI",
       "price.li4": "Demo mode included — try it without an API key",
       "price.buy": "Download free",
       "price.note": "You may use, modify and redistribute it under the Apache 2.0 license.",
@@ -622,6 +624,8 @@
 
       "footer.tag": "Network capture analyzer · self-hosted · Apache 2.0",
       "footer.cookies": "Cookies",
+      "footer.privacy": "Legal notice and privacy",
+      "footer.legal": "Automatic diagnosis, meant as a starting point: check it before you act. Provided \"as is\", without warranties (Apache 2.0 license). Only analyse captures you are allowed to make and process. Wireshark is a registered trademark of the Wireshark Foundation; Anthropic and Claude are trademarks of Anthropic, PBC. PcapAnalyzer is an independent project, not affiliated with or endorsed by them.",
       "ck.label": "Storage notice",
       "ck.h2": "Cookies and storage policy",
       "ck.intro": "This site uses no analytics, advertising or third-party cookies and does no tracking. It only stores one technical item in your browser (localStorage) to remember your language.",
@@ -637,7 +641,7 @@
       "ck.h3c": "How to delete it",
       "ck.del": "From your browser settings (clear site data) or with the developer tools (Application, Local storage). If you delete it, the site goes back to your browser language.",
       "ck.h3d": "Contact",
-      "ck.contact": "Owner: Noviembrepunk. Contact: <a href=\"https://pcap-analyzer-seven.vercel.app/#contacto\">contact form</a>.",
+      "ck.contact": "Owner, contact details and privacy policy: <a href=\"https://pcap-analyzer-seven.vercel.app/#privacidad\">legal notice and privacy</a>.",
       "ck.nText": "We only use technical local storage (language). No analytics or third parties.",
       "ck.nMore": "More information",
       "ck.nOk": "Got it"
