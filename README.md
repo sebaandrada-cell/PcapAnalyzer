@@ -85,7 +85,9 @@ set `TSHARK_PATH` to the binary.
 - The AI is optional and uses your own Anthropic API key. It only sees what its tools
   return, never the pcap file. With "allow packet content" off (the default) that is
   packet metadata: IPs, MACs, ports, DNS names, TLS SNI and HTTP host and path. URL
-  query strings and the login commands of FTP, POP3, IMAP, SMTP and Telnet are hidden.
+  query strings, the login commands of FTP, POP3, IMAP, SMTP and Telnet, packet
+  comments and the process information Wireshark 5.0 can record (user name, program
+  path, command line) are hidden.
   Nothing is anonymised: IP addresses and hostnames are sent as they are.
 - No telemetry and no accounts for the self-hosted version.
 
