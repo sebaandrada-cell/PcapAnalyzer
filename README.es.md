@@ -385,6 +385,27 @@ Seguridad: nunca se loguean payloads, el archivo subido se borra tras el anális
 
 Ideas post-MVP: descifrado TLS con claves del usuario, invitaciones y gestión de miembros en el modo Supabase, análisis wifi (capturas 802.11 en modo monitor).
 
+## Privacidad y uso responsable
+
+- La captura se analiza en tu máquina. Mientras dura una investigación con IA se guarda
+  cifrada (60 minutos sin actividad, o hasta que pulses «Borrar captura ahora») y luego
+  se borra. La versión autoalojada no tiene telemetría ni cuentas.
+- La IA es opcional y usa tu propia clave de Anthropic. Recibe lo que devuelven sus
+  herramientas, nunca el pcap: con «Permitir contenido» apagado (por defecto), metadatos
+  de los paquetes (IPs, MACs, puertos, nombres DNS, SNI de TLS, host y ruta HTTP). No se
+  anonimiza nada.
+- Si la captura es de un cliente, tú decides qué llega a Anthropic y respondes de esos
+  datos. Anthropic trata los datos de la API según sus
+  [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) y su Data
+  Processing Addendum; por defecto no entrena con ellos y los borra en 30 días
+  ([detalle](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)),
+  y están en servidores de EE. UU. El autor de PcapAnalyzer no recibe nada. Sin clave, o
+  en modo demo, nada sale de tu equipo.
+- Analiza solo capturas que tengas derecho a hacer y a tratar.
+- El diagnóstico es automático y orientativo: verifícalo antes de actuar o de
+  trasladarlo a un cliente. El software se ofrece «tal cual», sin garantías (secciones 7
+  y 8 de la licencia).
+
 ## Licencia
 
 Código fuente: https://github.com/sebaandrada-cell/PcapAnalyzer
@@ -393,3 +414,7 @@ PcapAnalyzer es software libre bajo la [licencia Apache 2.0](LICENSE): puedes us
 modificarlo y redistribuirlo, también en tu empresa, conservando el aviso de
 copyright y el archivo [NOTICE](NOTICE). tshark/Wireshark (GPL) se ejecuta como un
 programa aparte y no se distribuye con PcapAnalyzer.
+
+Wireshark y el logotipo de la aleta son marcas registradas de la Wireshark Foundation.
+Anthropic y Claude son marcas de Anthropic, PBC. PcapAnalyzer es un proyecto
+independiente, no afiliado ni respaldado por ninguna de las dos.

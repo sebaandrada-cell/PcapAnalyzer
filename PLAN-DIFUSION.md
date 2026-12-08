@@ -122,8 +122,9 @@ Qué hace:
 - Informe PDF, interfaz en español e inglés, modo claro y oscuro.
 
 Lo importante: se ejecuta en tu propia máquina con Docker (./start.sh). Las capturas,
-que suelen llevar datos sensibles, no salen de tu equipo. Solo si activas la IA real se
-envía un resumen en JSON, nunca el pcap.
+que suelen llevar datos sensibles, no salen de tu equipo. Si activas la IA, a Anthropic
+solo llegan los metadatos que consulta (IPs, nombres DNS, puertos), y el contenido de
+los paquetes solo si lo permites. Nunca el pcap.
 
 Gratis y de código abierto (Apache 2.0), self-hosted.
 https://sebaandrada6.gumroad.com/l/hspgx
@@ -154,9 +155,10 @@ why, and what to check next.
 - Wireshark-style display filters on the packet list.
 - Wireshark-style views, PDF report, EN/ES UI, light/dark.
 
-It runs on your machine (docker compose, one script). Captures are analyzed and
-discarded; only if you enable the real AI is a JSON summary (never the raw pcap) sent
-to the model.
+It runs on your machine (docker compose, one script). Captures stay on your machine
+(kept encrypted for up to 60 minutes while you investigate, then deleted). If you enable
+the real AI, the model gets the metadata its tools return (IPs, DNS names, ports; packet
+content only if you allow it), never the raw pcap.
 
 Free and open source (Apache 2.0), self-hosted: https://sebaandrada6.gumroad.com/l/hspgx
 You can see it working with a sample capture, no sign-up: https://pcap-analyzer-seven.vercel.app/#demo
@@ -169,10 +171,11 @@ what you would add.
 ### Show HN (enlazando a la demo, §3)
 
 Título: `Show HN: PcapAnalyzer – self-hosted pcap analyzer with a first-pass diagnosis`
-(sin «€5» en el título; el precio va en el primer comentario, no en el titular).
+(gratis y de código abierto: dilo en el primer comentario).
 Enlazar a la **demo**, no a la landing ni a Gumroad. Primer comentario: qué problema
 resuelve, decisiones técnicas (tshark en streaming, no pyshark; la IA solo recibe un
-JSON resumido), limitaciones honestas y que es de pago.
+los metadatos que consultan sus herramientas, no el pcap), limitaciones honestas, y que
+es gratis y Apache 2.0. Añade que no está afiliado a Wireshark.
 
 ### Artículo técnico (dev.to / LinkedIn / blog) — para posicionarte, no para vender
 
@@ -192,6 +195,10 @@ Objetivo realista del primer mes: **unas 5–10 ventas**. Un producto de nicho, 
 audiencia previa y a 5 € arranca despacio; con 1–2 ya se valida que alguien paga.
 
 ## 8. Antes de publicar cada día
+
+- [ ] Política de privacidad y aviso legal visibles en la demo (`#privacidad`) y enlazados
+      desde la landing; variables `VITE_LEGAL_*` puestas en Vercel.
+- [ ] Ficha de Gumroad con la nota de marca (Wireshark no está afiliado) y el descargo.
 
 - [ ] Compra de prueba hecha y descarga verificada.
 - [ ] Leídas las reglas del canal de ese día.

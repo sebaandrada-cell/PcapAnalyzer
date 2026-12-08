@@ -13,3 +13,8 @@ Third-party software used by PcapAnalyzer, under its own license:
 - The other Python and JavaScript dependencies (FastAPI, Uvicorn, Pydantic,
   Anthropic SDK, ReportLab, React, Recharts, Supabase JS and others) are under
   MIT, BSD or Apache-2.0 licenses; see each package for its terms.
+
+Trademarks: Wireshark and the "fin" logo are registered trademarks of the
+Wireshark Foundation. Anthropic and Claude are trademarks of Anthropic, PBC.
+PcapAnalyzer is an independent project, not affiliated with or endorsed by
+either of them.
