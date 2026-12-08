@@ -81,7 +81,7 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
         <input
           ref={inputRef}
           type="file"
-          accept=".pcap,.pcapng,.cap,.gz"
+          accept=".pcap,.pcapng,.cap,.gz,.zst"
           disabled={analyzing}
           hidden
           onChange={(event) => {

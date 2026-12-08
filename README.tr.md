@@ -2,7 +2,7 @@
 
 *English version: [README.md](README.md) · Versión en español: [README.es.md](README.es.md).*
 
-Ağ arızasını saatler değil saniyeler içinde bulun. Bir `.pcap` / `.pcapng` yakalamasını (gzip dahil) yükleyin; PcapAnalyzer size neyin başarısız olduğunu, nedenini ve sonraki adımda neyi kontrol etmeniz gerektiğini söylesin.
+Ağ arızasını saatler değil saniyeler içinde bulun. Bir `.pcap` / `.pcapng` yakalamasını (gzip veya zstd dahil) yükleyin; PcapAnalyzer size neyin başarısız olduğunu, nedenini ve sonraki adımda neyi kontrol etmeniz gerektiğini söylesin.
 Kendi makinenizde çalışır, böylece yakalamalar ağınızdan dışarı çıkmaz.
 
 **Ücretsiz ve açık kaynak (Apache 2.0). Durum: beta.**
