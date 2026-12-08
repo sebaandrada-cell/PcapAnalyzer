@@ -15,6 +15,7 @@ import zlib
 from contextlib import asynccontextmanager
 from typing import Awaitable, Callable, Optional
 
+import zstandard
 from fastapi import Depends, FastAPI, File, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -55,8 +56,9 @@ from .i18n import current_lang, lang_from_header, reset_lang, set_lang, tr
 #   - classic pcap, micro/nanosecond resolution, both endians
 #   - pcapng section header block
 #   - gzip: tshark reads .pcap.gz / .pcapng.gz natively (very common export)
-# zstd (b"\x28\xb5\x2f\xfd") and lz4 are only supported by newer Wireshark
-# builds — add them once the minimum tshark version is pinned (verificar).
+#   - zstd: Wireshark 5.0 can save captures compressed with Zstandard. Not
+#     every tshark build reads them (Ubuntu's 4.2 does not), so they are
+#     decompressed here and tshark gets a plain capture.
 _PCAP_MAGICS = {
     b"\xa1\xb2\xc3\xd4",
     b"\xd4\xc3\xb2\xa1",
@@ -69,10 +71,55 @@ _PCAP_MAGICS = {
 # gzip only pins the first two bytes + method; the 4th byte (flags) varies, so
 # match on the 3-byte prefix for the gzip case.
 _GZIP_PREFIX = b"\x1f\x8b\x08"
+_ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
 
 
 def _looks_like_capture(head: bytes) -> bool:
-    return head[:4] in _PCAP_MAGICS or head[:3] == _GZIP_PREFIX
+    return head[:4] in _PCAP_MAGICS or head[:3] == _GZIP_PREFIX or head[:4] == _ZSTD_MAGIC
+
+
+def _decompress_zstd(path: str) -> str:
+    """Expand a .zst upload into a new temp file holding a pcap or pcapng.
+
+    The expanded size is capped like gzip's, and the result must start with a
+    pcap/pcapng magic: a zstd file wrapping anything else is rejected.
+    """
+    max_expanded = config.MAX_DECOMPRESSED_MB * 1024 * 1024
+    out = tempfile.NamedTemporaryFile(suffix=".pcap", delete=False)
+    try:
+        expanded = 0
+        head = b""
+        try:
+            with open(path, "rb") as compressed, \
+                    zstandard.ZstdDecompressor().stream_reader(compressed, read_across_frames=True) as reader:
+                while chunk := reader.read(1024 * 1024):
+                    expanded += len(chunk)
+                    if expanded > max_expanded:
+                        raise HTTPException(
+                            status_code=413,
+                            detail=tr("La captura zstd supera el máximo descomprimido de %d MB.", "The zstd capture exceeds the %d MB uncompressed maximum.")
+                            % config.MAX_DECOMPRESSED_MB,
+                        )
+                    if len(head) < 4:
+                        head += chunk[:4 - len(head)]
+                    out.write(chunk)
+        except zstandard.ZstdError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=tr("El archivo zstd no contiene una captura comprimida válida.", "The zstd file does not contain a valid compressed capture."),
+            ) from exc
+        # _PCAP_MAGICS also lists gzip: a .gz inside a .zst is not accepted.
+        if head[:4] not in _PCAP_MAGICS or head[:3] == _GZIP_PREFIX:
+            raise HTTPException(
+                status_code=400,
+                detail=tr("El archivo zstd no contiene una captura .pcap o .pcapng.", "The zstd file does not contain a .pcap or .pcapng capture."),
+            )
+        out.close()
+        return out.name
+    except Exception:
+        out.close()
+        os.unlink(out.name)
+        raise
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -262,7 +309,7 @@ def _save_upload(file: UploadFile) -> str:
     """Stream the upload to a temp file enforcing size and magic checks."""
     max_bytes = config.MAX_UPLOAD_MB * 1024 * 1024
     total = 0
-    is_gzip = False
+    is_gzip = is_zstd = False
     tmp = tempfile.NamedTemporaryFile(suffix=".pcap", delete=False)
     try:
         first_chunk = True
@@ -277,13 +324,14 @@ def _save_upload(file: UploadFile) -> str:
                         detail=tr(
                             "El archivo no parece una captura válida. Se "
                             "aceptan .pcap, .pcapng y sus versiones comprimidas "
-                            "con gzip (.pcap.gz / .pcapng.gz).",
+                            "con gzip (.gz) o zstd (.zst).",
                             "The file does not look like a valid capture. Accepted: "
-                            ".pcap, .pcapng and their gzip-compressed versions "
-                            "(.pcap.gz / .pcapng.gz).",
+                            ".pcap, .pcapng and their gzip (.gz) or zstd (.zst) "
+                            "compressed versions.",
                         ),
                     )
                 is_gzip = chunk[:3] == _GZIP_PREFIX
+                is_zstd = chunk[:4] == _ZSTD_MAGIC
                 first_chunk = False
             total += len(chunk)
             if total > max_bytes:
@@ -313,6 +361,10 @@ def _save_upload(file: UploadFile) -> str:
                     status_code=400,
                     detail=tr("El archivo gzip no contiene una captura comprimida válida.", "The gzip file does not contain a valid compressed capture."),
                 ) from exc
+        if is_zstd:
+            expanded_path = _decompress_zstd(tmp.name)
+            os.unlink(tmp.name)
+            return expanded_path
         return tmp.name
     except Exception:
         tmp.close()

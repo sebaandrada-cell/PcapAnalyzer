@@ -3,7 +3,7 @@
 *Versión en español: [README.es.md](README.es.md).*
 
 Find the network fault in seconds, not hours. Upload a `.pcap` / `.pcapng` capture
-(gzip too) and PcapAnalyzer tells you what is failing, why, and what to check next.
+(gzip or zstd too) and PcapAnalyzer tells you what is failing, why, and what to check next.
 It runs on your own machine, so captures never leave your network.
 
 **Free and open source (Apache 2.0). Status: beta.**

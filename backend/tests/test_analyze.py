@@ -361,3 +361,55 @@ def test_issue_detection(client, sample_pcap):
     assert severities == sorted(
         severities, key=lambda s: {"critical": 0, "warning": 1, "info": 2}[s]
     )
+
+
+def test_looks_like_capture_accepts_zstd():
+    from app.main import _looks_like_capture
+
+    assert _looks_like_capture(b"\x28\xb5\x2f\xfd\x00\x58")
+
+
+@requires_tshark
+def test_accepts_zstd_capture(client, sample_pcap):
+    # Wireshark 5.0 can save captures with Zstandard; the upload is expanded
+    # before tshark sees it, since not every tshark build reads zstd.
+    import zstandard
+
+    with open(sample_pcap, "rb") as fh:
+        compressed = zstandard.ZstdCompressor().compress(fh.read())
+    response = client.post(
+        "/analyze",
+        files={"file": ("sample.pcap.zst", compressed, "application/zstd")},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["summary"]["packets"] > 0
+
+
+def test_rejects_zstd_expansion_above_limit(client, monkeypatch):
+    import zstandard
+    from app import config
+
+    monkeypatch.setattr(config, "MAX_DECOMPRESSED_MB", 1)
+    content = zstandard.ZstdCompressor().compress(b"\x0a\x0d\x0d\x0a" + b"x" * (1024 * 1024))
+    response = client.post("/analyze", files={"file": ("large.pcapng.zst", content, "application/zstd")})
+    assert response.status_code == 413
+    assert "descomprimido" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("inner", [b"this is not a capture", None])
+def test_rejects_zstd_without_a_capture_inside(client, inner):
+    import gzip
+
+    import zstandard
+
+    if inner is None:  # a .gz inside the .zst
+        inner = gzip.compress(b"\x0a\x0d\x0d\x0a" + b"x" * 100)
+    content = zstandard.ZstdCompressor().compress(inner)
+    response = client.post("/analyze", files={"file": ("x.zst", content, "application/zstd")})
+    assert response.status_code == 400
+
+
+def test_rejects_corrupt_zstd(client):
+    response = client.post("/analyze", files={"file": ("x.zst", b"\x28\xb5\x2f\xfd" + b"\xff" * 64,
+                                                       "application/zstd")})
+    assert response.status_code == 400
