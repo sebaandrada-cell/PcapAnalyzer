@@ -1,6 +1,6 @@
 # Plan de difusión — PcapAnalyzer (v2 · 24-oct-2026)
 
-**Producto:** PcapAnalyzer 1.5.5 · descarga self-hosted · gratis y de código abierto (Apache 2.0)
+**Producto:** PcapAnalyzer 1.5.6 · descarga self-hosted · gratis y de código abierto (Apache 2.0)
 **Compra:** https://sebaandrada6.gumroad.com/l/hspgx
 **Landing (ES/EN, pública):** https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv
 **Público:** sysadmins, MSPs y NOC de primer nivel. Gente que ya usa Wireshark y no
@@ -14,6 +14,7 @@ quiere perder media hora leyendo paquetes.
 |---|---|
 | Paquete 1.5.3 (MTU en túneles IPsec: paquetes fragmentados después de cifrar, ICMP «Fragmentation Needed» sobre el propio túnel, agujero negro PMTUD comprobado por flujo; 28 detectores) | ☑ subido a Gumroad el 2026-12-04 (sha256 de la descarga real verificado) y publicado en GitHub Releases (v1.5.3), porque Chrome bloquea la descarga desde Gumroad como «peligrosa» y desde GitHub no |
 | Paquete 1.5.4 (arreglos: mDNS/LLMNR fuera de los avisos DNS, la IA sin «permitir contenido» ya no ve queries de URL en la información experta, tshark 4.0/4.2 en el agente, umbral mínimo de 5 retransmisiones para «crítico»; 28 detectores) | ☑ subido a Gumroad y publicado en GitHub Releases (v1.5.4) el 2026-12-07; sha256 de las dos descargas reales verificado |
+| Paquete 1.5.6 (privacidad: la IA sin «permitir contenido» ya no ve comentarios de paquete ni la información de procesos de Wireshark 5.0; «port unreachable» tardío como info; nginx con cabeceras de seguridad y contenedores endurecidos) | ☑ subido a Gumroad y publicado en GitHub Releases (v1.5.6) el 2026-12-08; sha256 de la descarga de GitHub verificado |
 | Paquete 1.5.5 (arreglo: duración correcta en .pcapng guardados por Wireshark; gravedad en español en la demo) | ☑ subido a Gumroad y publicado en GitHub Releases (v1.5.5) el 2026-12-07; sha256 de las dos descargas reales verificado |
 | Paquete 1.5.2 (privacidad: sin el interruptor de contenido la IA ya no puede usar filtros como oráculo del contenido, y apagarlo borra lo ya leído; documentación corregida) | ☑ subido a Gumroad el 2026-11-28 (sha256 verificado en el archivo que sirve Gumroad) |
 | Paquete 1.5.1 (arreglo de privacidad: sin el interruptor de contenido la IA ya no ve los logins en claro de FTP/POP/IMAP/SMTP/Telnet ni los query strings de las URL) | ☑ subido a Gumroad el 2026-11-27 (sha256 verificado en el archivo que sirve Gumroad) |

@@ -56,22 +56,28 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-07.
+Última actualización: 2026-12-08.
 
 ### Publicado
 
-- **Versión 1.5.5** (commit `318e325`), gratis bajo Apache 2.0. Paquete
-  `pcapanalyzer-1.5.5.tar.gz`, sha256
-  `d4193323524e590ae8d12c1b8d09831531ad8a23b0412d6dd69a6533f122362f`
-  (construido en el Mac; verificado en las descargas reales de Gumroad y
-  GitHub el 2026-12-07). Un build en Linux da otro sha256 del `.tar.gz`
+- **Versión 1.5.6** (commit `873d0bc`), gratis bajo Apache 2.0. Paquete
+  `pcapanalyzer-1.5.6.tar.gz`, sha256
+  `96d02b2df167ebe46bd359b6d311fce9d3386cd85ce0962550bd8d9ffbec850f`
+  (construido en el Mac; verificado en la descarga real de GitHub el
+  2026-12-08; en Gumroad queda un solo archivo, del mismo tamaño). Un build en Linux da otro sha256 del `.tar.gz`
   porque su gzip comprime distinto, pero el tar descomprimido es idéntico.
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.5
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.6
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub
     no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- Novedades de la 1.5.6: la IA sin «permitir contenido» ya no ve los
+  comentarios de paquete ni la información de procesos de Wireshark 5.0
+  (PR #58); «port unreachable» ante respuestas UDP tardías pasa a info
+  (PR #53); cabeceras de seguridad en el nginx incluido (PR #55);
+  contenedores endurecidos (PR #57); Turnstile exige hostname y action
+  (PR #56, solo web pública).
 - Novedades de la 1.5.5: los `.pcapng` guardados por Wireshark (con un
   custom block sin hora como trama 1) ya no muestran una duración de
   cientos de miles de horas (PR #50); la demo en español da la gravedad en
@@ -93,9 +99,7 @@ Patrones que el motor debe detectar, con severidad:
 3. MTU fase 2: `mss_not_clamped`, `df_exceeds_tunnel_mtu`, MTU del túnel inferido.
 4. RADIUS/EAP, cuando haya capturas de ClearPass.
 5. Auditoría, puntos medios sin hacer: Info por lista blanca, tope de IA en
-   euros en vez de por preguntas, IP falsificable en el rate limit,
-   cabeceras de seguridad, endurecer el contenedor Docker, validar hostname
-   y action de Turnstile.
+   euros en vez de por preguntas, IP falsificable en el rate limit.
 6. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
    y `VITE_GOOGLE_LOGIN`, y pausar el proyecto Supabase de la beta.
 
@@ -113,5 +117,10 @@ Patrones que el motor debe detectar, con severidad:
 - `gh release create --target` exige el SHA completo del commit, no el corto.
 - Las sesiones en la nube no pueden hacer `git push` de una rama de versión:
   el commit se lleva al Mac con `git bundle` y el dueño hace el push.
-- Los PRs solo ejecutan en CI gitleaks y los tests del frontend; los tests
-  del backend hay que pasarlos a mano antes de fusionar.
+- Los PRs ejecutan en CI gitleaks, los tests del frontend y los del backend
+  con tshark 4.2 (Ubuntu) y el PPA estable (4.6.9 a 2026-12-08).
+- Wireshark 5.0.0 salió en diciembre de 2026; ideas y riesgos en
+  https://claude.ai/artifact/3a13TWnxMjHPsZK7HfzwJs (la fuga de privacidad,
+  arreglada en la 1.5.6; falta probar IKE y aceptar capturas `.zst`).
+- En el Mac, `git commit -am` mete un `frontend/package-lock.json` local
+  modificado: hacer commit de los ficheros concretos.
