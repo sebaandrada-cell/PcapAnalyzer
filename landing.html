@@ -507,7 +507,8 @@
      (o Lemon Squeezy). Ejemplo: "https://tunombre.gumroad.com/l/pcapanalyzer"
      Mientras esté vacío, los botones bajan a la sección de precio.
      ───────────────────────────────────────────────────────────── */
-  const BUY_URL = "https://sebaandrada6.gumroad.com/l/hspgx";
+  // GitHub Releases: Chrome flags the Gumroad download as dangerous.
+  const BUY_URL = "https://github.com/sebaandrada-cell/PcapAnalyzer/releases/latest";
 
   (function () {
     if (!BUY_URL) return; // sin enlace configurado: los botones solo hacen scroll al precio
