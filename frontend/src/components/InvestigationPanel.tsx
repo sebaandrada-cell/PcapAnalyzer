@@ -227,6 +227,7 @@ export default function InvestigationPanel({
     <section className="investigation" aria-label={t('investigation.title')}>
       <h2>{t('investigation.title')}</h2>
       <p className="card-sub">{t('investigation.subtitle')}</p>
+      {!demo && model && model !== 'demo' && <p className="card-sub ai-notice">{t('investigation.aiNotice')}</p>}
       <SessionBar
         expiresAt={state.expiresAt}
         expired={state.expired}

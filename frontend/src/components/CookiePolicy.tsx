@@ -1,18 +1,21 @@
-import { CONTACT_ENABLED } from '../contactConfig'
+import { CONTACT_ENABLED, PUBLIC_SITE } from '../contactConfig'
+import { DEMO_ONLY } from '../demo'
 import { useSettings } from '../settings'
 
 // Short storage policy (informational; no consent needed, LSSI art. 22.2).
 // Reached through the `#cookies` fragment so it works before signing in.
 export default function CookiePolicy() {
   const { t } = useSettings()
-  const rows: { key: string; purpose: string; duration: string }[] = [
-    { key: 'pcap.lang', purpose: t('cookies.lang'), duration: t('cookies.durPersistent') },
-    { key: 'pcap.theme', purpose: t('cookies.theme'), duration: t('cookies.durPersistent') },
-    { key: 'pcap.rowColors', purpose: t('cookies.rowColors'), duration: t('cookies.durPersistent') },
-    { key: 'pcap.apiToken (sessionStorage)', purpose: t('cookies.apiToken'), duration: t('cookies.durSession') },
-    { key: 'sb-…-auth-token', purpose: t('cookies.auth'), duration: t('cookies.durAuth') },
-    { key: 'pcap.noticeSeen', purpose: t('cookies.notice'), duration: t('cookies.durPersistent') },
+  const all: { key: string; purpose: string; duration: string; demo: boolean }[] = [
+    { key: 'pcap.lang', purpose: t('cookies.lang'), duration: t('cookies.durPersistent'), demo: true },
+    { key: 'pcap.theme', purpose: t('cookies.theme'), duration: t('cookies.durPersistent'), demo: true },
+    { key: 'pcap.rowColors', purpose: t('cookies.rowColors'), duration: t('cookies.durPersistent'), demo: true },
+    { key: 'pcap.apiToken (sessionStorage)', purpose: t('cookies.apiToken'), duration: t('cookies.durSession'), demo: false },
+    { key: 'sb-…-auth-token', purpose: t('cookies.auth'), duration: t('cookies.durAuth'), demo: false },
+    { key: 'pcap.noticeSeen', purpose: t('cookies.notice'), duration: t('cookies.durPersistent'), demo: true },
   ]
+  // The demo build has no sign-in and no API token: list only what it can store.
+  const rows = DEMO_ONLY ? all.filter((row) => row.demo) : all
   return (
     <main className="policy">
       <a className="policy-back" href="#">
@@ -43,13 +46,20 @@ export default function CookiePolicy() {
           </tbody>
         </table>
       </div>
+      {CONTACT_ENABLED && <p>{t('cookies.turnstile')}</p>}
       <h2>{t('cookies.legalTitle')}</h2>
       <p>{t('cookies.legal')}</p>
       <h2>{t('cookies.deleteTitle')}</h2>
       <p>{t('cookies.delete')}</p>
       <h2>{t('cookies.contactTitle')}</h2>
       <p>
-        {t('cookies.contact')} {CONTACT_ENABLED && <a href="#contacto">{t('contact.link')}</a>}
+        {PUBLIC_SITE ? (
+          <>
+            {t('cookies.contactPublic')} <a href="#privacidad">{t('privacy.link')}</a>
+          </>
+        ) : (
+          t('cookies.contactSelfHosted')
+        )}
       </p>
     </main>
   )
