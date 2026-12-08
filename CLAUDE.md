@@ -60,18 +60,22 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.5.6** (commit `873d0bc`), gratis bajo Apache 2.0. Paquete
-  `pcapanalyzer-1.5.6.tar.gz`, sha256
-  `96d02b2df167ebe46bd359b6d311fce9d3386cd85ce0962550bd8d9ffbec850f`
+- **Versión 1.5.7** (commit `b27677a`), gratis bajo Apache 2.0. Paquete
+  `pcapanalyzer-1.5.7.tar.gz`, sha256
+  `7f49e5181c262c50cf5be5a5e0c32e25701f76c33b93d4eeb6731492c590cbe4`
   (construido en el Mac; verificado en la descarga real de GitHub el
   2026-12-08; en Gumroad queda un solo archivo, del mismo tamaño). Un build en Linux da otro sha256 del `.tar.gz`
   porque su gzip comprime distinto, pero el tar descomprimido es idéntico.
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.6
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.7
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub
     no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- Novedades de la 1.5.7: compatibilidad con Wireshark 5.0, que renombró
+  ISAKMP a IKE (los avisos de IKE no salían con su tshark; PR #61), y
+  capturas comprimidas con zstd (`.zst`), que el backend descomprime con el
+  paquete `zstandard` porque el tshark 4.2 de Ubuntu no las lee (PR #62).
 - Novedades de la 1.5.6: la IA sin «permitir contenido» ya no ve los
   comentarios de paquete ni la información de procesos de Wireshark 5.0
   (PR #58); «port unreachable» ante respuestas UDP tardías pasa a info
@@ -121,6 +125,8 @@ Patrones que el motor debe detectar, con severidad:
   con tshark 4.2 (Ubuntu) y el PPA estable (4.6.9 a 2026-12-08).
 - Wireshark 5.0.0 salió en diciembre de 2026; ideas y riesgos en
   https://claude.ai/artifact/3a13TWnxMjHPsZK7HfzwJs (la fuga de privacidad,
-  arreglada en la 1.5.6; falta probar IKE y aceptar capturas `.zst`).
+  arreglada en la 1.5.6; IKE y `.zst`, en la 1.5.7). El CI aún no prueba
+  con tshark 5.0; para probarlo en la nube se compila desde
+  https://gitlab.com/wireshark/wireshark (etiqueta v5.0.0, ~25 min).
 - En el Mac, `git commit -am` mete un `frontend/package-lock.json` local
   modificado: hacer commit de los ficheros concretos.
