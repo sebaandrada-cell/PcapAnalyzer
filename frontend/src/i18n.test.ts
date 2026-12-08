@@ -24,3 +24,15 @@ test('API fallback messages exist in both languages', () => {
     assert.notEqual(es, en, key)
   }
 })
+
+test('legal texts exist in both languages', () => {
+  for (const key of ['privacy.title', 'privacy.ownerMissing', 'privacy.visit', 'privacy.contact', 'privacy.basis',
+    'privacy.recipients', 'privacy.retention', 'privacy.rights', 'privacy.software', 'privacy.terms',
+    'cookies.contactPublic', 'cookies.contactSelfHosted', 'cookies.turnstile', 'investigation.aiNotice']) {
+    const es = translate('es', key)
+    const en = translate('en', key)
+    assert.notEqual(es, key, `es ${key}`)
+    assert.notEqual(en, key, `en ${key}`)
+    assert.notEqual(es, en, key)
+  }
+})

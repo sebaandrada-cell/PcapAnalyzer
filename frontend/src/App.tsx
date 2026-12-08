@@ -30,8 +30,10 @@ import { isSupabaseConfigured } from './supabase'
 import CookieNotice from './components/CookieNotice'
 import ContactForm from './components/ContactForm'
 import CookiePolicy from './components/CookiePolicy'
+import PrivacyPolicy from './components/PrivacyPolicy'
 import SiteFooter from './components/SiteFooter'
-import { useContactRoute, useCookiesRoute } from './policyRoute'
+import { useContactRoute, useCookiesRoute, usePrivacyRoute } from './policyRoute'
+import { PUBLIC_SITE } from './contactConfig'
 
 // `demo` is only passed by the public demo: the dashboard starts with the
 // pre-computed sample analysis and nothing talks to the backend.
@@ -215,12 +217,13 @@ function Routes() {
 export default function App() {
   const cookiesRoute = useCookiesRoute()
   const contactRoute = useContactRoute()
+  const privacyRoute = usePrivacyRoute() && PUBLIC_SITE
   return (
     <>
-      {cookiesRoute || contactRoute ? (
+      {cookiesRoute || contactRoute || privacyRoute ? (
         <>
           <SettingsBar />
-          {cookiesRoute ? <CookiePolicy /> : <ContactForm />}
+          {cookiesRoute ? <CookiePolicy /> : privacyRoute ? <PrivacyPolicy /> : <ContactForm />}
         </>
       ) : (
         <Routes />

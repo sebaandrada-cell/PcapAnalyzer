@@ -358,6 +358,13 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
           "kept encrypted only while the investigation session lasts; then it is deleted."),
         styles["footer"],
     ))
+    flow.append(Paragraph(
+        T("Diagnóstico automático y orientativo: verifícalo antes de tomar decisiones. "
+          "PcapAnalyzer se ofrece «tal cual», sin garantías (licencia Apache 2.0).",
+          "Automatic diagnosis, meant as a starting point: check it before you make decisions. "
+          "PcapAnalyzer is provided \"as is\", without warranties (Apache 2.0 license)."),
+        styles["footer"],
+    ))
 
     document.build(flow)
     return buffer.getvalue()

@@ -32,6 +32,11 @@ class TestReport:
             assert expected in text, "falta '%s' en el PDF" % expected
         assert "Diagnóstico asistido" not in text  # not provided
 
+    def test_ends_with_disclaimer(self):
+        text = " ".join(_pdf_text(build_report(make_analysis())).split())
+        assert "Diagnóstico automático y orientativo" in text
+        assert "sin garantías" in text
+
     def test_includes_diagnosis_when_given(self):
         pdf = build_report(
             make_analysis(),

@@ -60,6 +60,7 @@ const es: Dict = {
   investigation: {
     title: 'Investigación con IA',
     subtitle: 'La IA investiga la captura con herramientas (filtros, flujos, estadísticas) y cita los paquetes que respaldan cada afirmación.',
+    aiNotice: 'Lo que consulta la IA (IPs, MACs, puertos, nombres DNS, SNI, host y ruta HTTP) se envía a Anthropic con tu clave; el pcap no. Si la captura es de un cliente, asegúrate de que puedes hacerlo. El diagnóstico es orientativo: verifícalo antes de actuar.',
     investigating: 'Investigando la captura…',
     thinking: 'Pensando…',
     steps: '{n} consultas a la captura',
@@ -458,7 +459,9 @@ const es: Dict = {
     delete:
       'Desde los ajustes de tu navegador (borrar datos del sitio), o con las herramientas de desarrollo (Aplicación, Almacenamiento local). Si lo borras, la app vuelve a los valores por defecto. El almacenamiento de sesión se elimina al cerrar la pestaña.',
     contactTitle: 'Contacto',
-    contact: 'Responsable: Noviembrepunk. Contacto: mediante el formulario de contacto de la web.',
+    contactPublic: 'Quién es el responsable y cómo contactar:',
+    contactSelfHosted: 'Esta copia la ejecuta quien la ha instalado; ese es el responsable de los datos que trate.',
+    turnstile: 'La página de contacto carga además Cloudflare Turnstile (verificación anti-bots), que recibe tu IP y datos técnicos del navegador; solo se carga al abrir esa página.',
   },
   contact: {
     link: 'Contacto',
@@ -467,7 +470,7 @@ const es: Dict = {
     name: 'Nombre (opcional)',
     email: 'Tu correo (para responderte)',
     message: 'Mensaje',
-    privacy: 'Usamos tu correo y tu mensaje solo para responderte. Se envían por correo al responsable mediante Resend y se verifican con Cloudflare Turnstile (anti-bots), que recibe tu IP y datos técnicos del navegador. No se guardan en nuestra base de datos.',
+    privacy: 'Tu mensaje llega por correo al responsable (vía Resend) y se usa solo para responderte; se conserva como máximo 12 meses. La verificación anti-bots (Cloudflare Turnstile) recibe tu IP y datos técnicos del navegador. Detalles en «Aviso legal y privacidad».',
     send: 'Enviar',
     sending: 'Enviando…',
     sent: 'Mensaje enviado. Te responderemos en cuanto podamos.',
@@ -477,9 +480,46 @@ const es: Dict = {
     errUnavailable: 'El formulario no está disponible por ahora. Inténtalo más tarde.',
     errGeneric: 'No se pudo enviar el mensaje. Inténtalo de nuevo más tarde.',
   },
+  privacy: {
+    link: 'Aviso legal y privacidad',
+    title: 'Aviso legal y política de privacidad',
+    intro:
+      'Esta web es la demo pública de PcapAnalyzer, un analizador de capturas de red gratuito y de código abierto (Apache 2.0). No tiene publicidad ni vende nada. Aquí se explica quién está detrás y qué datos personales se tratan al visitarla o al escribir por el formulario de contacto.',
+    ownerTitle: 'Responsable',
+    ownerName: 'Titular',
+    ownerTaxId: 'NIF',
+    ownerAddress: 'Dirección',
+    ownerEmail: 'Correo de contacto',
+    ownerMissing: 'Los datos del responsable aún no están publicados. Mientras tanto, puedes escribir por el formulario de contacto:',
+    visitTitle: 'Al visitar la demo',
+    visit:
+      'La demo no sube capturas ni llama a ningún servidor de análisis: muestra un análisis ya hecho de una captura sintética. El alojamiento (Vercel) registra, como cualquier servidor web, tu IP, el navegador y la página pedida, para servir la web y protegerla de abusos. No hay analítica, publicidad ni seguimiento.',
+    contactTitle: 'Al usar el formulario de contacto',
+    contact:
+      'Se tratan el nombre (opcional), el correo y el mensaje que escribes, y tu IP y datos técnicos del navegador para la verificación anti-bots (Cloudflare Turnstile). El mensaje llega por correo al responsable a través de Resend. Solo se usa para responderte; no se añade a ninguna lista ni se usa para enviarte publicidad.',
+    basisTitle: 'Finalidad y base jurídica',
+    basis:
+      'Responder a tu mensaje, con tu consentimiento al enviarlo (art. 6.1.a RGPD), que puedes retirar cuando quieras. La verificación anti-bots y los registros del servidor se basan en el interés legítimo de mantener la web segura (art. 6.1.f RGPD).',
+    recipientsTitle: 'Destinatarios y transferencias internacionales',
+    recipients:
+      'Vercel Inc. (alojamiento), Resend (envío del correo) y Cloudflare, Inc. (Turnstile) actúan como encargados del tratamiento. Los tres están en Estados Unidos; las transferencias se amparan en las garantías que ofrece cada proveedor (Marco de Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo de la Comisión Europea). No se ceden datos a nadie más, salvo obligación legal.',
+    retentionTitle: 'Cuánto tiempo',
+    retention:
+      'Los mensajes se conservan mientras haga falta para atender la consulta y, como máximo, 12 meses. Los registros técnicos del servidor se guardan el tiempo limitado que fija Vercel.',
+    rightsTitle: 'Tus derechos',
+    rights:
+      'Puedes pedir acceso, rectificación, supresión, oposición, limitación o portabilidad de tus datos escribiendo al correo de contacto (o por el formulario si aún no está publicado). Si crees que no se han atendido bien, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).',
+    softwareTitle: 'El programa que descargas',
+    software:
+      'La versión que descargas se ejecuta en tu propio equipo y no envía nada al autor: ni capturas, ni telemetría, ni datos de uso. Si activas la IA, usa tu propia clave de Anthropic y los datos van directamente de tu equipo a Anthropic, bajo tus condiciones con Anthropic.',
+    termsTitle: 'Condiciones de uso',
+    terms:
+      'PcapAnalyzer se ofrece «tal cual», sin garantías, según la licencia Apache 2.0. El diagnóstico es automático y orientativo: verifícalo antes de actuar. Analiza solo capturas que tengas derecho a hacer y tratar. Wireshark y el logotipo de la aleta son marcas registradas de la Wireshark Foundation; Anthropic y Claude son marcas de Anthropic, PBC. PcapAnalyzer es un proyecto independiente, no afiliado ni respaldado por ellas.',
+    cookiesLink: 'Política de cookies y almacenamiento',
+  },
   cookieNotice: {
     label: 'Aviso de almacenamiento',
-    text: 'Usamos solo almacenamiento local técnico (idioma, tema, sesión). Sin analítica ni terceros.',
+    text: 'Usamos solo almacenamiento local técnico (idioma, tema, sesión). Sin analítica ni publicidad.',
     more: 'Más información',
     ok: 'Entendido',
   },
@@ -547,6 +587,7 @@ const en: Dict = {
   investigation: {
     title: 'AI investigation',
     subtitle: 'The AI investigates the capture with tools (filters, streams, statistics) and cites the packets behind every claim.',
+    aiNotice: 'What the AI queries (IPs, MACs, ports, DNS names, SNI, HTTP host and path) is sent to Anthropic with your key; the pcap is not. If the capture belongs to a customer, make sure you are allowed to. The diagnosis is a starting point: check it before you act.',
     investigating: 'Investigating the capture…',
     thinking: 'Thinking…',
     steps: '{n} queries on the capture',
@@ -945,7 +986,9 @@ const en: Dict = {
     delete:
       'From your browser settings (clear site data), or with the developer tools (Application, Local storage). If you delete it, the app returns to its defaults. Session storage is removed when you close the tab.',
     contactTitle: 'Contact',
-    contact: 'Owner: Noviembrepunk. Contact: through the website contact form.',
+    contactPublic: 'Who the controller is and how to get in touch:',
+    contactSelfHosted: 'This copy is run by whoever installed it; they are the controller of any data it processes.',
+    turnstile: 'The contact page also loads Cloudflare Turnstile (anti-bot check), which receives your IP and technical browser data; it only loads when you open that page.',
   },
   contact: {
     link: 'Contact',
@@ -954,7 +997,7 @@ const en: Dict = {
     name: 'Name (optional)',
     email: 'Your email (so we can reply)',
     message: 'Message',
-    privacy: 'We use your email and message only to reply to you. They are sent by email to the controller through Resend and checked with Cloudflare Turnstile (anti-bot), which receives your IP and technical browser data. They are not stored in our database.',
+    privacy: 'Your message reaches the controller by email (through Resend) and is only used to reply to you; it is kept for 12 months at most. The anti-bot check (Cloudflare Turnstile) receives your IP and technical browser data. Details in “Legal notice and privacy”.',
     send: 'Send',
     sending: 'Sending…',
     sent: 'Message sent. We will reply as soon as we can.',
@@ -964,9 +1007,46 @@ const en: Dict = {
     errUnavailable: 'The form is not available right now. Please try again later.',
     errGeneric: 'The message could not be sent. Please try again later.',
   },
+  privacy: {
+    link: 'Legal notice and privacy',
+    title: 'Legal notice and privacy policy',
+    intro:
+      'This site is the public demo of PcapAnalyzer, a free and open source network capture analyzer (Apache 2.0). It carries no advertising and sells nothing. This page says who runs it and what personal data is processed when you visit it or write through the contact form.',
+    ownerTitle: 'Controller',
+    ownerName: 'Owner',
+    ownerTaxId: 'Tax ID',
+    ownerAddress: 'Address',
+    ownerEmail: 'Contact email',
+    ownerMissing: 'The controller’s details are not published yet. Meanwhile, you can write through the contact form:',
+    visitTitle: 'When you visit the demo',
+    visit:
+      'The demo uploads no captures and calls no analysis server: it shows a ready-made analysis of a synthetic capture. The host (Vercel), like any web server, logs your IP, browser and the page requested, to serve the site and protect it from abuse. There is no analytics, advertising or tracking.',
+    contactTitle: 'When you use the contact form',
+    contact:
+      'The name (optional), email and message you write are processed, plus your IP and technical browser data for the anti-bot check (Cloudflare Turnstile). The message reaches the controller by email through Resend. It is only used to reply to you; it is not added to any list or used to send you advertising.',
+    basisTitle: 'Purpose and legal basis',
+    basis:
+      'Replying to your message, based on your consent when you send it (GDPR art. 6.1.a), which you can withdraw at any time. The anti-bot check and the server logs rely on the legitimate interest of keeping the site secure (GDPR art. 6.1.f).',
+    recipientsTitle: 'Recipients and international transfers',
+    recipients:
+      'Vercel Inc. (hosting), Resend (email delivery) and Cloudflare, Inc. (Turnstile) act as processors. All three are in the United States; the transfers rely on the safeguards each provider offers (EU-US Data Privacy Framework or the European Commission’s standard contractual clauses). Data is not shared with anyone else unless the law requires it.',
+    retentionTitle: 'How long',
+    retention:
+      'Messages are kept as long as needed to handle the request and for 12 months at most. Server logs are kept for the limited time Vercel sets.',
+    rightsTitle: 'Your rights',
+    rights:
+      'You can ask for access, rectification, erasure, objection, restriction or portability of your data by writing to the contact email (or through the form while it is not published). If you think a request was not handled properly, you can complain to the Spanish Data Protection Agency (www.aepd.es) or to your local authority.',
+    softwareTitle: 'The program you download',
+    software:
+      'The version you download runs on your own computer and sends nothing to the author: no captures, no telemetry, no usage data. If you turn on the AI, it uses your own Anthropic key and data goes straight from your computer to Anthropic, under your own terms with Anthropic.',
+    termsTitle: 'Terms of use',
+    terms:
+      'PcapAnalyzer is provided “as is”, without warranties, under the Apache 2.0 license. The diagnosis is automatic and meant as a starting point: check it before you act. Only analyse captures you are allowed to make and process. Wireshark and the “fin” logo are registered trademarks of the Wireshark Foundation; Anthropic and Claude are trademarks of Anthropic, PBC. PcapAnalyzer is an independent project, not affiliated with or endorsed by them.',
+    cookiesLink: 'Cookie and storage policy',
+  },
   cookieNotice: {
     label: 'Storage notice',
-    text: 'We only use technical local storage (language, theme, session). No analytics or third parties.',
+    text: 'We only use technical local storage (language, theme, session). No analytics or advertising.',
     more: 'More information',
     ok: 'Got it',
   },

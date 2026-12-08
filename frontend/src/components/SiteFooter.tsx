@@ -1,4 +1,4 @@
-import { CONTACT_ENABLED } from '../contactConfig'
+import { CONTACT_ENABLED, PUBLIC_SITE } from '../contactConfig'
 import { useSettings } from '../settings'
 
 export default function SiteFooter() {
@@ -6,6 +6,12 @@ export default function SiteFooter() {
   return (
     <footer className="site-footer">
       <a href="#cookies">{t('cookies.link')}</a>
+      {PUBLIC_SITE && (
+        <>
+          {' · '}
+          <a href="#privacidad">{t('privacy.link')}</a>
+        </>
+      )}
       {CONTACT_ENABLED && (
         <>
           {' · '}
