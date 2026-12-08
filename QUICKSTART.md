@@ -1,7 +1,7 @@
 # PcapAnalyzer — Guía de inicio rápido
 
 PcapAnalyzer es gratis y de código abierto (Apache 2.0). Analiza capturas de red `.pcap` / `.pcapng`
-(también comprimidas con gzip, `.pcap.gz`) y te da un panel con métricas,
+(también comprimidas con gzip, `.pcap.gz`, o zstd, `.pcap.zst`) y te da un panel con métricas,
 conversaciones, tablas de protocolo (HTTP, DNS, TLS), un motor que detecta
 problemas automáticamente y un diagnóstico asistido por IA — todo **en tu propia
 máquina**. Las capturas se analizan en tu equipo y se borran tras 60 minutos de
@@ -136,7 +136,7 @@ Puedes ponerlas en el `.env` de la raíz:
 # PcapAnalyzer — Quick start (English)
 
 PcapAnalyzer is free and open source (Apache 2.0). It analyzes `.pcap` / `.pcapng` network captures (gzip-compressed
-`.pcap.gz` too) and gives you a dashboard with metrics, conversations, protocol
+`.pcap.gz` or zstd-compressed `.pcap.zst` too) and gives you a dashboard with metrics, conversations, protocol
 tables (HTTP, DNS, TLS), an engine that auto-detects problems, and an AI-assisted
 diagnosis — all **on your own machine**. Captures are analyzed on your machine and
 deleted after 60 minutes of inactivity (or when you press "Delete capture now");
