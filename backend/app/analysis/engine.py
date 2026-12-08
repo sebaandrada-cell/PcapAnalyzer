@@ -214,7 +214,8 @@ class TunnelState:
 
 _TUNNEL_TOKENS = [
     ("esp", "esp"),
-    ("isakmp", "ike"),
+    ("isakmp", "ike"),  # tshark before 5.0
+    ("ike", "ike"),  # Wireshark 5.0 renamed the protocol; "isakmp" stays an alias
     ("wg", "wireguard"),  # tshark names the WireGuard dissector "wg"
     ("openvpn", "openvpn"),
     ("gre", "gre"),
@@ -228,16 +229,25 @@ _OPENVPN_HANDSHAKE = ("openvpn.opcode", {"7", "10"}, {"8"})  # HARD_RESET_CLIENT
 _IKE_INIT_EXCHANGES = {"2", "4", "34"}  # IKEv1 Main/Aggressive, IKEv2 IKE_SA_INIT
 
 
+def _ike_field(layers: dict, name: str) -> Optional[str]:
+    """An IKE field under its Wireshark 5.0 name (ike.*) or its older one (isakmp.*).
+
+    tshark 5.0 accepts ``-e isakmp.x`` but reports it as ``ike.x``.
+    """
+    value = fget(layers, "ike." + name)
+    return value if value is not None else fget(layers, "isakmp." + name)
+
+
 def _handshake_kind(tunnel_type: str, layers: dict) -> Optional[str]:
     """'request', 'reply' or None for a packet of a tracked tunnel."""
     if tunnel_type == "ike":
-        if fget(layers, "isakmp.exchangetype") not in _IKE_INIT_EXCHANGES:
+        if _ike_field(layers, "exchangetype") not in _IKE_INIT_EXCHANGES:
             return None
-        if field_bool(layers, "isakmp.flag_r"):
+        if field_bool(layers, "ike.flag_r") or field_bool(layers, "isakmp.flag_r"):
             return "reply"
         # A new SA starts with an all-zero responder SPI. IKEv1 has no response
         # flag, so only its requests are counted.
-        rspi = fget(layers, "isakmp.rspi") or ""
+        rspi = _ike_field(layers, "rspi") or ""
         return "request" if rspi and rspi.strip("0") == "" else None
     spec = {"wireguard": _WG_HANDSHAKE, "openvpn": _OPENVPN_HANDSHAKE}.get(tunnel_type)
     if spec is None:
@@ -1145,9 +1155,11 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
 
     # VPN / tunnel traffic
     if src and dst:
+        seen_types = set()
         for token, tunnel_type in _TUNNEL_TOKENS:
-            if token not in chain:
+            if token not in chain or tunnel_type in seen_types:
                 continue
+            seen_types.add(tunnel_type)
             pair = tuple(sorted((src, dst)))
             tunnel = state.tunnels.get((tunnel_type, pair))
             if tunnel is None:

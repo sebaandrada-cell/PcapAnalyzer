@@ -84,7 +84,7 @@ def check_fields(fields: List[str], content_allowed: bool) -> List[str]:
 # Header fields useful for tunnel and protocol troubleshooting that may appear
 # in filters (not returned as values unless they are also in ALLOWED_PREFIXES).
 FILTER_EXTRA_PREFIXES: Tuple[str, ...] = (
-    "esp.", "isakmp.", "wg.", "openvpn.", "gre.", "l2tp.", "teredo.", "vxlan.",
+    "esp.", "isakmp.", "ike.", "wg.", "openvpn.", "gre.", "l2tp.", "teredo.", "vxlan.",
     "ftp.request.command", "ftp.response.code", "smb2.cmd", "smb.cmd",
 )
 # _ws.expert.message repeats packet comments, so comparing it is an oracle too.

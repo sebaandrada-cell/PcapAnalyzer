@@ -68,6 +68,17 @@ test('bare protocol names', () => {
   assert.deepEqual(match('ipv6'), [5])
 })
 
+test('isakmp and ike match IKE packets from any tshark version', () => {
+  // tshark before 5.0 labels them ISAKMP; Wireshark 5.0 labels them IKE.
+  const old = row({ number: 7, src: '10.0.0.1', dst: '10.0.0.2', protocol: 'ISAKMP' })
+  const v5 = row({ number: 8, src: '10.0.0.1', dst: '10.0.0.2', protocol: 'IKE' })
+  for (const filter of ['isakmp', 'ike']) {
+    const compiled = compileFilter(filter)
+    assert.ok(compiled.ok)
+    assert.deepEqual([...rows, old, v5].filter(compiled.test).map((r) => r.number), [7, 8])
+  }
+})
+
 test('address fields, CIDR and families', () => {
   assert.deepEqual(match('ip.src == 10.0.0.5'), [1, 3, 4, 6])
   assert.deepEqual(match('ip.addr == 192.168.1.10'), [1, 2])

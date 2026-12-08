@@ -292,7 +292,7 @@ export const FILTER_FIELDS: string[] = Object.keys(FIELDS).sort()
 /** Protocol names accepted as a bare word (`dns`, `tcp`...). Others must be seen in the data. */
 const BUILTIN_PROTOCOLS = new Set([
   'tcp', 'udp', 'ip', 'ipv6', 'icmp', 'icmpv6', 'arp', 'dns', 'mdns', 'llmnr', 'http',
-  'http2', 'tls', 'ssl', 'dhcp', 'bootp', 'isakmp', 'esp', 'ntp', 'ssh', 'ftp', 'smtp',
+  'http2', 'tls', 'ssl', 'dhcp', 'bootp', 'isakmp', 'ike', 'esp', 'ntp', 'ssh', 'ftp', 'smtp',
   'imap', 'pop', 'snmp', 'syslog', 'quic', 'stun', 'rtp', 'sip', 'ssdp', 'nbns', 'smb',
   'smb2', 'igmp', 'stp', 'lldp', 'vrrp', 'ospf', 'bgp', 'eigrp', 'gre', 'l2tp', 'openvpn',
   'wireguard',
@@ -318,6 +318,10 @@ function protocolTest(name: string): (row: PacketRow) => boolean {
     case 'ssl':
     case 'tls':
       return (r) => ['tls', 'ssl'].includes(protocolKey(r))
+    // Wireshark 5.0 renamed ISAKMP to IKE and keeps "isakmp" as an alias.
+    case 'isakmp':
+    case 'ike':
+      return (r) => ['isakmp', 'ike'].includes(protocolKey(r))
     default:
       return (r) => protocolKey(r) === name
   }

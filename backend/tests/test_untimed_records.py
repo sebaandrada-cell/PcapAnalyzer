@@ -27,7 +27,10 @@ def _write_pcapng(path: str, frames) -> None:
     the frames as enhanced packet blocks."""
     out = _block(0x0A0D0D0A, struct.pack("<IHHq", 0x1A2B3C4D, 1, 0, -1))
     out += _block(1, struct.pack("<HHI", 1, 0, 65535))
-    out += _block(0x00000BAD, struct.pack("<I", 32622) + b"custom-block")
+    # Wireshark 5.0 parses the custom data as an entry (type, length, data);
+    # an entry type it does not know is still shown as a record.
+    entry = b"custom-block"
+    out += _block(0x00000BAD, struct.pack("<III", 32622, 0x7F00, len(entry)) + entry)
     for ts, frame in frames:
         usec = int(round(ts * 1_000_000))
         out += _block(6, struct.pack("<IIIII", 0, usec >> 32, usec & 0xFFFFFFFF,
