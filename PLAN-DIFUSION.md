@@ -14,6 +14,7 @@ quiere perder media hora leyendo paquetes.
 |---|---|
 | Paquete 1.5.3 (MTU en túneles IPsec: paquetes fragmentados después de cifrar, ICMP «Fragmentation Needed» sobre el propio túnel, agujero negro PMTUD comprobado por flujo; 28 detectores) | ☑ subido a Gumroad el 2026-12-04 (sha256 de la descarga real verificado) y publicado en GitHub Releases (v1.5.3), porque Chrome bloquea la descarga desde Gumroad como «peligrosa» y desde GitHub no |
 | Paquete 1.5.4 (arreglos: mDNS/LLMNR fuera de los avisos DNS, la IA sin «permitir contenido» ya no ve queries de URL en la información experta, tshark 4.0/4.2 en el agente, umbral mínimo de 5 retransmisiones para «crítico»; 28 detectores) | ☑ subido a Gumroad y publicado en GitHub Releases (v1.5.4) el 2026-12-07; sha256 de las dos descargas reales verificado |
+| Paquete 1.5.9 (ejecutables disfrazados en descargas HTTP, comparación con una captura de referencia, certificados TLS sospechosos, SYN sin respuesta y RST al SYN-ACK, DHCP/RA piratas, pérdida de la propia captura, errores de inicio de sesión de Windows; 39 detectores) | ☐ pendiente de subir a Gumroad y GitHub Releases |
 | Paquete 1.5.8 (acceso a la red: RADIUS, EAP y 802.1X; MTU de los túneles inferido, MSS sin ajustar dentro del túnel y paquetes DF mayores que el túnel; 33 detectores) | ☑ subido a Gumroad y publicado en GitHub Releases (v1.5.8) el 2026-12-09; sha256 904fdbfe…c65b, descarga de GitHub verificada |
 | Paquete 1.5.7 (Wireshark 5.0: avisos de IKE con el nuevo nombre del protocolo y capturas comprimidas con zstd, `.zst`) | ☑ subido a Gumroad y publicado en GitHub Releases (v1.5.7) el 2026-12-08; sha256 de la descarga de GitHub verificado |
 | Paquete 1.5.6 (privacidad: la IA sin «permitir contenido» ya no ve comentarios de paquete ni la información de procesos de Wireshark 5.0; «port unreachable» tardío como info; nginx con cabeceras de seguridad y contenedores endurecidos) | ☑ subido a Gumroad y publicado en GitHub Releases (v1.5.6) el 2026-12-08; sha256 de la descarga de GitHub verificado |
@@ -145,7 +146,7 @@ I kept scrolling through Wireshark packet by packet for routine troubleshooting,
 built PcapAnalyzer: drop in a .pcap/.pcapng (gzip too) and it tells you what is wrong,
 why, and what to check next.
 
-- 33 detectors, security included: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
+- 39 detectors, security included: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
   reordering, zero/full window, PMTUD black holes, IP fragmentation, ICMP errors,
   unanswered/slow DNS, HTTP errors and slow responses, DHCP failures, TLS handshake
   failures and obsolete TLS versions, VPN tunnel problems, duplicate IPs.
