@@ -166,10 +166,12 @@ ROW_FIELDS: List[str] = [
 ]
 # Second, filtered pass for HTTP responses carrying a Windows executable
 # (analysis.engine.scan_executable_downloads). The body is matched inside tshark
-# by the display filter: none of these fields carries a byte of it.
+# by the display filter: none of these fields carries a byte of it. The URL
+# comes from the request row of the main pass (http.request_in): tshark 4.6
+# dropped http.response_for.uri, and asking for it makes tshark refuse to run.
 EXECUTABLE_DOWNLOAD_FIELDS: List[str] = [
     "frame.number", "ip.src", "ip.dst", "ipv6.src", "ipv6.dst", "tcp.stream",
-    "http.content_type", "http.response_for.uri",
+    "http.content_type", "http.request_in",
 ]
 
 

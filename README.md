@@ -13,7 +13,7 @@ It runs on your own machine, so captures never leave your network.
 
 ## What it does
 
-- **33 detectors** that run on every capture, each with a severity and a next step:
+- **35 detectors** that run on every capture, each with a severity and a next step:
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Path: PMTUD black holes, low MSS, IP fragmentation, ICMP errors, routing loops,

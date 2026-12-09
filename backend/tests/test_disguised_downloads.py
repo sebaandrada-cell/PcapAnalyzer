@@ -12,6 +12,7 @@ from app import config
 from app.analysis import engine
 from app.analysis.engine import CaptureState, ExecutableDownload, analyze_pcap
 from app.detectors import DETECTORS, disguised_downloads
+from app.models import HttpRequestRow
 from app.tshark import EXECUTABLE_DOWNLOAD_FIELDS, executable_download_filter, find_tshark
 
 requires_tshark = pytest.mark.skipif(find_tshark() is None, reason="tshark no está instalado")
@@ -79,6 +80,9 @@ class TestSecondPass:
         assert "http.file_data[0:2] == 4d:5a" in flt and "len(http.file_data) >= 64" in flt
         payload_fields = ("http.file_data", "data", "tcp.payload", "media", "http.request.line")
         assert not any(f.startswith(payload_fields) for f in EXECUTABLE_DOWNLOAD_FIELDS)
+        # tshark refuses to run when asked for a field it does not know, and 4.6
+        # no longer has http.response_for.uri: only fields both 4.2 and 4.6 have.
+        assert "http.response_for.uri" not in EXECUTABLE_DOWNLOAD_FIELDS
 
     def test_no_http_response_means_no_second_pass(self, monkeypatch):
         calls = []
@@ -98,9 +102,12 @@ class TestSecondPass:
     def test_matches_keep_the_claim_but_drop_the_query_string(self, monkeypatch):
         match = {"frame_number": ["9"], "ip_src": ["10.0.0.80"], "ip_dst": ["10.0.0.1"],
                  "tcp_stream": ["3"], "http_content_type": ["Image/JPEG; charset=binary"],
-                 "http_response_for_uri": ["http://files.example/cat.jpg?token=s3cret#x"]}
+                 "http_request_in": ["7"]}
         monkeypatch.setattr(engine, "iter_packets", lambda *a, **k: iter([match]))
         state = CaptureState()
+        state.http_by_frame[7] = HttpRequestRow(
+            time=0.0, client="10.0.0.1", server="10.0.0.80", method="GET",
+            host="files.example", uri="/cat.jpg?token=s3cret#x")
         engine.scan_executable_downloads("tshark", "x.pcap", state, 60)
         [download] = state.executable_downloads
         assert download.url == "http://files.example/cat.jpg"

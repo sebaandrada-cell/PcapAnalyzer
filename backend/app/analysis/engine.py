@@ -402,6 +402,8 @@ class CaptureState:
     # HTTP requests + per-stream queue of requests awaiting their response
     http_requests: List[HttpRequestRow] = field(default_factory=list)
     http_pending: Dict[int, List[HttpRequestRow]] = field(default_factory=dict)
+    # frame number -> request row (bounded like http_requests), for http.request_in
+    http_by_frame: Dict[int, HttpRequestRow] = field(default_factory=dict)
     # Service response times (Wireshark SRT): per-protocol latency samples (seconds)
     http_response_times: List[float] = field(default_factory=list)
     http_responses: int = 0
@@ -792,10 +794,13 @@ def scan_executable_downloads(
             try:
                 frame = int(fget(layers, "frame.number", "0") or 0)
                 stream = _opt_int(fget(layers, "tcp.stream"))
+                request = state.http_by_frame.get(_opt_int(fget(layers, "http.request_in")) or -1)
             except (ValueError, TypeError):
                 continue
             content_type = fget(layers, "http.content_type", "") or ""
-            url = fget(layers, "http.response_for.uri", "") or ""
+            url = ""
+            if request is not None:
+                url = ("http://" + request.host if request.host else "") + request.uri
             if not content_type and not url:
                 continue  # claims nothing, so it cannot claim the wrong thing
             state.executable_downloads.append(ExecutableDownload(
@@ -1034,6 +1039,9 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             )
             state.http_requests.append(request)
             state.http_pending.setdefault(stream_id, []).append(request)
+            frame_number = _opt_int(fget(layers, "frame.number"))
+            if frame_number is not None:
+                state.http_by_frame[frame_number] = request
         elif method is not None:
             state.truncated_sections.add("http_requests")
         # Response time = request to the first byte of the answer. http.time runs
