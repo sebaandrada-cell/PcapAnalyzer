@@ -101,6 +101,8 @@ FIELDS: List[str] = [
     "tls.record.version",
     "tls.handshake.extensions_server_name",
     "tls.handshake.ciphersuite",
+    # Raw DER of each certificate, parsed in analysis/certs.py (server only).
+    "tls.handshake.certificate",
     "icmp.type",
     "icmp.code",
     "icmp.mtu",

@@ -77,6 +77,10 @@ _NEXT_STEP_BY_TYPE = {
                         "libres, y que la VLAN tiene configurado el relay (ip helper).",
     "tls_legacy_version": "Habilita TLS 1.2 o 1.3 en el servidor y desactiva SSL 3.0, "
                           "TLS 1.0 y TLS 1.1.",
+    "tls_suspicious_certificate": "Comprueba en el propio servidor qué certificado tiene "
+                                  "instalado y quién lo emitió; si no lo reconoces, aísla el "
+                                  "equipo que se conecta a él y revisa qué proceso abre esa "
+                                  "conexión.",
     "radius_access_reject": "Busca en el log del servidor RADIUS (NPS, ClearPass, ISE, "
                             "FreeRADIUS) el motivo de cada rechazo a esa hora: la captura no lo "
                             "lleva.",
@@ -164,6 +168,10 @@ _NEXT_STEP_BY_TYPE_EN = {
                         "VLAN has the relay (ip helper) configured.",
     "tls_legacy_version": "Enable TLS 1.2 or 1.3 on the server and disable SSL 3.0, "
                           "TLS 1.0 and TLS 1.1.",
+    "tls_suspicious_certificate": "Check on the server itself which certificate is "
+                                  "installed and who issued it; if you do not recognise it, "
+                                  "isolate the host connecting to it and find which process "
+                                  "opens that connection.",
     "radius_access_reject": "Look up the reason for each reject in the RADIUS server log "
                             "(NPS, ClearPass, ISE, FreeRADIUS) at that time: the capture does "
                             "not carry it.",

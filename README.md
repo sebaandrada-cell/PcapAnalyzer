@@ -42,6 +42,7 @@ It runs on your own machine, so captures never leave your network.
   filters, stream detail, statistics) and cites the packets behind every claim. You
   can then ask follow-up questions. It uses your own Anthropic API key; without one, a
   demo mode runs the full flow with text generated from the analysis, at no cost.
+- **Compare with a reference capture** (before/after, or a working site against a failing one): new, worse, better and resolved findings by type, key metrics and protocol changes. Computed in the browser; nothing is stored.
 - **PDF report**, Spanish and English interface, light and dark theme.
 
 ## Quick start

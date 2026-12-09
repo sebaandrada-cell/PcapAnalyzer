@@ -140,6 +140,7 @@ Para ver la web mientras desarrollas, deja backend y Vite ejecutándose y abre <
 - **Propiedades de la captura** (primer/último paquete, tamaño medio, tasas) al estilo *Capture File Properties* de Wireshark.
 - **Tiempos de respuesta de servicio (SRT)**: latencia mín/media/máx por protocolo (DNS, handshake TCP, HTTP).
 - **Sesiones TLS**: versión, cipher, SNI y alerta por stream. Todo esto también aparece en el informe PDF.
+- **Comparar con una captura de referencia**: con una captura analizada, el botón «Comparar con referencia» analiza otra (la de antes, o la de la sede que funciona) y muestra qué avisos son nuevos, cuáles empeoran, mejoran o se resuelven, cómo cambian las métricas clave (retransmisiones, RTT, DNS, HTTP, TLS, DHCP, tiempos de respuesta) y qué protocolos aparecen o desaparecen. Los avisos se agrupan por tipo y no por IP. La comparación se calcula en el navegador; no se guarda nada y la sesión de la captura de referencia se borra al recibir su análisis. La IA y el informe PDF aún no la incluyen.
 - Lista de problemas con badges de severidad (Crítico/Aviso/Info).
 - Drill-down: clic en un issue con conversación asociada o en un top talker abre el detalle de la conversación TCP (bytes por sentido, retransmisiones, MSS, RTT de handshake, eventos window 0 e issues relacionados), con un **diagrama de flujo** (ladder diagram estilo Wireshark) del intercambio de paquetes entre los dos extremos.
 - Las marcas de evidencia del informe (`[[pkt: N]]`, `[[filter: …]]`) se muestran como botones: «Ver paquetes» aplica el filtro en la lista local y un número de paquete salta a su fila; si el filtro usa campos que la lista no conoce, se ofrece solo copiarlo para Wireshark.
@@ -320,6 +321,7 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `eapol_supplicant_silent` | El switch pide la identidad ≥ 3 veces y el equipo no contesta (sin suplicante: MAB) | `info` |
 | `eapol_start_unanswered` | EAPOL-Start repetido que nadie contesta (802.1X no activo en el puerto) | `warning` |
 | `tls_legacy_version` | El servidor negocia SSL 3.0, TLS 1.0 o TLS 1.1 (versión del ServerHello), por servidor | `warning` |
+| `tls_suspicious_certificate` | Certificado del servidor (solo TLS 1.2 o anterior; en 1.3 va cifrado) caducado o aún no válido, con un nombre que no coincide con el SNI, con la organización por defecto de OpenSSL («Internet Widgits Pty Ltd») o autofirmado; solo autofirmado es `info`. Nunca se lee el certificado del cliente | `info` / `warning` |
 
 ### Calidad de la captura (`capture_quality`)
 
@@ -385,6 +387,7 @@ cd backend
   (tráfico sano duplicado por un mirror, captura unidireccional, snaplen, conexiones ya abiertas).
 - `test_packet_query.py`: filtros reales sobre toda la captura (`/sessions/{id}/packets`).
 - `test_detectors_l7.py`: detectores de HTTP, DHCP y TLS obsoleto.
+- `test_tls_certificates.py`: certificados TLS sospechosos y campos x509 que puede pedir la IA.
 - `test_radius_eap.py`: RADIUS, EAP y 802.1X, incluido que ningún nombre de usuario salga del análisis.
 
 Seguridad: nunca se loguean payloads, el archivo subido se borra tras el análisis (o, con sesiones de investigación, se conserva cifrado con una clave que solo vive en memoria y se borra por inactividad), hay límite de tamaño de subida y los strings extraídos de la captura (p. ej. nombres DNS) se sanean antes de incluirse en la respuesta.

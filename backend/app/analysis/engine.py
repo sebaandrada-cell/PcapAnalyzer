@@ -20,6 +20,7 @@ from .. import __version__, config
 from ..detectors import build_issues
 from ..detectors.tls_alerts import _TLS_ALERT_NAMES
 from .auth import AuthState, track as track_auth
+from .certs import CertInfo, der_from_field, fingerprint, parse_certificate
 from .security import SecurityState, track as track_security
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
 from ..models import (
@@ -338,6 +339,10 @@ class TlsSessionState:
     sni: Optional[str] = None
     alert: Optional[str] = None
     negotiated: Optional[str] = None  # raw version of the ServerHello (detectors/tls_legacy.py)
+    # Server certificate (detectors/tls_certificates.py): key into
+    # CaptureState.tls_certs and the time it was sent.
+    cert_fp: Optional[str] = None
+    cert_ts: Optional[float] = None
 
 
 @dataclass
@@ -404,6 +409,8 @@ class CaptureState:
     executable_downloads: List[ExecutableDownload] = field(default_factory=list)
     # TLS sessions keyed by tcp.stream
     tls_sessions: Dict[int, TlsSessionState] = field(default_factory=dict)
+    # Server certificates by sha256 of their DER (analysis/certs.py)
+    tls_certs: Dict[str, CertInfo] = field(default_factory=dict)
     # DHCP transactions keyed by BOOTP xid (+ client MAC)
     dhcp_txns: Dict[Tuple[str, str], DhcpTxnState] = field(default_factory=dict)
     # ICMP errors (unreachable, TTL exceeded) grouped by reporter/type/code
@@ -1083,6 +1090,9 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 session.cipher = _TLS_CIPHERS.get(cipher, cipher)
             elif cipher and session.cipher is None:
                 session.cipher = _TLS_CIPHERS.get(cipher, cipher)
+            if session.cert_fp is None and src == session.server \
+                    and "11" in _as_list(layers.get("tls_handshake_type")):
+                _track_server_cert(state, session, layers, ts)
 
     dns_id = fget(layers, "dns.id")
     if dns_id is not None and src and dst and not is_icmp_error:
@@ -1324,6 +1334,25 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             state.truncated_sections.add("arp")
             return
         macs[arp_mac] = macs.get(arp_mac, 0) + 1
+
+
+def _track_server_cert(state: CaptureState, session: TlsSessionState,
+                       layers: dict, ts: float) -> None:
+    """Keep the leaf of the chain the server sent (the first certificate)."""
+    values = _as_list(layers.get("tls_handshake_certificate"))
+    der = der_from_field(str(values[0])) if values else None
+    if not der:
+        return
+    fp = fingerprint(der)
+    if fp not in state.tls_certs:
+        if len(state.tls_certs) >= config.MAX_TLS_CERTS:
+            state.truncated_sections.add("tls_certificates")
+            return
+        info = parse_certificate(der)
+        if info is None:
+            return
+        state.tls_certs[fp] = info
+    session.cert_fp, session.cert_ts = fp, ts
 
 
 def _track_tunnel_mtu(tunnel: TunnelState, layers: dict, chain: List[str],

@@ -33,3 +33,14 @@ Alert levels: 1 warning, 2 fatal. Common alert descriptions (`tls.alert_message.
 
 An RST right after the ClientHello with no alert usually means a firewall or IPS doing
 SNI-based filtering, or a server that does not speak TLS on that port.
+
+Certificates (TLS 1.2 and older only): the header fields are always readable —
+`x509af.notBefore`/`x509af.notAfter` (`x509af.utcTime`, `x509af.generalizedTime`),
+`x509af.serialNumber`, `x509af.algorithm.id`, `x509ce.dNSName` (subject alternative
+names). The subject and issuer names (`x509sat.*`) and the raw certificate
+(`tls.handshake.certificate`) need packet content, because a client certificate names a
+person or a device. The `tls_suspicious_certificate` finding already gives the server
+certificate's subject, issuer, validity and DNS names. Self-signed alone is normal on a
+firewall or printer admin page; an expired certificate, a name that does not match the
+SNI or the OpenSSL default organisation "Internet Widgits Pty Ltd" on a public address
+deserve a closer look (TLS-inspecting proxy, misconfiguration or a malware C2 server).

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { AnalysisResult } from '../api'
 import { exportReport } from '../api'
 import { formatBytes, formatDuration } from '../format'
@@ -10,13 +10,17 @@ interface Props {
   onReset: () => void
   /** Public demo: there is no backend to export from or capture to replace. */
   demo?: boolean
+  /** Analyze another capture as the reference to compare this one with. */
+  onCompare?: (file: File) => void
+  comparing?: boolean
 }
 
-export default function Header({ result, diagnosis, onReset, demo = false }: Props) {
+export default function Header({ result, diagnosis, onReset, demo = false, onCompare, comparing = false }: Props) {
   const { t } = useSettings()
   const { file, summary, meta } = result
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
+  const compareInput = useRef<HTMLInputElement>(null)
 
   const handleExport = () => {
     setExporting(true)
@@ -45,6 +49,28 @@ export default function Header({ result, diagnosis, onReset, demo = false }: Pro
         {!demo && (
           <>
             <button onClick={onReset}>{t('header.analyzeAnother')}</button>
+            {onCompare && (
+              <>
+                <button
+                  onClick={() => compareInput.current?.click()}
+                  disabled={comparing}
+                  title={t('header.compareTitle')}
+                >
+                  {comparing ? t('header.comparing') : t('header.compare')}
+                </button>
+                <input
+                  ref={compareInput}
+                  type="file"
+                  accept=".pcap,.pcapng,.cap,.gz,.zst"
+                  hidden
+                  onChange={(event) => {
+                    const picked = event.target.files?.[0]
+                    if (picked) onCompare(picked)
+                    event.target.value = ''
+                  }}
+                />
+              </>
+            )}
             <button onClick={handleExport} disabled={exporting} title={t('header.exportTitle')}>
               {exporting ? t('header.exporting') : t('header.export')}
             </button>

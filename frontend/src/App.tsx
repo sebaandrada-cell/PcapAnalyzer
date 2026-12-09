@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AnalysisResult, Issue, TopTalker } from './api'
 import { ASYNC_THRESHOLD_BYTES, analyzePcap, analyzePcapAsync, deleteSession } from './api'
 import CaptureProperties from './components/CaptureProperties'
+import ComparisonPanel from './components/ComparisonPanel'
 import ConversationModal, { type Selection } from './components/ConversationModal'
 import DemoBanner from './components/DemoBanner'
 import DnsQueries from './components/DnsQueries'
@@ -45,6 +46,9 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [reportText, setReportText] = useState<string | null>(null)
   const [filterRequest, setFilterRequest] = useState<{ text: string; id: number } | null>(null)
+  const [reference, setReference] = useState<AnalysisResult | null>(null)
+  const [comparing, setComparing] = useState(false)
+  const [compareError, setCompareError] = useState<string | null>(null)
   const names = useMemo(() => nameMap(result?.resolved_names), [result])
 
   // Put a display filter in the packet list (from an issue, the expert table or a conversation).
@@ -62,12 +66,36 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setError(null)
     setReportText(null)
     setFilterRequest(null)
+    setReference(null)
+    setCompareError(null)
     // Large captures go through the async queue instead of blocking /analyze.
     const analyze = file.size > ASYNC_THRESHOLD_BYTES ? analyzePcapAsync : analyzePcap
     analyze(file)
       .then(setResult)
       .catch((err: Error) => setError(err.message))
       .finally(() => setAnalyzing(false))
+  }, [])
+
+  // Reference capture for the comparison: analyzed like any other, but only its
+  // summary is kept. Its investigation session is not needed, so it is dropped
+  // at once instead of keeping a second capture on the server.
+  const handleCompare = useCallback((file: File) => {
+    setComparing(true)
+    setCompareError(null)
+    const analyze = file.size > ASYNC_THRESHOLD_BYTES ? analyzePcapAsync : analyzePcap
+    analyze(file)
+      .then((analysis) => {
+        const sessionId = analysis.session?.id
+        if (sessionId) deleteSession(sessionId).catch(() => undefined)
+        // Only the aggregates are compared: the packet rows would just take memory.
+        setReference({ ...analysis, session: null, packet_list: { ...analysis.packet_list, rows: [] } })
+        window.setTimeout(
+          () => document.getElementById('compare-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+          0,
+        )
+      })
+      .catch((err: Error) => setCompareError(err.message))
+      .finally(() => setComparing(false))
   }, [])
 
   // "Analizar otra captura": drop the server-side session too (best effort).
@@ -79,6 +107,8 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setSelection(null)
     setReportText(null)
     setFilterRequest(null)
+    setReference(null)
+    setCompareError(null)
   }, [result, demo])
 
   const handleIssueSelect = useCallback((issue: Issue) => {
@@ -102,7 +132,22 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     <>
       <SettingsBar />
       {demo && <DemoBanner />}
-      <Header result={result} diagnosis={reportText} demo={Boolean(demo)} onReset={() => resetAll()} />
+      <Header
+        result={result}
+        diagnosis={reportText}
+        demo={Boolean(demo)}
+        onReset={() => resetAll()}
+        onCompare={demo ? undefined : handleCompare}
+        comparing={comparing}
+      />
+      {compareError && (
+        <div className="upload-error" role="alert">
+          {t('compare.failed', { error: compareError })}
+        </div>
+      )}
+      {reference && (
+        <ComparisonPanel current={result} reference={reference} onClose={() => setReference(null)} />
+      )}
       <CaptureQuality quality={result.capture_quality} />
       <InvestigationPanel
         result={result}
