@@ -174,6 +174,7 @@ MAX_DNS_TRANSACTIONS = _int_env("MAX_DNS_TRANSACTIONS", 20000)
 MAX_HTTP_REQUESTS = _int_env("MAX_HTTP_REQUESTS", 10000)
 MAX_TLS_SESSIONS = _int_env("MAX_TLS_SESSIONS", 10000)
 MAX_TLS_ALERTS = _int_env("MAX_TLS_ALERTS", 5000)
+MAX_TLS_CERTS = _int_env("MAX_TLS_CERTS", 2000)
 MAX_FRAGMENT_GROUPS = _int_env("MAX_FRAGMENT_GROUPS", 20000)
 MAX_TUNNEL_DF_SIZES = _int_env("MAX_TUNNEL_DF_SIZES", 512)
 MAX_ICMP_EVENTS = _int_env("MAX_ICMP_EVENTS", 5000)
@@ -238,9 +239,30 @@ HTTP_4XX_MIN = _int_env("HTTP_4XX_MIN", 5)
 # "Mostly failing": this share of at least this many responses raises the severity.
 HTTP_ERROR_CRIT_PCT = float(os.environ.get("HTTP_ERROR_CRIT_PCT", 50.0))
 HTTP_ERROR_CRIT_MIN_RESPONSES = _int_env("HTTP_ERROR_CRIT_MIN_RESPONSES", 5)
+# Disguised downloads: clear-text HTTP responses whose body starts with "MZ"
+# (Windows executable) while the URL or Content-Type claim something else. The
+# body is checked by a tshark display filter, so its bytes never reach Python.
+# Bodies shorter than a DOS header are ignored (a text file can start with "MZ").
+DISGUISED_EXE_MIN_BYTES = _int_env("DISGUISED_EXE_MIN_BYTES", 64)
+MAX_EXECUTABLE_DOWNLOADS = _int_env("MAX_EXECUTABLE_DOWNLOADS", 200)
 # DISCOVER/REQUEST attempts from one MAC before "no answer" is reported: a capture
 # on another host sees a neighbour's broadcast but not the unicast OFFER/ACK.
 DHCP_NO_RESPONSE_MIN_ATTEMPTS = _int_env("DHCP_NO_RESPONSE_MIN_ATTEMPTS", 2)
+
+# --- Server certificates (detectors/tls_certificates.py) ---
+# Margin for the capturing host's clock before a certificate counts as expired
+# or not yet valid.
+TLS_CERT_CLOCK_SKEW_S = _int_env("TLS_CERT_CLOCK_SKEW_S", 300)
+# Captures dated before this (epoch seconds; 2001-01-01) come from a device
+# whose clock was never set: validity dates are not checked against them.
+TLS_CERT_MIN_CAPTURE_EPOCH = _int_env("TLS_CERT_MIN_CAPTURE_EPOCH", 978307200)
+# Subject organisations that tools fill in when nobody edits the defaults
+# (OpenSSL's "Internet Widgits Pty Ltd", Red Hat's "Default Company Ltd").
+# Comma-separated, compared case-insensitively.
+TLS_CERT_DEFAULT_ORGS = tuple(
+    o.strip().lower() for o in os.environ.get(
+        "TLS_CERT_DEFAULT_ORGS", "Internet Widgits Pty Ltd,Default Company Ltd").split(",")
+    if o.strip())
 
 # --- RADIUS / EAP / 802.1X (detectors/radius_problems.py, detectors/eap_problems.py) ---
 # Request copies (first send + retransmissions) towards one server left without

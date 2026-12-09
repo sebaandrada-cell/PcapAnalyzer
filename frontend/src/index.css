@@ -1451,3 +1451,89 @@ button.link {
     color-mix(in srgb, var(--ink-muted) 12%, transparent) 6px 12px
   );
 }
+
+/* ---- Comparison with a reference capture ---- */
+.compare {
+  margin-bottom: 20px;
+}
+.compare-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.compare-files {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.compare-files dt {
+  color: var(--ink-secondary);
+}
+.compare-files dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.compare-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.compare-notes {
+  margin: 12px 0 0;
+  padding: 8px 12px 8px 28px;
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.compare-summary {
+  margin: 14px 0 0;
+  font-weight: 600;
+}
+h3.compare-section {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.compare-table td.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.compare-table .compare-count {
+  margin-left: 6px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.compare-none {
+  color: var(--ink-muted);
+}
+.compare-dim td {
+  color: var(--ink-muted);
+}
+.trend {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.trend-critical {
+  color: var(--status-critical);
+}
+.trend-ok {
+  color: var(--ok-fg);
+}
+.trend-neutral {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.compare-protocols {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.compare-protocols li {
+  margin: 2px 0;
+}

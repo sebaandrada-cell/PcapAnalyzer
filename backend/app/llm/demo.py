@@ -22,6 +22,8 @@ _NEXT_STEP_BY_TYPE = {
                  "autorizada; si no lo es, aíslalo y revísalo.",
     "cleartext_credentials": "Cambia el servicio a su versión cifrada y cambia las "
                              "contraseñas que han viajado en claro.",
+    "disguised_executable_download": "Pasa el antivirus al equipo que lo descargó, "
+                                     "bloquea el servidor y busca el archivo en el disco.",
     "insecure_protocol": "Sustituye el protocolo por su versión segura (SSH, SMB 2/3, "
                          "SNMPv3) y desactiva el antiguo en los servidores.",
     "arp_spoofing": "Localiza el puerto del switch de esa MAC, aíslalo y activa "
@@ -83,6 +85,10 @@ _NEXT_STEP_BY_TYPE = {
                      "activa RA Guard en los puertos de acceso.",
     "tls_legacy_version": "Habilita TLS 1.2 o 1.3 en el servidor y desactiva SSL 3.0, "
                           "TLS 1.0 y TLS 1.1.",
+    "tls_suspicious_certificate": "Comprueba en el propio servidor qué certificado tiene "
+                                  "instalado y quién lo emitió; si no lo reconoces, aísla el "
+                                  "equipo que se conecta a él y revisa qué proceso abre esa "
+                                  "conexión.",
     "radius_access_reject": "Busca en el log del servidor RADIUS (NPS, ClearPass, ISE, "
                             "FreeRADIUS) el motivo de cada rechazo a esa hora: la captura no lo "
                             "lleva.",
@@ -116,6 +122,8 @@ _NEXT_STEP_BY_TYPE_EN = {
                  "tool; if not, isolate and inspect it.",
     "cleartext_credentials": "Move the service to its encrypted version and change the "
                              "passwords that travelled in clear.",
+    "disguised_executable_download": "Scan the host that downloaded it with the "
+                                     "antivirus, block the server and find the file on disk.",
     "insecure_protocol": "Replace the protocol with its secure version (SSH, SMB 2/3, "
                          "SNMPv3) and disable the old one on the servers.",
     "arp_spoofing": "Find the switch port of that MAC, isolate it and enable Dynamic "
@@ -176,6 +184,10 @@ _NEXT_STEP_BY_TYPE_EN = {
                      "enable RA Guard on the access ports.",
     "tls_legacy_version": "Enable TLS 1.2 or 1.3 on the server and disable SSL 3.0, "
                           "TLS 1.0 and TLS 1.1.",
+    "tls_suspicious_certificate": "Check on the server itself which certificate is "
+                                  "installed and who issued it; if you do not recognise it, "
+                                  "isolate the host connecting to it and find which process "
+                                  "opens that connection.",
     "radius_access_reject": "Look up the reason for each reject in the RADIUS server log "
                             "(NPS, ClearPass, ISE, FreeRADIUS) at that time: the capture does "
                             "not carry it.",
