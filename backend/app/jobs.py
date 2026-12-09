@@ -14,7 +14,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from . import config
 from .analysis import analyze_pcap
@@ -59,7 +59,8 @@ class JobStore:
         self._max_retained_jobs = max_retained_jobs
 
     def submit(self, tshark_path: str, pcap_path: str, filename: str,
-               size_bytes: int, owner_id: str) -> Job:
+               size_bytes: int, owner_id: str,
+               decode_as: Optional[List[str]] = None) -> Job:
         job = Job(
             id=uuid.uuid4().hex,
             filename=filename,
@@ -94,7 +95,8 @@ class JobStore:
                 # Run in a copy of the request context so job errors use the
                 # language the upload asked for.
                 self._executor.submit(contextvars.copy_context().run, self._run, job,
-                                      tshark_path, pcap_path, filename, size_bytes)
+                                      tshark_path, pcap_path, filename, size_bytes,
+                                      list(decode_as or ()))
             except Exception:
                 del self._jobs[job.id]
                 raise
@@ -109,7 +111,8 @@ class JobStore:
             return job
 
     def _run(self, job: Job, tshark_path: str, pcap_path: str,
-             filename: str, size_bytes: int) -> None:
+             filename: str, size_bytes: int,
+             decode_as: Optional[List[str]] = None) -> None:
         with self._lock:
             job.status = "running"
         result: Optional[AnalysisResult] = None
@@ -118,6 +121,7 @@ class JobStore:
             result = analyze_pcap(
                 tshark_path=tshark_path, pcap_path=pcap_path,
                 original_filename=filename, size_bytes=size_bytes,
+                decode_as=decode_as,
             )
             self._attach_session(result, job.owner_id, pcap_path, filename)
         except Exception as exc:

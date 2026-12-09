@@ -1,5 +1,6 @@
 import type { AnalysisResult } from '../api'
 import { formatBytes, formatDuration, formatNumber } from '../format'
+import { describeRule } from '../decodeAs'
 import { useSettings } from '../settings'
 
 function absTime(epoch: number | null, lang: string): string {
@@ -24,6 +25,9 @@ export default function CaptureProperties({ result }: { result: AnalysisResult }
     [t('capture.avgRate'), formatNumber(summary.avg_packets_per_second)],
     [t('capture.avgBitrate'), formatBytes(summary.avg_bytes_per_second)],
   ]
+  if (result.decode_as?.length) {
+    rows.push([t('capture.decodeAs'), result.decode_as.map(describeRule).join(' · ')])
+  }
 
   return (
     <div className="card" style={{ marginBottom: 20 }}>

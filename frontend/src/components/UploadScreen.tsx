@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { API_BASE } from '../api'
 import { useSettings } from '../settings'
 import CaptureGuide from './CaptureGuide'
+import DecodeAsRules from './DecodeAsRules'
+import { collectRules, EMPTY_DRAFT, type DecodeRuleDraft } from '../decodeAs'
 
 interface HealthTshark {
   available: boolean
@@ -17,7 +19,7 @@ interface HealthResponse {
 interface Props {
   analyzing: boolean
   error: string | null
-  onFile: (file: File) => void
+  onFile: (file: File, decodeAs: string[]) => void
 }
 
 export default function UploadScreen({ analyzing, error, onFile }: Props) {
@@ -27,6 +29,8 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
   const [tsharkHint, setTsharkHint] = useState<string | null>(null)
   const [authHint, setAuthHint] = useState(false)
   const [maxUploadMB, setMaxUploadMB] = useState(200)
+  const [drafts, setDrafts] = useState<DecodeRuleDraft[]>([{ ...EMPTY_DRAFT }])
+  const { rules, problems } = useMemo(() => collectRules(drafts), [drafts])
 
   useEffect(() => {
     fetch(`${API_BASE}/health`)
@@ -50,16 +54,16 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
       event.preventDefault()
       setDrag(false)
       const file = event.dataTransfer.files[0]
-      if (file && !analyzing) onFile(file)
+      if (file && !analyzing) onFile(file, rules)
     },
-    [analyzing, onFile],
+    [analyzing, onFile, rules],
   )
 
   const loadSample = useCallback(async () => {
     const response = await fetch('/sample.pcap')
     const blob = await response.blob()
-    onFile(new File([blob], 'sample.pcap', { type: 'application/octet-stream' }))
-  }, [onFile])
+    onFile(new File([blob], 'sample.pcap', { type: 'application/octet-stream' }), rules)
+  }, [onFile, rules])
 
   return (
     <div className="upload-wrap">
@@ -87,7 +91,7 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
           hidden
           onChange={(event) => {
             const file = event.target.files?.[0]
-            if (file) onFile(file)
+            if (file) onFile(file, rules)
             event.target.value = ''
           }}
         />
@@ -102,6 +106,8 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
       {error && <div className="upload-error">{error}</div>}
       {tsharkHint && <div className="tshark-warn">{tsharkHint}</div>}
       {authHint && <div className="upload-error">{t('upload.authNotConfigured')}</div>}
+
+      <DecodeAsRules drafts={drafts} problems={problems} disabled={analyzing} onChange={setDrafts} />
 
       <CaptureGuide />
     </div>

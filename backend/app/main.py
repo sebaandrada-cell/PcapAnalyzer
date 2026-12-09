@@ -13,10 +13,10 @@ import threading
 import gzip
 import zlib
 from contextlib import asynccontextmanager
-from typing import Awaitable, Callable, Optional
+from typing import Awaitable, Callable, List, Optional
 
 import zstandard
-from fastapi import Depends, FastAPI, File, HTTPException, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.requests import Request
@@ -39,6 +39,7 @@ from .models import AnalysisResult
 from .sessions import session_info, session_store
 from .report import build_report
 from .supabase_jobs import shared_job_store
+from .decode_as import DecodeAsError, parse_rules as parse_decode_as
 from .tshark import (
     TsharkError,
     TsharkTimeoutError,
@@ -305,6 +306,22 @@ def _attach_session(
     result.session = session_info(session)
 
 
+def _decode_as_rules(raws: Optional[List[str]], principal: Principal) -> List[str]:
+    """Validate the upload's "Decode As" rules before reading the capture."""
+    try:
+        rules = parse_decode_as(raws)
+    except DecodeAsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if rules and principal.auth_mode == "supabase":
+        # The shared queue stores only the file; the hosted beta is retired.
+        raise HTTPException(
+            status_code=400,
+            detail=tr("Las reglas «Decode As» solo funcionan en la instalación local.",
+                      "Decode As rules only work in the local installation."),
+        )
+    return rules
+
+
 def _save_upload(file: UploadFile) -> str:
     """Stream the upload to a temp file enforcing size and magic checks."""
     max_bytes = config.MAX_UPLOAD_MB * 1024 * 1024
@@ -375,8 +392,10 @@ def _save_upload(file: UploadFile) -> str:
 @app.post("/analyze", response_model=AnalysisResult)
 def analyze(
     file: UploadFile = File(...),
+    decode_as: Optional[List[str]] = Form(None),
     principal: Principal = Depends(require_api_token_no_rate_limit),
 ) -> AnalysisResult:
+    rules = _decode_as_rules(decode_as, principal)
     tmp_path = None
     shared_lease_id = None
     local_slot_acquired = False
@@ -402,6 +421,7 @@ def analyze(
             pcap_path=tmp_path,
             original_filename=filename,
             size_bytes=size_bytes,
+            decode_as=rules,
         )
         _attach_session(result, principal, tmp_path, filename)
         return result
@@ -424,9 +444,11 @@ def analyze(
 @app.post("/analyze/async", status_code=202)
 def analyze_async(
     file: UploadFile = File(...),
+    decode_as: Optional[List[str]] = Form(None),
     principal: Principal = Depends(require_api_token_no_rate_limit),
 ) -> dict:
     """Queue a capture for background analysis (large files)."""
+    rules = _decode_as_rules(decode_as, principal)
     tshark_path = find_tshark()
     if tshark_path is None:
         raise HTTPException(status_code=503, detail=install_instructions())
@@ -460,6 +482,7 @@ def analyze_async(
                 filename=file.filename or "capture.pcap",
                 size_bytes=os.path.getsize(tmp_path),
                 owner_id=principal.tenant_id,
+                decode_as=rules,
             )
     except JobCapacityError as exc:
         os.unlink(tmp_path)

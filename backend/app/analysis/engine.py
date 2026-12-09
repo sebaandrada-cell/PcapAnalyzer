@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .. import __version__, config
+from ..decode_as import parse_rules as parse_decode_as
 from ..detectors import build_issues
 from ..detectors.tls_alerts import _TLS_ALERT_NAMES
 from .auth import AuthState, track as track_auth
@@ -814,6 +815,7 @@ def query_packets(
     packets = iter_packets(
         tshark_path, pcap_path, timeout_s=config.PACKET_QUERY_TIMEOUT_S,
         display_filter=display_filter.strip() or None, fields=ROW_FIELDS,
+        decode_as=analysis.decode_as,
     )
     try:
         for layers in packets:
@@ -853,6 +855,7 @@ def _url_without_query(url: str) -> str:
 
 def scan_executable_downloads(
     tshark_path: str, pcap_path: str, state: "CaptureState", timeout_s: int,
+    decode_as: Optional[List[str]] = None,
 ) -> None:
     """Find clear-text HTTP responses whose body is a Windows executable.
 
@@ -865,6 +868,7 @@ def scan_executable_downloads(
         tshark_path, pcap_path, timeout_s=timeout_s,
         display_filter=executable_download_filter(config.DISGUISED_EXE_MIN_BYTES),
         fields=EXECUTABLE_DOWNLOAD_FIELDS,
+        decode_as=decode_as,
     )
     try:
         for layers in packets:
@@ -1765,11 +1769,17 @@ def analyze_pcap(
     pcap_path: str,
     original_filename: str,
     size_bytes: int,
+    decode_as: Optional[List[str]] = None,
 ) -> AnalysisResult:
-    """Run the full single-pass analysis over a capture file."""
+    """Run the full single-pass analysis over a capture file.
+
+    ``decode_as`` are validated "Decode As" rules (app/decode_as.py), applied
+    to every tshark pass over this capture.
+    """
     started = time.monotonic()
     state = CaptureState()
-    for layers in iter_packets(tshark_path, pcap_path):
+    decode_as = parse_decode_as(decode_as)
+    for layers in iter_packets(tshark_path, pcap_path, decode_as=decode_as):
         try:
             _consume_packet(state, layers)
         except (ValueError, TypeError):
@@ -1783,7 +1793,7 @@ def analyze_pcap(
         # Only captures with clear-text HTTP pay for the second pass.
         remaining = config.TSHARK_TIMEOUT_S - int(time.monotonic() - started)
         if remaining >= 5:
-            scan_executable_downloads(tshark_path, pcap_path, state, remaining)
+            scan_executable_downloads(tshark_path, pcap_path, state, remaining, decode_as)
         else:
             state.truncated_sections.add("executable_downloads")
     _drop_answered_retries(state)
@@ -1830,6 +1840,7 @@ def analyze_pcap(
         expert_info=_build_expert_info(state),
         resolved_names=_build_resolved_names(state),
         response_split=response_split,
+        decode_as=decode_as,
         network_location=build_topology(
             state.topology, state.arp_map,
             state.first_ts if state.first_ts is not None else 0.0),

@@ -215,6 +215,8 @@ NETAPP_MIN_SAMPLES = _int_env("NETAPP_MIN_SAMPLES", 3)      # responses needed f
 NETAPP_SLOW_MS = float(os.environ.get("NETAPP_SLOW_MS", 300))  # median response worth a look
 NETAPP_NET_SLOW_MS = float(os.environ.get("NETAPP_NET_SLOW_MS", 150))  # median RTT that is slow
 NETAPP_RATIO = float(os.environ.get("NETAPP_RATIO", 3))     # server time >= 3 x RTT -> server
+# "Decode As" rules sent with the upload (app/decode_as.py)
+MAX_DECODE_AS_RULES = _int_env("MAX_DECODE_AS_RULES", 8)
 MAX_ISSUES = _int_env("MAX_ISSUES", 5000)
 TCP_ZERO_WINDOW_MIN_EVENTS = _int_env("TCP_ZERO_WINDOW_MIN_EVENTS", 3)
 # TCP analysis flags (Wireshark "SEQ/ACK analysis"). Counts are per conversation.

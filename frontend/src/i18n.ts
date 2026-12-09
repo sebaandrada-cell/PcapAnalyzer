@@ -108,6 +108,22 @@ const es: Dict = {
     backendError: 'No se pudo contactar con el backend (¿está arrancado en :8000?).',
     authNotConfigured: 'El backend no tiene tokens API configurados. Define API_TOKENS y reinícialo.',
   },
+  decodeAs: {
+    summary: '¿Un servicio en un puerto no estándar? Decodificar como (Decode As)',
+    summaryActiveOne: 'Decodificar como: 1 regla activa',
+    summaryActive: 'Decodificar como: {count} reglas activas',
+    intro: 'Wireshark reconoce cada protocolo por su puerto habitual. Si tu RADIUS escucha en el 11812 o tu web en el 8081, indícalo aquí para que se analice como tal y salgan sus avisos.',
+    transport: 'Transporte',
+    port: 'Puerto',
+    protocol: 'Protocolo',
+    remove: 'Quitar regla',
+    add: 'Añadir otra regla',
+    note: 'Las reglas se aplican solo a este análisis y a las búsquedas de paquetes de esta captura. Equivalen a la opción -d de tshark.',
+    problem: {
+      port: 'Puerto no válido (1-65535): esta regla no se enviará.',
+      duplicate: 'Ese puerto ya tiene otra regla: esta no se enviará.',
+    },
+  },
   captureGuide: {
     summary: '¿Aún no tienes la captura? Cómo capturar bien',
     intro: 'Elige dónde vas a capturar y, si lo sabes, el equipo o servidor implicado. Los comandos ya llevan las opciones que evitan los avisos de calidad de captura.',
@@ -507,6 +523,7 @@ const es: Dict = {
   capture: {
     title: 'Propiedades de la captura',
     filename: 'Archivo',
+    decodeAs: 'Decodificado como',
     size: 'Tamaño',
     firstPacket: 'Primer paquete',
     lastPacket: 'Último paquete',
@@ -845,6 +862,22 @@ const en: Dict = {
     sample: 'Try the sample capture',
     backendError: "Couldn't reach the backend (is it running on :8000?).",
     authNotConfigured: 'The backend has no API tokens configured. Set API_TOKENS and restart it.',
+  },
+  decodeAs: {
+    summary: 'A service on a non-standard port? Decode As',
+    summaryActiveOne: 'Decode As: 1 active rule',
+    summaryActive: 'Decode As: {count} active rules',
+    intro: 'Wireshark recognises each protocol by its usual port. If your RADIUS listens on 11812 or your web app on 8081, say so here so it is analysed as such and its findings show up.',
+    transport: 'Transport',
+    port: 'Port',
+    protocol: 'Protocol',
+    remove: 'Remove rule',
+    add: 'Add another rule',
+    note: "The rules apply only to this analysis and to this capture's packet searches. They are tshark's -d option.",
+    problem: {
+      port: 'Invalid port (1-65535): this rule will not be sent.',
+      duplicate: 'That port already has a rule: this one will not be sent.',
+    },
   },
   captureGuide: {
     summary: "Don't have a capture yet? How to capture well",
@@ -1245,6 +1278,7 @@ const en: Dict = {
   capture: {
     title: 'Capture properties',
     filename: 'File',
+    decodeAs: 'Decode As',
     size: 'Size',
     firstPacket: 'First packet',
     lastPacket: 'Last packet',

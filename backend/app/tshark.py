@@ -18,6 +18,7 @@ import time
 from typing import Iterator, List, Optional
 
 from . import config
+from .decode_as import decode_as_args
 from .i18n import tr
 
 _TSHARK_CANDIDATES = [
@@ -325,6 +326,7 @@ def iter_packets(
     timeout_s: Optional[int] = None,
     display_filter: Optional[str] = None,
     fields: Optional[List[str]] = None,
+    decode_as: Optional[List[str]] = None,
 ) -> Iterator[dict]:
     """Stream per-packet field dicts from a single tshark pass.
 
@@ -334,6 +336,7 @@ def iter_packets(
     """
     timeout_s = timeout_s or config.TSHARK_TIMEOUT_S
     cmd = [tshark_path, "-r", pcap_path, "-n", "-T", "ek"]
+    cmd += decode_as_args(decode_as)
     if display_filter:
         cmd += ["-Y", display_filter]
     for name in (fields or FIELDS):
