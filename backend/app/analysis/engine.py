@@ -21,6 +21,7 @@ from ..detectors import build_issues
 from ..detectors.tls_alerts import _TLS_ALERT_NAMES
 from .auth import AuthState, track as track_auth
 from .certs import CertInfo, der_from_field, fingerprint, parse_certificate
+from .winauth import WinAuthState, track as track_winauth
 from .security import SecurityState, track as track_security
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
 from ..models import (
@@ -426,6 +427,7 @@ class CaptureState:
     arp_request_targets: Set[str] = field(default_factory=set)
     security: SecurityState = field(default_factory=SecurityState)
     auth: AuthState = field(default_factory=AuthState)  # RADIUS / EAP / 802.1X
+    winauth: WinAuthState = field(default_factory=WinAuthState)  # Kerberos / SMB2 / LDAP
     # Wireshark-style packet list (first PACKET_LIST_MAX packets)
     packet_rows: List[PacketRow] = field(default_factory=list)
     # HTTP requests + per-stream queue of requests awaiting their response
@@ -994,6 +996,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
 
     track_security(state.security, layers, chain, src, dst)
     track_auth(state.auth, layers, chain, src, dst, ts)
+    track_winauth(state.winauth, layers, chain, src, dst, ts, state.auth.pseudonym)
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")
@@ -1767,6 +1770,8 @@ def analyze_pcap(
     _drop_answered_retries(state)
     if state.auth.truncated:
         state.truncated_sections.add("auth")
+    if state.winauth.truncated:
+        state.truncated_sections.add("winauth")
     quality = build_capture_quality(state)
     issues = apply_quality_caveats(build_issues(state), quality)
     if len(issues) > config.MAX_ISSUES:

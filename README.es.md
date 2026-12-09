@@ -19,7 +19,7 @@ wireapp/
 │   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
 │   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
 │   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
-│   │   └── detectors/        # 38 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   │   └── detectors/        # 39 módulos, uno por patrón (lista en __init__.py: DETECTORS)
 │   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
@@ -324,6 +324,8 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `eap_failure` | EAP-Failure en el puerto (EAPOL), por equipo y método | `warning` |
 | `eapol_supplicant_silent` | El switch pide la identidad ≥ 3 veces y el equipo no contesta (sin suplicante: MAB) | `info` |
 | `eapol_start_unanswered` | EAPOL-Start repetido que nadie contesta (802.1X no activo en el puerto) | `warning` |
+| `windows_logon_failure` | Inicios de sesión de Windows rechazados por servidor, con el motivo que da el propio servidor: Kerberos (KRB-ERROR 6, 12, 18, 23, 24), SMB2 SESSION_SETUP (NTSTATUS de cuenta bloqueada, deshabilitada, caducada, contraseña incorrecta…) y LDAP bind (49 con el subcódigo de AD: 525, 52e, 532, 533, 701, 773, 775). Contraseña incorrecta o usuario inexistente desde `WINAUTH_FAILURE_MIN` (3); cuenta bloqueada, deshabilitada o caducada desde la primera. Los usuarios se cuentan, nunca se muestran | `warning`; `critical` con ≥ `WINAUTH_CRIT_USERS` (10) usuarios distintos (password spraying o servicio caído) |
+| `windows_auth_misconfig` | Errores de configuración en la respuesta del servidor: reloj desfasado (Kerberos 37, SMB2), cifrado no admitido (Kerberos 14, RC4/AES), ticket que el servicio no descifra (41), SPN desconocido (7, desde `WINAUTH_SPN_MIN`, 3) y LDAP que exige firma (resultCode 8/13) | `warning`; `info` si solo es SPN desconocido |
 | `tls_legacy_version` | El servidor negocia SSL 3.0, TLS 1.0 o TLS 1.1 (versión del ServerHello), por servidor | `warning` |
 | `tls_suspicious_certificate` | Certificado del servidor (solo TLS 1.2 o anterior; en 1.3 va cifrado) caducado o aún no válido, con un nombre que no coincide con el SNI, con la organización por defecto de OpenSSL («Internet Widgits Pty Ltd») o autofirmado; solo autofirmado es `info`. Nunca se lee el certificado del cliente | `info` / `warning` |
 
@@ -346,7 +348,7 @@ agente de IA y el PDF:
 Umbrales: `DUP_FRAME_WINDOW_S`, `QUALITY_DUP_WARN_PCT`, `QUALITY_ONE_WAY_WARN_PCT`,
 `QUALITY_ONE_WAY_INFO_PCT`, `QUALITY_MIDSTREAM_INFO_PCT`.
 
-Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_CRIT_MIN_COUNT` (5), `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `IPSEC_FRAG_MIN`, `TUNNEL_OVERHEAD_ESP` (73), `TUNNEL_OVERHEAD_NAT_T` (8), `TUNNEL_OVERHEAD_GRE` (24), `TUNNEL_OVERHEAD_WIREGUARD` (60), `TUNNEL_PATH_MTU_DEFAULT` (1500), `TUNNEL_DF_TRACK_MIN_LEN` (576), `TUNNEL_DF_MIN` (3), `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`, `RADIUS_NO_RESPONSE_MIN`, `RADIUS_SLOW_THRESHOLD_S`, `RADIUS_REJECT_CRIT_PCT`, `RADIUS_REJECT_CRIT_MIN`, `EAPOL_SILENT_MIN_REQUESTS`, `EAPOL_START_MIN`.
+Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_CRIT_MIN_COUNT` (5), `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `IPSEC_FRAG_MIN`, `TUNNEL_OVERHEAD_ESP` (73), `TUNNEL_OVERHEAD_NAT_T` (8), `TUNNEL_OVERHEAD_GRE` (24), `TUNNEL_OVERHEAD_WIREGUARD` (60), `TUNNEL_PATH_MTU_DEFAULT` (1500), `TUNNEL_DF_TRACK_MIN_LEN` (576), `TUNNEL_DF_MIN` (3), `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`, `RADIUS_NO_RESPONSE_MIN`, `RADIUS_SLOW_THRESHOLD_S`, `RADIUS_REJECT_CRIT_PCT`, `RADIUS_REJECT_CRIT_MIN`, `EAPOL_SILENT_MIN_REQUESTS`, `EAPOL_START_MIN`, `WINAUTH_FAILURE_MIN`, `WINAUTH_CRIT_USERS`, `WINAUTH_SPN_MIN`.
 
 ### Qué diagnostica por capa OSI
 
@@ -394,6 +396,7 @@ cd backend
 - `test_detectors_l7.py`: detectores de HTTP, DHCP y TLS obsoleto.
 - `test_tls_certificates.py`: certificados TLS sospechosos y campos x509 que puede pedir la IA.
 - `test_radius_eap.py`: RADIUS, EAP y 802.1X, incluido que ningún nombre de usuario salga del análisis.
+- `test_windows_auth.py`: errores de inicio de sesión de Windows (Kerberos, SMB2, LDAP) con una captura sintética, incluido que el nombre de usuario de Kerberos no salga del análisis.
 
 Seguridad: nunca se loguean payloads, el archivo subido se borra tras el análisis (o, con sesiones de investigación, se conserva cifrado con una clave que solo vive en memoria y se borra por inactividad), hay límite de tamaño de subida y los strings extraídos de la captura (p. ej. nombres DNS) se sanean antes de incluirse en la respuesta.
 

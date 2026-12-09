@@ -74,6 +74,11 @@ export function issueFilter(issue: Issue): string | null {
     if (proto && a && b && mtu !== null) return `${proto} && ${addr(a)} && ${addr(b)} && frame.len > ${mtu}`
     return proto ?? null
   }
+  if (issue.type === 'windows_logon_failure' || issue.type === 'windows_auth_misconfig') {
+    const server = str(ev['server'])
+    const protos = '(kerberos || smb2 || ldap)'
+    return server ? `${protos} && ${addr(server)}` : protos
+  }
   if (issue.type.startsWith('radius_')) {
     const host = str(ev['server']) ?? str(ev['nas'])
     return host ? `radius && ${addr(host)}` : 'radius'

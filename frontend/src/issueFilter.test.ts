@@ -145,3 +145,12 @@ test('rogue DHCP and IPv6 router findings map to filters the local subset can ru
   assert.equal(issueFilter(issue('tcp_syn_unanswered', { stream_ids: [2, 5] })), 'tcp.stream in {2, 5}')
   assert.equal(issueFilter(issue('tcp_synack_rst', { stream_ids: [7] })), 'tcp.stream in {7}')
 })
+
+test('Windows logon findings map to Kerberos, SMB2 and LDAP on the server', () => {
+  const f = issueFilter(issue('windows_logon_failure', { server: '10.0.0.10' }))
+  assert.ok(f && f.includes('kerberos') && f.includes('10.0.0.10'), f ?? '')
+  assert.ok(compileFilter(f!).ok, f!)
+  const g = issueFilter(issue('windows_auth_misconfig', {}))
+  assert.equal(g, '(kerberos || smb2 || ldap)')
+  assert.ok(compileFilter(g!).ok, g!)
+})

@@ -87,6 +87,14 @@ test('eapol matches 802.1X frames whether they carry EAP or not', () => {
   assert.deepEqual([...rows, start, eap].filter(compiled.test).map((r) => r.number), [9, 10])
 })
 
+test('kerberos matches the KRB5 protocol column', () => {
+  const krb = row({ number: 11, src: '10.0.0.10', dst: '10.0.0.5', protocol: 'KRB5' })
+  const ldap = row({ number: 12, src: '10.0.0.10', dst: '10.0.0.5', protocol: 'LDAP' })
+  const compiled = compileFilter('(kerberos || ldap) && ip.addr == 10.0.0.10')
+  assert.ok(compiled.ok)
+  assert.deepEqual([...rows, krb, ldap].filter(compiled.test).map((r) => r.number), [11, 12])
+})
+
 test('address fields, CIDR and families', () => {
   assert.deepEqual(match('ip.src == 10.0.0.5'), [1, 3, 4, 6])
   assert.deepEqual(match('ip.addr == 192.168.1.10'), [1, 2])

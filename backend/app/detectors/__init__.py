@@ -47,6 +47,7 @@ from . import (
     tunnel_df,
     tunnel_mtu,
     vpn_tunnels,
+    windows_auth,
 )
 
 _SEVERITY_ORDER = {"critical": 0, "warning": 1, "info": 2}
@@ -82,6 +83,7 @@ DETECTORS = [
     rogue_dhcp_ra,
     radius_problems,
     eap_problems,
+    windows_auth,
     tls_legacy,
     tls_certificates,
     port_scan,

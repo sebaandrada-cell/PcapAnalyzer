@@ -83,6 +83,10 @@ _NEXT_STEP_BY_TYPE = {
                          "otro por su MAC; activa DHCP snooping en el switch.",
     "ipv6_rogue_ra": "Identifica qué routers deben anunciar IPv6 en ese segmento y "
                      "activa RA Guard en los puertos de acceso.",
+    "windows_logon_failure": "Busca los eventos 4625 y 4771 en el controlador de dominio "
+                             "para ver qué cuenta falla y desde qué equipo.",
+    "windows_auth_misconfig": "Corrige la configuración que indica el aviso (hora, SPN, "
+                              "tipos de cifrado o firma LDAP) y repite la prueba.",
     "tls_legacy_version": "Habilita TLS 1.2 o 1.3 en el servidor y desactiva SSL 3.0, "
                           "TLS 1.0 y TLS 1.1.",
     "tls_suspicious_certificate": "Comprueba en el propio servidor qué certificado tiene "
@@ -182,6 +186,10 @@ _NEXT_STEP_BY_TYPE_EN = {
                          "by its MAC and enable DHCP snooping on the switch.",
     "ipv6_rogue_ra": "Work out which routers should announce IPv6 on that segment and "
                      "enable RA Guard on the access ports.",
+    "windows_logon_failure": "Look up events 4625 and 4771 on the domain controller to "
+                             "see which account fails and from which computer.",
+    "windows_auth_misconfig": "Fix the setting the finding points to (time, SPN, encryption "
+                              "types or LDAP signing) and test again.",
     "tls_legacy_version": "Enable TLS 1.2 or 1.3 on the server and disable SSL 3.0, "
                           "TLS 1.0 and TLS 1.1.",
     "tls_suspicious_certificate": "Check on the server itself which certificate is "
