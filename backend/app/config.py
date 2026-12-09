@@ -184,6 +184,8 @@ MAX_DHCP_SERVER_CLIENTS = _int_env("MAX_DHCP_SERVER_CLIENTS", 1000)
 MAX_IPV6_ROUTERS = _int_env("MAX_IPV6_ROUTERS", 64)
 MAX_RADIUS_TRANSACTIONS = _int_env("MAX_RADIUS_TRANSACTIONS", 20000)
 MAX_EAPOL_SESSIONS = _int_env("MAX_EAPOL_SESSIONS", 10000)
+MAX_WINAUTH_SERVERS = _int_env("MAX_WINAUTH_SERVERS", 256)
+MAX_WINAUTH_CLIENTS = _int_env("MAX_WINAUTH_CLIENTS", 1000)
 MAX_ISSUES = _int_env("MAX_ISSUES", 5000)
 TCP_ZERO_WINDOW_MIN_EVENTS = _int_env("TCP_ZERO_WINDOW_MIN_EVENTS", 3)
 # TCP analysis flags (Wireshark "SEQ/ACK analysis"). Counts are per conversation.
@@ -280,6 +282,15 @@ RADIUS_REJECT_CRIT_MIN = _int_env("RADIUS_REJECT_CRIT_MIN", 5)
 EAPOL_SILENT_MIN_REQUESTS = _int_env("EAPOL_SILENT_MIN_REQUESTS", 3)
 # EAPOL-Start from one MAC that the switch never answers.
 EAPOL_START_MIN = _int_env("EAPOL_START_MIN", 2)
+# Windows logons (Kerberos, SMB2, LDAP). Wrong password or unknown user is
+# reported from this many answers per server (one typo is normal); locked,
+# disabled or expired accounts and configuration errors from the first one.
+WINAUTH_FAILURE_MIN = _int_env("WINAUTH_FAILURE_MIN", 3)
+# "critical" when this many distinct Kerberos users fail against one server:
+# password spraying, or a service that broke for everyone.
+WINAUTH_CRIT_USERS = _int_env("WINAUTH_CRIT_USERS", 10)
+# Unknown SPN (Kerberos 7) is common noise; reported as info from this many.
+WINAUTH_SPN_MIN = _int_env("WINAUTH_SPN_MIN", 3)
 
 # --- Packet queries over the kept capture (POST /sessions/{id}/packets) ---
 PACKET_QUERY_MAX_ROWS = _int_env("PACKET_QUERY_MAX_ROWS", 1000)

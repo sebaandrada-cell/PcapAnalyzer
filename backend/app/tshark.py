@@ -146,6 +146,16 @@ FIELDS: List[str] = [
     "eap.type",
     "eap.desired_type",
     "eapol.type",
+    # Windows logon failures (analysis/winauth.py). The Kerberos client name is
+    # hashed on arrival; the LDAP message is only scanned for the AD sub-code.
+    "kerberos.msg_type",
+    "kerberos.error_code",
+    "kerberos.CNameString",
+    "smb2.cmd",
+    "smb2.nt_status",
+    "ldap.protocolOp",
+    "ldap.resultCode",
+    "ldap.errorMessage",
     "eth.src",
     "eth.dst",
 ]

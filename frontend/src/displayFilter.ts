@@ -295,7 +295,7 @@ const BUILTIN_PROTOCOLS = new Set([
   'http2', 'tls', 'ssl', 'dhcp', 'bootp', 'isakmp', 'ike', 'esp', 'ntp', 'ssh', 'ftp', 'smtp',
   'imap', 'pop', 'snmp', 'syslog', 'quic', 'stun', 'rtp', 'sip', 'ssdp', 'nbns', 'smb',
   'smb2', 'igmp', 'stp', 'lldp', 'vrrp', 'ospf', 'bgp', 'eigrp', 'gre', 'l2tp', 'openvpn',
-  'wireguard', 'radius', 'eapol', 'eap',
+  'wireguard', 'radius', 'eapol', 'eap', 'kerberos', 'ldap',
 ])
 
 const protocolKey = (row: PacketRow): string => {
@@ -322,6 +322,9 @@ function protocolTest(name: string): (row: PacketRow) => boolean {
     case 'isakmp':
     case 'ike':
       return (r) => ['isakmp', 'ike'].includes(protocolKey(r))
+    // Wireshark shows Kerberos as "KRB5" in the protocol column.
+    case 'kerberos':
+      return (r) => ['krb5', 'kerberos'].includes(protocolKey(r))
     // 802.1X frames carrying EAP show "EAP" in the protocol column.
     case 'eapol':
       return (r) => ['eapol', 'eap'].includes(protocolKey(r))
