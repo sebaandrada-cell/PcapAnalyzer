@@ -20,6 +20,7 @@ from ..tshark import field as fget
 NO_RESPONSE_TYPES = frozenset({
     "dns_unanswered", "ike_no_response", "esp_one_way", "dhcp_no_response",
     "tunnel_one_way", "tunnel_handshake_no_response",
+    "radius_no_response", "eapol_start_unanswered",
 })
 
 _ONE_WAY_CAVEAT = (

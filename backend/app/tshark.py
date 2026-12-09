@@ -129,6 +129,21 @@ FIELDS: List[str] = [
     "dhcp.ip.your",
     "dhcp.option.hostname",
     "dhcp.option.dhcp_server_id",
+    # RADIUS / EAP / 802.1X (analysis/auth.py). User-Name and Calling-Station-Id
+    # are hashed on arrival and never kept in clear.
+    "radius.code",
+    "radius.id",
+    "radius.authenticator",
+    "radius.User_Name",
+    "radius.Calling_Station_Id",
+    "radius.Message_Authenticator",
+    "radius.Error_Cause",
+    "eap.code",
+    "eap.type",
+    "eap.desired_type",
+    "eapol.type",
+    "eth.src",
+    "eth.dst",
 ]
 # What one row of the packet list needs (analysis.engine.build_packet_row).
 ROW_FIELDS: List[str] = [

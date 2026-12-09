@@ -73,6 +73,14 @@ export function issueFilter(issue: Issue): string | null {
     if (proto && a && b && mtu !== null) return `${proto} && ${addr(a)} && ${addr(b)} && frame.len > ${mtu}`
     return proto ?? null
   }
+  if (issue.type.startsWith('radius_')) {
+    const host = str(ev['server']) ?? str(ev['nas'])
+    return host ? `radius && ${addr(host)}` : 'radius'
+  }
+  // Rows carry no MAC addresses, so 802.1X findings show every EAPOL frame.
+  if (issue.type.startsWith('eapol_') || issue.type === 'eap_failure') return 'eapol'
+  if (issue.type === 'eap_method_rejected') return ev['seen_on'] === 'radius' ? 'radius' : 'eapol'
+
   if (issue.type.startsWith('tunnel_')) {
     const proto = TUNNEL_PROTOCOLS[str(ev['tunnel_type']) ?? '']
     if (!proto) return null

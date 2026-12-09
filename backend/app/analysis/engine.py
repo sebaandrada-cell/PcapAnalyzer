@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from .. import __version__, config
 from ..detectors import build_issues
 from ..detectors.tls_alerts import _TLS_ALERT_NAMES
+from .auth import AuthState, track as track_auth
 from .security import SecurityState, track as track_security
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
 from ..models import (
@@ -372,6 +373,7 @@ class CaptureState:
     arp_request_senders: Dict[str, list] = field(default_factory=dict)
     arp_request_targets: Set[str] = field(default_factory=set)
     security: SecurityState = field(default_factory=SecurityState)
+    auth: AuthState = field(default_factory=AuthState)  # RADIUS / EAP / 802.1X
     # Wireshark-style packet list (first PACKET_LIST_MAX packets)
     packet_rows: List[PacketRow] = field(default_factory=list)
     # HTTP requests + per-stream queue of requests awaiting their response
@@ -828,6 +830,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         return
 
     track_security(state.security, layers, chain, src, dst)
+    track_auth(state.auth, layers, chain, src, dst, ts)
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")
@@ -1459,10 +1462,14 @@ def _build_service_response_times(state: CaptureState) -> List[ServiceResponseTi
         for c in state.tcp_convs.values()
         if c.syn_ts is not None and c.synack_ts is not None
     ]
+    radius_samples = [
+        t.response_ts - t.first_ts for t in state.auth.radius if t.response_ts is not None
+    ]
     sources = [
         ("DNS", dns_samples),
         ("TCP handshake", tcp_samples),
         ("HTTP", state.http_response_times),
+        ("RADIUS", radius_samples),
     ]
     rows = []
     for protocol, samples in sources:
@@ -1550,6 +1557,8 @@ def analyze_pcap(
                 _log.warning("Paquete con campos no interpretables; se omite y se sigue.")
 
     _drop_answered_retries(state)
+    if state.auth.truncated:
+        state.truncated_sections.add("auth")
     quality = build_capture_quality(state)
     issues = apply_quality_caveats(build_issues(state), quality)
     if len(issues) > config.MAX_ISSUES:

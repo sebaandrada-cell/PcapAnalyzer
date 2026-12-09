@@ -75,6 +75,24 @@ _NEXT_STEP_BY_TYPE = {
                         "libres, y que la VLAN tiene configurado el relay (ip helper).",
     "tls_legacy_version": "Habilita TLS 1.2 o 1.3 en el servidor y desactiva SSL 3.0, "
                           "TLS 1.0 y TLS 1.1.",
+    "radius_access_reject": "Busca en el log del servidor RADIUS (NPS, ClearPass, ISE, "
+                            "FreeRADIUS) el motivo de cada rechazo a esa hora: la captura no lo "
+                            "lleva.",
+    "radius_no_response": "Comprueba que el servidor está activo, que el NAS está dado de alta "
+                          "como cliente con el mismo secreto compartido y que UDP 1812/1813 "
+                          "pasa por el firewall.",
+    "radius_slow": "Mide cuánto tarda el servidor RADIUS en consultar su directorio (AD/LDAP) "
+                   "y ajusta el timeout del NAS por encima de esa latencia.",
+    "radius_coa_nak": "Comprueba que el NAS tiene CoA habilitado para ese servidor y que la "
+                      "sesión sigue activa cuando llega el CoA.",
+    "eap_method_rejected": "Alinea el método EAP del perfil del cliente con el que permite la "
+                           "política del servidor RADIUS.",
+    "eap_failure": "Revisa el log del servidor RADIUS para el equipo afectado y confirma que "
+                   "el cliente confía en el certificado del servidor.",
+    "eapol_supplicant_silent": "Si el equipo debe usar 802.1X, activa su suplicante; si no, "
+                               "confirma que tiene MAB o una VLAN de invitados.",
+    "eapol_start_unanswered": "Revisa la configuración 802.1X del puerto del switch o del SSID "
+                              "en el punto de acceso.",
 }
 
 # English counterpart of _NEXT_STEP_BY_TYPE. Keep both dicts in sync: a missing
@@ -142,6 +160,24 @@ _NEXT_STEP_BY_TYPE_EN = {
                         "VLAN has the relay (ip helper) configured.",
     "tls_legacy_version": "Enable TLS 1.2 or 1.3 on the server and disable SSL 3.0, "
                           "TLS 1.0 and TLS 1.1.",
+    "radius_access_reject": "Look up the reason for each reject in the RADIUS server log "
+                            "(NPS, ClearPass, ISE, FreeRADIUS) at that time: the capture does "
+                            "not carry it.",
+    "radius_no_response": "Check that the server is up, that the NAS is registered as a client "
+                          "with the same shared secret and that UDP 1812/1813 passes the "
+                          "firewall.",
+    "radius_slow": "Measure how long the RADIUS server takes to query its directory (AD/LDAP) "
+                   "and set the NAS timeout above that latency.",
+    "radius_coa_nak": "Check that CoA is enabled on the NAS for that server and that the "
+                      "session is still active when the CoA arrives.",
+    "eap_method_rejected": "Align the EAP method in the client profile with the one the RADIUS "
+                           "server policy allows.",
+    "eap_failure": "Check the RADIUS server log for the affected device and confirm the client "
+                   "trusts the server certificate.",
+    "eapol_supplicant_silent": "If the device should use 802.1X, enable its supplicant; if not, "
+                               "confirm it has MAB or a guest VLAN.",
+    "eapol_start_unanswered": "Check the 802.1X configuration of the switch port or of the SSID "
+                              "on the access point.",
 }
 
 DEMO_MARK = "_(modo demo: texto generado sin IA — configura ANTHROPIC_API_KEY para el diagnóstico real)_"

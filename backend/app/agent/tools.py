@@ -428,7 +428,7 @@ def follow_stream(
 
 
 # ---- protocol_reference ------------------------------------------------------
-REFERENCE_TOPICS = ("tcp_analysis", "icmp", "tls", "dns", "dhcp", "vpn", "pmtud", "rtt_window")
+REFERENCE_TOPICS = ("tcp_analysis", "icmp", "tls", "dns", "dhcp", "vpn", "pmtud", "rtt_window", "radius")
 _REFERENCE_DIR = os.path.join(os.path.dirname(__file__), "reference")
 
 
@@ -533,7 +533,7 @@ TOOL_DEFINITIONS: List[Dict[str, Any]] = [
             "Curated reference notes on protocol semantics: tcp_analysis (Wireshark flags), icmp, tls "
             "(handshake and alert codes), dns (rcodes and retry behaviour), dhcp, vpn (IKE/ESP/"
             "WireGuard/OpenVPN), pmtud (MTU black holes), rtt_window (reading RTT, window, "
-            "throughput and gaps). Consult it instead of guessing what a code or flag means."
+            "throughput and gaps), radius (RADIUS, EAP and 802.1X failures). Consult it instead of guessing what a code or flag means."
         ),
         "strict": True,
         "input_schema": _schema({"topic": {"type": "string", "enum": list(REFERENCE_TOPICS)}}, ["topic"]),
