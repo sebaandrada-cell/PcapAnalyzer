@@ -64,6 +64,15 @@ export function issueFilter(issue: Issue): string | null {
   }
   if (issue.type.startsWith('dhcp_')) return 'dhcp'
 
+  if (issue.type === 'df_exceeds_tunnel_mtu') {
+    // ip.len and ip.flags.df are not in the in-app filter: frame.len is close enough.
+    const proto = TUNNEL_PROTOCOLS[str(ev['tunnel_type']) ?? '']
+    const a = str(ev['peer_a'])
+    const b = str(ev['peer_b'])
+    const mtu = num(ev['path_mtu'])
+    if (proto && a && b && mtu !== null) return `${proto} && ${addr(a)} && ${addr(b)} && frame.len > ${mtu}`
+    return proto ?? null
+  }
   if (issue.type.startsWith('tunnel_')) {
     const proto = TUNNEL_PROTOCOLS[str(ev['tunnel_type']) ?? '']
     if (!proto) return null

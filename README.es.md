@@ -19,7 +19,7 @@ wireapp/
 │   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
 │   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
 │   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
-│   │   └── detectors/        # 28 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   │   └── detectors/        # 31 módulos, uno por patrón (lista en __init__.py: DETECTORS)
 │   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
@@ -290,6 +290,9 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `icmp_frag_needed` | ICMP Fragmentation Needed / ICMPv6 Packet Too Big (MTU del camino). Si cita un paquete ESP o NAT-T, indica que el túnel IPsec no cabe en el camino | `warning` |
 | `pmtud_blackhole` | ≥ 3 retransmisiones de segmentos tamaño-MSS sin ningún ICMP frag-needed sobre ese mismo flujo → PMTUD roto | `warning` |
 | `ipsec_outer_fragmentation` | Paquetes ESP o NAT-T (UDP 4500) fragmentados después de cifrar entre dos gateways; muestra el tamaño del primer fragmento | `info` (uno, completo) / `warning` (≥ 3 o con fragmento perdido) |
+| `tunnel_mtu_inferred` | MTU del túnel (IPsec, GRE, WireGuard) = MTU del camino entre los gateways (ICMP Fragmentation Needed sobre el túnel o primer fragmento de sus paquetes) menos el encapsulado (medido si se ve la cabecera interior, si no estimado: ESP `TUNNEL_OVERHEAD_ESP` 73, +8 con NAT-T, GRE 24, WireGuard 60). Da el MTU y el MSS a configurar. Solo si la captura muestra el MTU del camino | `info` |
+| `mss_not_clamped` | TCP dentro de un túnel visible (GRE, ESP descifrado) con un MSS que no cabe en el MTU del túnel (MSS + 40 > MTU del túnel). Sin ICMP ni fragmentos se supone un camino de `TUNNEL_PATH_MTU_DEFAULT` (1500) | `info` (camino supuesto) / `warning` (camino medido o retransmisiones de tamaño máximo) |
+| `df_exceeds_tunnel_mtu` | Paquetes del túnel con DF (cabecera exterior o interior) más grandes que el MTU del camino: el salto con el MTU menor los descarta. Indica si se siguieron enviando después del ICMP | `info` / `warning` (≥ `TUNNEL_DF_MIN`, 3, o después del ICMP) |
 | `mss_low` | MSS negociado < 1300 bytes (overhead de túnel/VPN en el camino) | `info` |
 | `tcp_slow_handshake` | SYN → SYN-ACK > 500 ms (latencia alta o servidor saturado) | `warning` |
 | `dns_servfail` | Respuestas SERVFAIL de un servidor DNS | `warning` |
@@ -327,7 +330,7 @@ agente de IA y el PDF:
 Umbrales: `DUP_FRAME_WINDOW_S`, `QUALITY_DUP_WARN_PCT`, `QUALITY_ONE_WAY_WARN_PCT`,
 `QUALITY_ONE_WAY_INFO_PCT`, `QUALITY_MIDSTREAM_INFO_PCT`.
 
-Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_CRIT_MIN_COUNT` (5), `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `IPSEC_FRAG_MIN`, `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`.
+Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_CRIT_MIN_COUNT` (5), `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `IPSEC_FRAG_MIN`, `TUNNEL_OVERHEAD_ESP` (73), `TUNNEL_OVERHEAD_NAT_T` (8), `TUNNEL_OVERHEAD_GRE` (24), `TUNNEL_OVERHEAD_WIREGUARD` (60), `TUNNEL_PATH_MTU_DEFAULT` (1500), `TUNNEL_DF_TRACK_MIN_LEN` (576), `TUNNEL_DF_MIN` (3), `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`.
 
 ### Qué diagnostica por capa OSI
 

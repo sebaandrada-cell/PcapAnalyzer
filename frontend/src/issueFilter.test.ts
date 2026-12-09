@@ -114,3 +114,19 @@ test('IPsec fragmentation points at the fragments between the two gateways', () 
   const filter = issueFilter(issue('ipsec_outer_fragmentation', { gateway_a: '198.51.100.1', gateway_b: '203.0.113.1' }))
   assert.equal(filter, 'ip.addr == 198.51.100.1 && ip.addr == 203.0.113.1 && _ws.col.info matches "fragment"')
 })
+
+test('tunnel MTU issues point at the tunnel, its oversized packets or its SYNs', () => {
+  const cases: [Issue, string][] = [
+    [issue('tunnel_mtu_inferred', { tunnel_type: 'esp', peer_a: '198.51.100.1', peer_b: '203.0.113.1', tunnel_mtu: 1419 }),
+      'esp && ip.addr == 198.51.100.1 && ip.addr == 203.0.113.1'],
+    [issue('df_exceeds_tunnel_mtu', { tunnel_type: 'esp', peer_a: '198.51.100.1', peer_b: '203.0.113.1', path_mtu: 1492 }),
+      'esp && ip.addr == 198.51.100.1 && ip.addr == 203.0.113.1 && frame.len > 1492'],
+    [issue('mss_not_clamped', { tunnel_type: 'gre', peer_a: '198.51.100.1', peer_b: '203.0.113.1', stream_ids: [0, 3] }),
+      'tcp.stream in {0, 3}'],
+  ]
+  for (const [sample, expected] of cases) {
+    const filter = issueFilter(sample)
+    assert.equal(filter, expected, sample.type)
+    assert.ok(compileFilter(filter!).ok, `${sample.type}: ${filter}`)
+  }
+})

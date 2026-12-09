@@ -29,3 +29,12 @@ fragments being dropped on the path.
 
 A negotiated MSS well below 1460 (e.g. 1240, 1350) in the SYN tells you the endpoints
 already know about a tunnel or a clamp — helpful context, not an error by itself.
+
+Tunnel MTU: tunnel MTU = path MTU between the gateways − encapsulation overhead
+(GRE 24, WireGuard over IPv4 60, ESP in tunnel mode 54-77 depending on the cipher, +8
+for NAT-T in UDP 4500). The path MTU shows up as an ICMP frag-needed quoting a packet
+between the two gateways, or as the size of the first fragment of an outer packet. The
+MSS to clamp is tunnel MTU − 40 (IPv4) or − 60 (IPv6). A SYN seen inside a GRE or
+decrypted ESP tunnel with an MSS above that was not clamped. Outer packets with DF set
+that are bigger than the path MTU are dropped at the small hop; if they keep coming
+after the ICMP, the gateway ignores PMTUD.
