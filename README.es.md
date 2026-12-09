@@ -320,6 +320,7 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `eapol_supplicant_silent` | El switch pide la identidad ≥ 3 veces y el equipo no contesta (sin suplicante: MAB) | `info` |
 | `eapol_start_unanswered` | EAPOL-Start repetido que nadie contesta (802.1X no activo en el puerto) | `warning` |
 | `tls_legacy_version` | El servidor negocia SSL 3.0, TLS 1.0 o TLS 1.1 (versión del ServerHello), por servidor | `warning` |
+| `tls_suspicious_certificate` | Certificado del servidor (solo TLS 1.2 o anterior; en 1.3 va cifrado) caducado o aún no válido, con un nombre que no coincide con el SNI, con la organización por defecto de OpenSSL («Internet Widgits Pty Ltd») o autofirmado; solo autofirmado es `info`. Nunca se lee el certificado del cliente | `info` / `warning` |
 
 ### Calidad de la captura (`capture_quality`)
 
@@ -385,6 +386,7 @@ cd backend
   (tráfico sano duplicado por un mirror, captura unidireccional, snaplen, conexiones ya abiertas).
 - `test_packet_query.py`: filtros reales sobre toda la captura (`/sessions/{id}/packets`).
 - `test_detectors_l7.py`: detectores de HTTP, DHCP y TLS obsoleto.
+- `test_tls_certificates.py`: certificados TLS sospechosos y campos x509 que puede pedir la IA.
 - `test_radius_eap.py`: RADIUS, EAP y 802.1X, incluido que ningún nombre de usuario salga del análisis.
 
 Seguridad: nunca se loguean payloads, el archivo subido se borra tras el análisis (o, con sesiones de investigación, se conserva cifrado con una clave que solo vive en memoria y se borra por inactividad), hay límite de tamaño de subida y los strings extraídos de la captura (p. ej. nombres DNS) se sanean antes de incluirse en la respuesta.
