@@ -160,6 +160,8 @@ MAX_TLS_ALERTS = _int_env("MAX_TLS_ALERTS", 5000)
 MAX_FRAGMENT_GROUPS = _int_env("MAX_FRAGMENT_GROUPS", 20000)
 MAX_ICMP_EVENTS = _int_env("MAX_ICMP_EVENTS", 5000)
 MAX_DHCP_TRANSACTIONS = _int_env("MAX_DHCP_TRANSACTIONS", 10000)
+MAX_RADIUS_TRANSACTIONS = _int_env("MAX_RADIUS_TRANSACTIONS", 20000)
+MAX_EAPOL_SESSIONS = _int_env("MAX_EAPOL_SESSIONS", 10000)
 MAX_ISSUES = _int_env("MAX_ISSUES", 5000)
 TCP_ZERO_WINDOW_MIN_EVENTS = _int_env("TCP_ZERO_WINDOW_MIN_EVENTS", 3)
 # TCP analysis flags (Wireshark "SEQ/ACK analysis"). Counts are per conversation.
@@ -211,6 +213,23 @@ HTTP_ERROR_CRIT_MIN_RESPONSES = _int_env("HTTP_ERROR_CRIT_MIN_RESPONSES", 5)
 # DISCOVER/REQUEST attempts from one MAC before "no answer" is reported: a capture
 # on another host sees a neighbour's broadcast but not the unicast OFFER/ACK.
 DHCP_NO_RESPONSE_MIN_ATTEMPTS = _int_env("DHCP_NO_RESPONSE_MIN_ATTEMPTS", 2)
+
+# --- RADIUS / EAP / 802.1X (detectors/radius_problems.py, detectors/eap_problems.py) ---
+# Request copies (first send + retransmissions) towards one server left without
+# an answer before "no response" is reported: one lost datagram is not a fault.
+RADIUS_NO_RESPONSE_MIN = _int_env("RADIUS_NO_RESPONSE_MIN", 2)
+# An answer slower than this, or one that needed a retransmission, is "slow":
+# NAS timeouts are usually 3-5 s, so a server near 1 s is close to failing over.
+RADIUS_SLOW_THRESHOLD_S = float(os.environ.get("RADIUS_SLOW_THRESHOLD_S", 1.0))
+# Access-Reject is "critical" when it is this share of at least this many final
+# answers (Accept + Reject) from one server: the service is failing, not one user.
+RADIUS_REJECT_CRIT_PCT = float(os.environ.get("RADIUS_REJECT_CRIT_PCT", 50.0))
+RADIUS_REJECT_CRIT_MIN = _int_env("RADIUS_REJECT_CRIT_MIN", 5)
+# EAP-Request/Identity sent to one MAC without any answer: a device with no
+# 802.1X supplicant (printer, camera) that will fall back to MAB.
+EAPOL_SILENT_MIN_REQUESTS = _int_env("EAPOL_SILENT_MIN_REQUESTS", 3)
+# EAPOL-Start from one MAC that the switch never answers.
+EAPOL_START_MIN = _int_env("EAPOL_START_MIN", 2)
 
 # --- Packet queries over the kept capture (POST /sessions/{id}/packets) ---
 PACKET_QUERY_MAX_ROWS = _int_env("PACKET_QUERY_MAX_ROWS", 1000)

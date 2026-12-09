@@ -62,12 +62,18 @@ test('HTTP, DHCP and legacy TLS issues map to filters the local subset can run',
   assert.equal(issueFilter(issue('http_server_errors', { server: '10.0.0.2' })), 'http && ip.addr == 10.0.0.2')
   assert.equal(issueFilter(issue('http_slow', { server: '2001:db8::2' })), 'http && ipv6.addr == 2001:db8::2')
   assert.equal(issueFilter(issue('dhcp_no_response', { clients: ['aa:bb'] })), 'dhcp')
+  assert.equal(issueFilter(issue('radius_no_response', { server: '10.2.0.21', server_port: 1812 })), 'radius && ip.addr == 10.2.0.21')
+  assert.equal(issueFilter(issue('radius_coa_nak', { nas: '10.2.0.10' })), 'radius && ip.addr == 10.2.0.10')
+  assert.equal(issueFilter(issue('eap_method_rejected', { seen_on: 'radius' })), 'radius')
+  assert.equal(issueFilter(issue('eap_method_rejected', { seen_on: 'eapol' })), 'eapol')
+  assert.equal(issueFilter(issue('eap_failure', { supplicants: ['02:00:00:00:00:33'] })), 'eapol')
+  assert.equal(issueFilter(issue('eapol_supplicant_silent', { supplicants: ['02:00:00:00:00:31'] })), 'eapol')
   assert.equal(
     issueFilter(issue('tls_legacy_version', { server: '10.0.0.2', stream_ids: [4, 9] })),
     'tcp.stream in {4, 9}', // tshark 4.x rejects space-separated sets
   )
-  for (const filter of ['http && ip.addr == 10.0.0.2', 'dhcp', 'tcp.stream in {4, 9}']) {
-    assert.ok(compileFilter(filter, new Set(['http', 'dhcp'])).ok, filter)
+  for (const filter of ['http && ip.addr == 10.0.0.2', 'dhcp', 'tcp.stream in {4, 9}', 'radius && ip.addr == 10.2.0.21', 'eapol']) {
+    assert.ok(compileFilter(filter, new Set(['http', 'dhcp', 'radius', 'eapol'])).ok, filter)
   }
 })
 

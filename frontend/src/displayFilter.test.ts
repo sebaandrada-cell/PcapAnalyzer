@@ -79,6 +79,14 @@ test('isakmp and ike match IKE packets from any tshark version', () => {
   }
 })
 
+test('eapol matches 802.1X frames whether they carry EAP or not', () => {
+  const start = row({ number: 9, src: '02:00:00:00:00:32', dst: '01:80:c2:00:00:03', protocol: 'EAPOL' })
+  const eap = row({ number: 10, src: '02:00:00:00:00:30', dst: '02:00:00:00:00:33', protocol: 'EAP' })
+  const compiled = compileFilter('eapol')
+  assert.ok(compiled.ok)
+  assert.deepEqual([...rows, start, eap].filter(compiled.test).map((r) => r.number), [9, 10])
+})
+
 test('address fields, CIDR and families', () => {
   assert.deepEqual(match('ip.src == 10.0.0.5'), [1, 3, 4, 6])
   assert.deepEqual(match('ip.addr == 192.168.1.10'), [1, 2])

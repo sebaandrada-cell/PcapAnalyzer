@@ -19,7 +19,7 @@ wireapp/
 │   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
 │   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
 │   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
-│   │   └── detectors/        # 28 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   │   └── detectors/        # 30 módulos, uno por patrón (lista en __init__.py: DETECTORS)
 │   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
@@ -307,6 +307,14 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `dhcp_nak` | El servidor DHCP rechaza la petición (NAK) | `warning` |
 | `dhcp_declined` | El cliente rechaza la IP ofrecida (DECLINE): dirección ya en uso | `warning` |
 | `dhcp_no_response` | DISCOVER o REQUEST sin OFFER, ACK ni NAK | `warning` |
+| `radius_access_reject` | Access-Reject por servidor RADIUS, con usuarios distintos afectados (solo el número) y método EAP; `critical` si son ≥ 50 % de ≥ 5 respuestas finales | `warning` / `critical` |
+| `radius_no_response` | Peticiones RADIUS sin respuesta por servidor y puerto (≥ 2 envíos contando reintentos); avisa si los Access-Request no llevan Message-Authenticator (Blast-RADIUS) | `warning` |
+| `radius_slow` | Respuestas RADIUS > 1 s o que necesitaron un reintento del NAS | `warning` |
+| `radius_coa_nak` | El NAS responde CoA-NAK o Disconnect-NAK, con su Error-Cause | `warning` |
+| `eap_method_rejected` | El cliente responde Legacy Nak: no acepta el método EAP propuesto y pide otro | `warning` |
+| `eap_failure` | EAP-Failure en el puerto (EAPOL), por equipo y método | `warning` |
+| `eapol_supplicant_silent` | El switch pide la identidad ≥ 3 veces y el equipo no contesta (sin suplicante: MAB) | `info` |
+| `eapol_start_unanswered` | EAPOL-Start repetido que nadie contesta (802.1X no activo en el puerto) | `warning` |
 | `tls_legacy_version` | El servidor negocia SSL 3.0, TLS 1.0 o TLS 1.1 (versión del ServerHello), por servidor | `warning` |
 
 ### Calidad de la captura (`capture_quality`)
@@ -319,7 +327,7 @@ agente de IA y el PDF:
 | Nota | Qué detecta | Efecto |
 |---|---|---|
 | `duplicate_frames` | Tramas idénticas a otra vista hace menos de 1 ms (port mirror que copia entrada y salida, captura en varias interfaces) | Se dejan fuera del análisis: no cuentan como retransmisiones ni ACK duplicados. Siguen en los totales y en la lista, atenuadas |
-| `one_way` | Conversaciones TCP donde un lado confirma datos que no están en la captura | Si son mayoría, los avisos de tipo «sin respuesta» (`dns_unanswered`, `ike_no_response`, `esp_one_way`, `tunnel_one_way`, `tunnel_handshake_no_response`, `dhcp_no_response`) bajan a `info` con una advertencia |
+| `one_way` | Conversaciones TCP donde un lado confirma datos que no están en la captura | Si son mayoría, los avisos de tipo «sin respuesta» (`dns_unanswered`, `ike_no_response`, `esp_one_way`, `tunnel_one_way`, `tunnel_handshake_no_response`, `dhcp_no_response`, `radius_no_response`, `eapol_start_unanswered`) bajan a `info` con una advertencia |
 | `truncated_frames` | Tramas recortadas por el límite de bytes por paquete (snaplen) | Aviso: HTTP, TLS o DNS pueden salir incompletos |
 | `midstream` | Conexiones ya abiertas al empezar la captura | Aviso: sin MSS, escalado de ventana ni tiempo de establecimiento |
 | `malformed_packets` | Paquetes con campos ilegibles | Se omiten y se cuentan; el análisis continúa |
@@ -327,7 +335,7 @@ agente de IA y el PDF:
 Umbrales: `DUP_FRAME_WINDOW_S`, `QUALITY_DUP_WARN_PCT`, `QUALITY_ONE_WAY_WARN_PCT`,
 `QUALITY_ONE_WAY_INFO_PCT`, `QUALITY_MIDSTREAM_INFO_PCT`.
 
-Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_CRIT_MIN_COUNT` (5), `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `IPSEC_FRAG_MIN`, `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`.
+Umbrales configurables por entorno (`app/config.py`, nada hardcodeado): `RETRANS_WARN_PCT`, `RETRANS_CRIT_PCT`, `RETRANS_CRIT_MIN_COUNT` (5), `RETRANS_MIN_PACKETS`, `SYN_RST_MAX_DELAY_S`, `DNS_SLOW_THRESHOLD_S`, `DNS_NXDOMAIN_MIN`, `TCP_HANDSHAKE_SLOW_S`, `TCP_ZERO_WINDOW_MIN_EVENTS`, `MSS_LOW_THRESHOLD`, `PMTUD_MIN_FULLSIZE_RETRANS`, `FRAG_HIGH_PCT`, `IPSEC_FRAG_MIN`, `ESP_ONE_WAY_MIN`, `IKE_NO_RESPONSE_MIN`, `TCP_DUP_ACK_MIN`, `TCP_OUT_OF_ORDER_MIN`, `TCP_LOST_SEGMENT_MIN`, `TCP_WINDOW_FULL_MIN`, `TCP_RESET_MIN_CONVS`, `ICMP_UNREACHABLE_MIN`, `ICMP_TTL_EXCEEDED_MIN`. Otras variables: `API_TOKENS`, `API_MAX_REQUESTS_PER_MINUTE`, `API_MAX_JOBS_PER_TOKEN`, `MAX_QUEUED_JOBS`, `MAX_UPLOAD_MB`, `MAX_DECOMPRESSED_MB`, `TSHARK_TIMEOUT_S`, `TSHARK_PATH`, `CORS_ORIGINS`, `TOP_TALKERS_LIMIT`, `DOCS_ENABLED` (0), `TRUSTED_PROXY_HOPS` (0), `IP_MAX_REQUESTS_PER_MINUTE` (120), `IP_MAX_UPLOADS_PER_MINUTE` (6; 0 lo desactiva), `HTTP_SLOW_THRESHOLD_S`, `HTTP_5XX_MIN`, `HTTP_4XX_MIN`, `HTTP_ERROR_CRIT_PCT`, `DHCP_NO_RESPONSE_MIN_ATTEMPTS`, `RADIUS_NO_RESPONSE_MIN`, `RADIUS_SLOW_THRESHOLD_S`, `RADIUS_REJECT_CRIT_PCT`, `RADIUS_REJECT_CRIT_MIN`, `EAPOL_SILENT_MIN_REQUESTS`, `EAPOL_START_MIN`.
 
 ### Qué diagnostica por capa OSI
 
@@ -373,6 +381,7 @@ cd backend
   (tráfico sano duplicado por un mirror, captura unidireccional, snaplen, conexiones ya abiertas).
 - `test_packet_query.py`: filtros reales sobre toda la captura (`/sessions/{id}/packets`).
 - `test_detectors_l7.py`: detectores de HTTP, DHCP y TLS obsoleto.
+- `test_radius_eap.py`: RADIUS, EAP y 802.1X, incluido que ningún nombre de usuario salga del análisis.
 
 Seguridad: nunca se loguean payloads, el archivo subido se borra tras el análisis (o, con sesiones de investigación, se conserva cifrado con una clave que solo vive en memoria y se borra por inactividad), hay límite de tamaño de subida y los strings extraídos de la captura (p. ej. nombres DNS) se sanean antes de incluirse en la respuesta.
 
