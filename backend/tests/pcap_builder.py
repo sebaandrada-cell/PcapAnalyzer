@@ -213,7 +213,7 @@ def esp_fragments(src: str, dst: str, spi: int, seq: int, size: int, ip_id: int,
 TLS_ALERT_HANDSHAKE_FAILURE = b"\x15\x03\x03\x00\x02\x02\x28"  # fatal (2), handshake_failure (40)
 
 
-def tls_client_hello() -> bytes:
+def tls_client_hello(sni: str = None) -> bytes:
     """Minimal valid ClientHello so the TLS dissector locks onto the stream."""
     body = (
         b"\x03\x03" + bytes(32)      # client_version + random
@@ -221,8 +221,33 @@ def tls_client_hello() -> bytes:
         + b"\x00\x02\x00\x2f"        # one cipher suite
         + b"\x01\x00"                # null compression
     )
+    if sni:
+        name = sni.encode()
+        entry = b"\x00" + struct.pack("!H", len(name)) + name
+        server_name = struct.pack("!H", len(entry)) + entry
+        ext = b"\x00\x00" + struct.pack("!H", len(server_name)) + server_name
+        body += struct.pack("!H", len(ext)) + ext
     handshake = b"\x01" + len(body).to_bytes(3, "big") + body
     return b"\x16\x03\x01" + struct.pack("!H", len(handshake)) + handshake
+
+
+def tls_server_hello_certificate(*certificates: bytes) -> bytes:
+    """TLS 1.2 ServerHello + Certificate (DER chain, leaf first) in one record."""
+    body = b"\x03\x03" + bytes(32) + b"\x00" + b"\xc0\x2f" + b"\x00"
+    hello = b"\x02" + len(body).to_bytes(3, "big") + body
+    chain = b"".join(len(c).to_bytes(3, "big") + c for c in certificates)
+    chain = len(chain).to_bytes(3, "big") + chain
+    cert_msg = b"\x0b" + len(chain).to_bytes(3, "big") + chain
+    handshake = hello + cert_msg
+    return b"\x16\x03\x03" + struct.pack("!H", len(handshake)) + handshake
+
+
+def tls_client_certificate(certificate: bytes) -> bytes:
+    """Client Certificate message (mutual TLS), sent by the client."""
+    chain = len(certificate).to_bytes(3, "big") + certificate
+    chain = len(chain).to_bytes(3, "big") + chain
+    msg = b"\x0b" + len(chain).to_bytes(3, "big") + chain
+    return b"\x16\x03\x03" + struct.pack("!H", len(msg)) + msg
 
 
 HTTP_PAYLOAD = (

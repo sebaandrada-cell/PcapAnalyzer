@@ -19,6 +19,10 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     # other attributes, which name users and devices.
     "radius.code", "radius.id", "radius.time", "radius.reqframe", "radius.rspframe",
     "radius.Error_Cause", "eap.code", "eap.type", "eap.desired_type", "eapol.type",
+    # Certificate headers (validity, serial, algorithms, extensions, DNS names).
+    # The names in the subject and issuer (x509sat) count as content: in a
+    # client certificate they name a person or a device.
+    "x509af.", "x509ce.",
 )
 
 # Prefix match: "data" also covers "data.data", "imf." covers every imf field.
@@ -32,6 +36,8 @@ CONTENT_FIELDS: Tuple[str, ...] = (
     # Wireshark 5.0, the process that sent each packet: user name, executable
     # path and command line, which can carry passwords or tokens.
     "frame.comment", "frame.process", "frame.pcaplog.data",
+    # Whole certificates and the names inside them (see ALLOWED_PREFIXES).
+    "tls.handshake.certificate", "x509sat.", "x509ce.rfc822Name",
 )
 
 # Packet list columns that only repeat header data. Any other ``_ws.col.*``
