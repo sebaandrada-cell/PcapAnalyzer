@@ -207,6 +207,14 @@ ROUTING_LOOP_WINDOW_S = float(os.environ.get("ROUTING_LOOP_WINDOW_S", 2.0))
 ROUTING_LOOP_TRACK = _int_env("ROUTING_LOOP_TRACK", 4096)  # recent packet identities
 ROUTING_LOOP_MIN_COPIES = _int_env("ROUTING_LOOP_MIN_COPIES", 3)  # copies, each with lower TTL
 ROUTING_LOOP_CRIT_PACKETS = _int_env("ROUTING_LOOP_CRIT_PACKETS", 20)  # looping packets -> critical
+# Network or server? (analysis/response_split.py)
+MAX_NETAPP_SERVERS = _int_env("MAX_NETAPP_SERVERS", 500)
+MAX_NETAPP_SAMPLES = _int_env("MAX_NETAPP_SAMPLES", 2000)   # per server and protocol
+MAX_NETAPP_ROWS = _int_env("MAX_NETAPP_ROWS", 20)
+NETAPP_MIN_SAMPLES = _int_env("NETAPP_MIN_SAMPLES", 3)      # responses needed for a row
+NETAPP_SLOW_MS = float(os.environ.get("NETAPP_SLOW_MS", 300))  # median response worth a look
+NETAPP_NET_SLOW_MS = float(os.environ.get("NETAPP_NET_SLOW_MS", 150))  # median RTT that is slow
+NETAPP_RATIO = float(os.environ.get("NETAPP_RATIO", 3))     # server time >= 3 x RTT -> server
 MAX_ISSUES = _int_env("MAX_ISSUES", 5000)
 TCP_ZERO_WINDOW_MIN_EVENTS = _int_env("TCP_ZERO_WINDOW_MIN_EVENTS", 3)
 # TCP analysis flags (Wireshark "SEQ/ACK analysis"). Counts are per conversation.

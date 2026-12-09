@@ -900,6 +900,15 @@ button.link {
   font-size: 13px;
   color: var(--warning-fg);
 }
+.netapp-lead {
+  font-size: 14px;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.netapp-samples {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
 .tshark-warn {
   margin-top: 16px;
   background: var(--warning-bg);

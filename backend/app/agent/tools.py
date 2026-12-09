@@ -93,6 +93,8 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
         "dhcp_leases": [d.model_dump() for d in _cap(list(a.dhcp_leases), "dhcp_leases", truncated)],
         # Switch/port/VLAN from LLDP/CDP, probable gateway and DHCP options.
         "network_location": a.network_location.model_dump(),
+        # Per server: network RTT vs the server's own response time.
+        "response_split": [r.model_dump() for r in a.response_split],
         "service_response_times": [s.model_dump() for s in a.service_response_times],
         "resolved_names": [r.model_dump() for r in _cap(list(a.resolved_names), "resolved_names", truncated)],
         "truncated_sections": truncated,
