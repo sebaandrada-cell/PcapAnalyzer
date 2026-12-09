@@ -56,27 +56,27 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-08.
+Última actualización: 2026-12-09.
 
 ### Publicado
 
-- **Versión 1.5.7** (commit `b27677a`), gratis bajo Apache 2.0. Paquete
-  `pcapanalyzer-1.5.7.tar.gz`, sha256
-  `7f49e5181c262c50cf5be5a5e0c32e25701f76c33b93d4eeb6731492c590cbe4`
+- **Versión 1.5.8** (commit `783ab87`), gratis bajo Apache 2.0. Paquete
+  `pcapanalyzer-1.5.8.tar.gz`, sha256
+  `904fdbfe8aa87952f9584025dd57947007f752445a8293349c3566f3840fc65b`
   (construido en el Mac; verificado en la descarga real de GitHub el
-  2026-12-08; en Gumroad queda un solo archivo, del mismo tamaño). Un build en Linux da otro sha256 del `.tar.gz`
+  2026-12-09; en Gumroad queda un solo archivo, del mismo tamaño). Un build en Linux da otro sha256 del `.tar.gz`
   porque su gzip comprime distinto, pero el tar descomprimido es idéntico.
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.7
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.8
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub
     no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
-- **1.5.8 en preparación** (rama `release/1.5.8`): RADIUS, EAP y 802.1X
-  (Access-Reject, servidor que no responde o tarda, CoA-NAK, método EAP
-  rechazado, EAP-Failure, suplicante callado, EAPOL-Start sin respuesta;
-  PR #68) y MTU fase 2 (MTU del túnel inferido, MSS sin ajustar dentro del
-  túnel, paquetes DF mayores que el MTU del túnel; PR #69). 33 detectores.
+- Novedades de la 1.5.8: RADIUS, EAP y 802.1X (Access-Reject, servidor
+  que no responde o tarda, CoA-NAK, método EAP rechazado, EAP-Failure,
+  suplicante callado, EAPOL-Start sin respuesta; PR #68) y MTU fase 2 (MTU
+  del túnel inferido, MSS sin ajustar dentro del túnel, paquetes DF mayores
+  que el MTU del túnel; PR #69). Umbrales de RADIUS/EAP provisionales.
 - Novedades de la 1.5.7: compatibilidad con Wireshark 5.0, que renombró
   ISAKMP a IKE (los avisos de IKE no salían con su tshark; PR #61), y
   capturas comprimidas con zstd (`.zst`), que el backend descomprime con el
@@ -95,7 +95,7 @@ Patrones que el motor debe detectar, con severidad:
   la IA sin «permitir contenido» ya no ve queries de URL en la información
   experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
   retransmisiones exige además 5 retransmisiones (PR #46).
-- 28 detectores en la 1.5.7, 33 en main desde los PR #68 y #69. La beta alojada en Render se retiró el 2026-11-28.
+- 33 detectores. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
 ### Pendiente
@@ -105,8 +105,10 @@ Patrones que el motor debe detectar, con severidad:
    porque las capturas no se suben al repositorio.
 2. Umbral de retransmisiones: el mínimo de 5 para «crítico» es provisional;
    revisarlo con más capturas reales.
-3. MTU fase 2: `mss_not_clamped`, `df_exceeds_tunnel_mtu`, MTU del túnel inferido.
-4. RADIUS/EAP, cuando haya capturas de ClearPass.
+3. MTU fase 2 (publicada en la 1.5.8): validar el overhead ESP estimado con
+   capturas reales de FortiGate/GRE.
+4. RADIUS/EAP (publicado en la 1.5.8): revisar los umbrales provisionales con
+   capturas de ClearPass/NPS.
 5. Auditoría, puntos medios sin hacer: Info por lista blanca, tope de IA en
    euros en vez de por preguntas, IP falsificable en el rate limit.
 6. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
