@@ -73,6 +73,14 @@ _NEXT_STEP_BY_TYPE = {
                      "del ámbito o cambia su dirección.",
     "dhcp_no_response": "Verifica que el servidor DHCP está activo y con direcciones "
                         "libres, y que la VLAN tiene configurado el relay (ip helper).",
+    "tcp_syn_unanswered": "Busca en los logs del firewall una regla que descarte ese "
+                          "puerto sin avisar y confirma que el destino está encendido.",
+    "tcp_synack_rst": "Revisa el timeout de conexión de la aplicación cliente y si hay "
+                      "NAT o rutas asimétricas entre los dos extremos.",
+    "dhcp_rogue_server": "Confirma cuál es el servidor DHCP legítimo y localiza el "
+                         "otro por su MAC; activa DHCP snooping en el switch.",
+    "ipv6_rogue_ra": "Identifica qué routers deben anunciar IPv6 en ese segmento y "
+                     "activa RA Guard en los puertos de acceso.",
     "tls_legacy_version": "Habilita TLS 1.2 o 1.3 en el servidor y desactiva SSL 3.0, "
                           "TLS 1.0 y TLS 1.1.",
     "radius_access_reject": "Busca en el log del servidor RADIUS (NPS, ClearPass, ISE, "
@@ -158,6 +166,14 @@ _NEXT_STEP_BY_TYPE_EN = {
                      "it from the scope or change its address.",
     "dhcp_no_response": "Verify the DHCP server is up with free addresses and that the "
                         "VLAN has the relay (ip helper) configured.",
+    "tcp_syn_unanswered": "Search the firewall logs for a rule that silently drops that "
+                          "port and confirm the destination is powered on.",
+    "tcp_synack_rst": "Check the client application's connect timeout and look for NAT "
+                      "or asymmetric routing between the two ends.",
+    "dhcp_rogue_server": "Confirm which DHCP server is the legitimate one, find the other "
+                         "by its MAC and enable DHCP snooping on the switch.",
+    "ipv6_rogue_ra": "Work out which routers should announce IPv6 on that segment and "
+                     "enable RA Guard on the access ports.",
     "tls_legacy_version": "Enable TLS 1.2 or 1.3 on the server and disable SSL 3.0, "
                           "TLS 1.0 and TLS 1.1.",
     "radius_access_reject": "Look up the reason for each reject in the RADIUS server log "

@@ -136,3 +136,12 @@ test('tunnel MTU issues point at the tunnel, its oversized packets or its SYNs',
     assert.ok(compileFilter(filter!).ok, `${sample.type}: ${filter}`)
   }
 })
+
+test('rogue DHCP and IPv6 router findings map to filters the local subset can run', () => {
+  assert.equal(issueFilter(issue('dhcp_rogue_server', { servers: [] })), 'dhcp')
+  const ra = issueFilter(issue('ipv6_rogue_ra', { routers: [] }))
+  assert.equal(ra, 'icmpv6 && _ws.col.info contains "Router Advertisement"')
+  assert.ok(compileFilter(ra!).ok, ra!)
+  assert.equal(issueFilter(issue('tcp_syn_unanswered', { stream_ids: [2, 5] })), 'tcp.stream in {2, 5}')
+  assert.equal(issueFilter(issue('tcp_synack_rst', { stream_ids: [7] })), 'tcp.stream in {7}')
+})

@@ -101,6 +101,14 @@ class ConvState:
     lost_segments: int = 0
     window_full: int = 0
     resets_midstream: int = 0  # RST after the handshake had completed
+    syn_count: int = 0  # SYN without ACK, retries included
+    payload_bytes: int = 0  # TCP payload in either direction
+    # The SYN sender reset the connection right after the SYN-ACK, before any
+    # data: it had given up (connect timeout) or no longer knew the socket.
+    client_rst_ts: Optional[float] = None
+    # "ACKed unseen segment": the peer acknowledged data the capture never saw,
+    # so the capture point dropped it, not the network.
+    acked_unseen: int = 0
     rtt_sum: float = 0.0  # tcp.analysis.ack_rtt samples (seconds)
     rtt_samples: int = 0
     rtt_max: float = 0.0
@@ -339,6 +347,27 @@ class DhcpTxnState:
 
 
 @dataclass
+class DhcpServerState:
+    """One address that handed out DHCP leases (OFFER or ACK)."""
+
+    offers: int = 0
+    acks: int = 0
+    clients: Set[str] = field(default_factory=set)  # client MACs (capped)
+    macs: Set[str] = field(default_factory=set)     # Ethernet source of its replies
+    first_ts: float = 0.0
+
+
+@dataclass
+class RouterAdvState:
+    """One source of IPv6 Router Advertisements (ICMPv6 type 134)."""
+
+    count: int = 0
+    macs: Set[str] = field(default_factory=set)
+    default_router: bool = False  # some RA had a non-zero router lifetime
+    first_ts: float = 0.0
+
+
+@dataclass
 class CaptureState:
     """Everything accumulated during the single pass over the capture."""
 
@@ -385,6 +414,10 @@ class CaptureState:
     tls_sessions: Dict[int, TlsSessionState] = field(default_factory=dict)
     # DHCP transactions keyed by BOOTP xid (+ client MAC)
     dhcp_txns: Dict[Tuple[str, str], DhcpTxnState] = field(default_factory=dict)
+    # Who answers DHCP (rogue server detection): server address -> replies
+    dhcp_servers: Dict[str, DhcpServerState] = field(default_factory=dict)
+    # Who sends IPv6 Router Advertisements: source address -> adverts
+    ipv6_routers: Dict[str, RouterAdvState] = field(default_factory=dict)
     # ICMP errors (unreachable, TTL exceeded) grouped by reporter/type/code
     icmp_errors: Dict[Tuple[int, str, int, int], IcmpErrorGroup] = field(default_factory=dict)
     # Wireshark expert info, aggregated; entries kept per severity band
@@ -441,6 +474,48 @@ def _track_acks(conv: "ConvState", forward: bool, syn: bool, ack: bool,
             setattr(conv, side + "_acks_unseen", True)
     elif ack_number > first:
         setattr(conv, side + "_acks_unseen", True)
+
+
+def _track_dhcp_server(state: "CaptureState", layers: dict, dhcp_type: str,
+                       client_mac: str, src: Optional[str], ts: float) -> None:
+    """Remember every address that answers DHCP with an OFFER or an ACK."""
+    if dhcp_type not in ("2", "5"):
+        return
+    server = fget(layers, "dhcp.option.dhcp_server_id") or src
+    if not server:
+        return
+    server = _sanitize(server, 45)
+    entry = state.dhcp_servers.get(server)
+    if entry is None:
+        if len(state.dhcp_servers) >= config.MAX_DHCP_SERVERS:
+            state.truncated_sections.add("dhcp")
+            return
+        entry = state.dhcp_servers[server] = DhcpServerState(first_ts=ts)
+    if dhcp_type == "2":
+        entry.offers += 1
+    else:
+        entry.acks += 1
+    if len(entry.clients) < config.MAX_DHCP_SERVER_CLIENTS:
+        entry.clients.add(client_mac)
+    eth_src = fget(layers, "eth.src")
+    if eth_src and len(entry.macs) < 4:
+        entry.macs.add(_sanitize(eth_src, 32))
+
+
+def _track_router_advert(state: "CaptureState", layers: dict, src: str, ts: float) -> None:
+    """Remember every source of IPv6 Router Advertisements."""
+    entry = state.ipv6_routers.get(src)
+    if entry is None:
+        if len(state.ipv6_routers) >= config.MAX_IPV6_ROUTERS:
+            return
+        entry = state.ipv6_routers[src] = RouterAdvState(first_ts=ts)
+    entry.count += 1
+    eth_src = fget(layers, "eth.src")
+    if eth_src and len(entry.macs) < 4:
+        entry.macs.add(_sanitize(eth_src, 32))
+    lifetime = _opt_int(fget(layers, "icmpv6.nd.ra.router_lifetime"))
+    if lifetime:
+        entry.default_router = True
 
 
 def _update_conversation(
@@ -872,6 +947,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         _track_acks(conv, forward, syn, ack, _opt_int(fget(layers, "tcp.ack")))
         mss = fget(layers, "tcp.options.mss_val")
         if syn and not ack:
+            conv.syn_count += 1
             if conv.syn_ts is None:
                 conv.syn_ts = ts
             if mss is not None:
@@ -882,8 +958,15 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 conv.synack_ts = ts
             if mss is not None:
                 conv.mss_server = int(mss)
-        if field_bool(layers, "tcp.flags.reset") and conv.rst_ts is None:
+        reset = field_bool(layers, "tcp.flags.reset")
+        if reset and conv.rst_ts is None:
             conv.rst_ts = ts
+        if (reset and forward and conv.synack_seen and conv.payload_bytes == 0
+                and conv.client_rst_ts is None):
+            conv.client_rst_ts = ts
+        conv.payload_bytes += int(fget(layers, "tcp.len", "0") or 0)
+        if field_present(layers, "tcp.analysis.ack_lost_segment"):
+            conv.acked_unseen += 1
         if field_present(layers, "tcp.analysis.spurious_retransmission"):
             conv.spurious_retransmissions += 1
         elif (
@@ -1095,6 +1178,10 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 txn.server = _sanitize(server_id, 45)
             if kind == 5 and txn.ack_ts is None:
                 txn.ack_ts = ts
+        _track_dhcp_server(state, layers, dhcp_type, mac, src, ts)
+
+    if fget(layers, "icmpv6.type") == "134" and src:
+        _track_router_advert(state, layers, src, ts)
 
     if field_present(layers, "tls.alert_message.desc"):
         desc = int(fget(layers, "tls.alert_message.desc", "-1") or -1)

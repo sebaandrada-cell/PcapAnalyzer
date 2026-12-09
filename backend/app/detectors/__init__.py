@@ -15,6 +15,7 @@ from . import (
     ip_fragment_overlap,
     port_scan,
     radius_problems,
+    rogue_dhcp_ra,
     arp_storm,
     dhcp_problems,
     dns_errors,
@@ -35,6 +36,8 @@ from . import (
     tcp_resets,
     tcp_retransmissions,
     tcp_syn_rst,
+    tcp_syn_unanswered,
+    tcp_synack_rst,
     tcp_window_full,
     tcp_zero_window,
     tls_alerts,
@@ -48,6 +51,8 @@ _SEVERITY_ORDER = {"critical": 0, "warning": 1, "info": 2}
 
 DETECTORS = [
     tcp_syn_rst,
+    tcp_syn_unanswered,
+    tcp_synack_rst,
     tcp_retransmissions,
     duplicate_ip,
     arp_storm,
@@ -72,6 +77,7 @@ DETECTORS = [
     icmp_ttl_exceeded,
     http_errors,
     dhcp_problems,
+    rogue_dhcp_ra,
     radius_problems,
     eap_problems,
     tls_legacy,
