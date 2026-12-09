@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { API_BASE } from '../api'
 import { useSettings } from '../settings'
+import CaptureGuide from './CaptureGuide'
 
 interface HealthTshark {
   available: boolean
@@ -101,6 +102,8 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
       {error && <div className="upload-error">{error}</div>}
       {tsharkHint && <div className="tshark-warn">{tsharkHint}</div>}
       {authHint && <div className="upload-error">{t('upload.authNotConfigured')}</div>}
+
+      <CaptureGuide />
     </div>
   )
 }

@@ -759,6 +759,100 @@ button.link {
   justify-content: center;
   gap: 10px;
 }
+.capture-guide {
+  margin-top: 24px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.capture-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.capture-guide-intro {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  margin: 10px 0;
+}
+.capture-guide-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.capture-guide-platforms .chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.capture-guide-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.capture-guide-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  flex: 1 1 140px;
+}
+.capture-guide-fields input {
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.capture-guide-invalid {
+  color: var(--status-critical);
+  font-size: 12px;
+  margin: 4px 0 8px;
+}
+.capture-guide-steps {
+  padding-left: 20px;
+  margin: 8px 0 12px;
+  font-size: 13px;
+}
+.capture-guide-steps li {
+  margin-bottom: 10px;
+}
+.capture-guide-cmd {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+}
+.capture-guide-cmd code {
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: var(--page);
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.capture-guide h3 {
+  font-size: 13px;
+  margin: 8px 0 4px;
+}
+.capture-guide-tips {
+  padding-left: 20px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.capture-guide-tips li {
+  margin-bottom: 4px;
+}
 .tshark-warn {
   margin-top: 16px;
   background: var(--warning-bg);
