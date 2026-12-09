@@ -72,6 +72,12 @@ Patrones que el motor debe detectar, con severidad:
     no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- **1.5.9 en preparación** (rama `release/1.5.9`): ejecutables descargados
+  por HTTP con otro tipo (PR #72), comparar con una captura de referencia
+  (PR #73), certificados TLS sospechosos (PR #74), SYN sin respuesta, RST
+  al SYN-ACK, DHCP/RA piratas y pérdida de paquetes de la captura (PR #75),
+  errores de inicio de sesión de Windows: Kerberos, SMB2, LDAP (PR #76).
+  39 detectores.
 - Novedades de la 1.5.8: RADIUS, EAP y 802.1X (Access-Reject, servidor
   que no responde o tarda, CoA-NAK, método EAP rechazado, EAP-Failure,
   suplicante callado, EAPOL-Start sin respuesta; PR #68) y MTU fase 2 (MTU
@@ -95,7 +101,7 @@ Patrones que el motor debe detectar, con severidad:
   la IA sin «permitir contenido» ya no ve queries de URL en la información
   experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
   retransmisiones exige además 5 retransmisiones (PR #46).
-- 33 detectores. La beta alojada en Render se retiró el 2026-11-28.
+- 33 detectores en la 1.5.8, 39 en main. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
 ### Pendiente
