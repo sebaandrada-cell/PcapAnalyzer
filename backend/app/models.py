@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, PrivateAttr
+from pydantic import BaseModel, Field, PrivateAttr, field_validator
 
 try:  # Literal lives in typing from 3.8 on
     from typing import Literal
@@ -363,11 +363,20 @@ class AnalysisResult(BaseModel):
     resolved_names: List[ResolvedName] = Field(default_factory=list)
     network_location: NetworkLocation = Field(default_factory=NetworkLocation)
     response_split: List[ResponseSplit] = Field(default_factory=list)
+    # "Decode As" rules the capture was analysed with (app/decode_as.py).
+    decode_as: List[str] = Field(default_factory=list)
     capture_quality: CaptureQuality = Field(default_factory=CaptureQuality)
     meta: Meta
     # Sorted frame numbers of frames duplicated by the capture. Kept in memory
     # with the session (never serialised) so packet queries can mark them.
     _duplicate_frames: Any = PrivateAttr(default=None)
+
+    @field_validator("decode_as")
+    @classmethod
+    def _valid_decode_as(cls, value: List[str]) -> List[str]:
+        # Also checked when a client sends a result back (/report, sessions).
+        from .decode_as import parse_rules
+        return parse_rules(value)
 
     # None when sessions are disabled or the analysis ran in another process.
     session: Optional[SessionInfo] = None

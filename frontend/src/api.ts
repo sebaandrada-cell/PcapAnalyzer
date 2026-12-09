@@ -318,6 +318,7 @@ export interface AnalysisResult {
   network_location?: NetworkLocation
   // Absent in results from older versions.
   response_split?: ResponseSplit[]
+  decode_as?: string[]
   // Absent in results produced before 1.4.0 (e.g. an older demo.json).
   capture_quality?: CaptureQuality
   meta: Meta
@@ -359,9 +360,15 @@ async function parseOrThrow<T>(response: Response): Promise<T> {
   return (await response.json()) as T
 }
 
-export async function analyzePcap(file: File): Promise<AnalysisResult> {
+function uploadForm(file: File, decodeAs: string[]): FormData {
   const form = new FormData()
   form.append('file', file)
+  for (const rule of decodeAs) form.append('decode_as', rule)
+  return form
+}
+
+export async function analyzePcap(file: File, decodeAs: string[] = []): Promise<AnalysisResult> {
+  const form = uploadForm(file, decodeAs)
   const response = await fetch(`${API_BASE}/analyze`, {
     method: 'POST',
     headers: await authHeaders(),
@@ -378,9 +385,8 @@ interface JobStatus {
 }
 
 /** Large captures: queue the analysis and poll until it finishes. */
-export async function analyzePcapAsync(file: File): Promise<AnalysisResult> {
-  const form = new FormData()
-  form.append('file', file)
+export async function analyzePcapAsync(file: File, decodeAs: string[] = []): Promise<AnalysisResult> {
+  const form = uploadForm(file, decodeAs)
   const submitted = await fetch(`${API_BASE}/analyze/async`, {
     method: 'POST',
     headers: await authHeaders(),

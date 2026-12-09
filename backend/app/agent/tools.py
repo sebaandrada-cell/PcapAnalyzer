@@ -22,6 +22,7 @@ from .fields import (
 )
 from .masking import mask_sensitive
 from .stream_metrics import StreamPacket, compute_stream_metrics, select_rows
+from ..decode_as import decode_as_args
 from .tshark_run import ToolError, ToolTimeout, run_tshark, run_tshark_bounded, validate_filter
 
 logger = logging.getLogger("pcapanalyzer.agent")
@@ -32,6 +33,12 @@ class ToolContext:
     session: Session
     pcap_path: str  # decrypted temp path, valid for the duration of one tool call
     tshark_path: str
+
+
+def _read_args(ctx: ToolContext) -> List[str]:
+    """``-r capture`` plus the capture's "Decode As" rules, so the agent sees
+    the same dissection as the analysis did."""
+    return ["-r", ctx.pcap_path, *decode_as_args(ctx.session.analysis.decode_as)]
 
 
 @dataclass
@@ -166,7 +173,7 @@ def filter_packets(
                if h not in wanted]
     query_fields = wanted + helpers
     args = [
-        "-r", ctx.pcap_path, "-Y", display_filter, "-T", "fields",
+        *_read_args(ctx), "-Y", display_filter, "-T", "fields",
         "-E", "separator=\t", "-E", "occurrence=a", "-E", "aggregator=|",
         "-e", "frame.number",
     ]
@@ -264,7 +271,7 @@ def statistics(
         base, parser = _STAT_ARGS[kind]
         spec = base + (",%s" % display_filter if display_filter else "")
     try:
-        text = run_tshark(["-r", ctx.pcap_path, "-q", "-z", spec])
+        text = run_tshark([*_read_args(ctx), "-q", "-z", spec])
     except ToolTimeout:
         raise  # execute_tool reports timeouts distinctly
     except ToolError as exc:
@@ -322,7 +329,7 @@ def stream_detail(ctx: ToolContext, stream_id: int, protocol: str = "tcp") -> To
     """Packet-by-packet view of one conversation plus computed metrics."""
     if protocol not in ("tcp", "udp"):
         return _error("unsupported_protocol", protocols=["tcp", "udp"])
-    args = ["-r", ctx.pcap_path, "-Y", "%s.stream eq %d" % (protocol, int(stream_id)),
+    args = [*_read_args(ctx), "-Y", "%s.stream eq %d" % (protocol, int(stream_id)),
             "-T", "fields", "-E", "separator=\t", "-E", "occurrence=f"]
     names = list(_STREAM_FIELDS) + [f for f, _ in _ANALYSIS_FIELDS]
     for name in names:
@@ -404,7 +411,7 @@ def follow_stream(
         return _error("invalid_input", message="direction must be one of %s" % ", ".join(_DIRECTIONS))
     max_bytes = max(256, min(int(max_bytes), 65536))
     try:
-        text = run_tshark(["-r", ctx.pcap_path, "-q", "-z", "follow,%s,ascii,%d" % (protocol, int(stream_id))])
+        text = run_tshark([*_read_args(ctx), "-q", "-z", "follow,%s,ascii,%d" % (protocol, int(stream_id))])
     except ToolTimeout:
         raise  # execute_tool reports timeouts distinctly
     except ToolError as exc:

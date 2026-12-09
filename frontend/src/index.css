@@ -1687,3 +1687,27 @@ h3.compare-section {
 .compare-protocols li {
   margin: 2px 0;
 }
+.decode-as-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.decode-as-row select,
+.decode-as-row input {
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+.decode-as-row input {
+  width: 90px;
+}
+.decode-as-row .capture-guide-invalid {
+  margin: 0;
+}

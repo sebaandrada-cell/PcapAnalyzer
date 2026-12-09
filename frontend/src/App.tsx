@@ -63,7 +63,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     )
   }, [])
 
-  const handleFile = useCallback((file: File) => {
+  const handleFile = useCallback((file: File, decodeAs: string[] = []) => {
     setAnalyzing(true)
     setError(null)
     setReportText(null)
@@ -72,7 +72,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setCompareError(null)
     // Large captures go through the async queue instead of blocking /analyze.
     const analyze = file.size > ASYNC_THRESHOLD_BYTES ? analyzePcapAsync : analyzePcap
-    analyze(file)
+    analyze(file, decodeAs)
       .then(setResult)
       .catch((err: Error) => setError(err.message))
       .finally(() => setAnalyzing(false))
@@ -81,11 +81,14 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   // Reference capture for the comparison: analyzed like any other, but only its
   // summary is kept. Its investigation session is not needed, so it is dropped
   // at once instead of keeping a second capture on the server.
+  const decodeAs = result?.decode_as
   const handleCompare = useCallback((file: File) => {
     setComparing(true)
     setCompareError(null)
     const analyze = file.size > ASYNC_THRESHOLD_BYTES ? analyzePcapAsync : analyzePcap
-    analyze(file)
+    // The reference is dissected with the same Decode As rules, or the two
+    // captures would not be comparable.
+    analyze(file, decodeAs ?? [])
       .then((analysis) => {
         const sessionId = analysis.session?.id
         if (sessionId) deleteSession(sessionId).catch(() => undefined)
@@ -98,7 +101,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       })
       .catch((err: Error) => setCompareError(err.message))
       .finally(() => setComparing(false))
-  }, [])
+  }, [decodeAs])
 
   // "Analizar otra captura": drop the server-side session too (best effort).
   // The investigation panel deletes it itself before calling back.
