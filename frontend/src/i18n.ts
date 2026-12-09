@@ -563,6 +563,7 @@ const es: Dict = {
     icmp: 'ICMP',
     tunnels: 'túneles',
     network_location: 'ubicación en la red',
+    stability: 'STP/HSRP/VRRP/OSPF',
   },
   osi: {
     title: 'Cobertura de diagnóstico por capa OSI',
@@ -1273,6 +1274,7 @@ const en: Dict = {
     icmp: 'ICMP',
     tunnels: 'tunnels',
     network_location: 'network location',
+    stability: 'STP/HSRP/VRRP/OSPF',
   },
   osi: {
     title: 'Diagnostic coverage by OSI layer',

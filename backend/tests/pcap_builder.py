@@ -60,10 +60,10 @@ def _ip(addr: str) -> bytes:
 
 
 def ipv4(src: str, dst: str, proto: int, payload: bytes,
-         ip_id: int = 0x1234, flags_frag: int = 0x4000) -> bytes:
+         ip_id: int = 0x1234, flags_frag: int = 0x4000, ttl: int = 64) -> bytes:
     header = struct.pack(
         "!BBHHHBBH4s4s",
-        0x45, 0, 20 + len(payload), ip_id, flags_frag, 64, proto, 0,
+        0x45, 0, 20 + len(payload), ip_id, flags_frag, ttl, proto, 0,
         _ip(src), _ip(dst),
     )
     csum = _checksum(header)
@@ -89,9 +89,10 @@ def tcp(src: str, dst: str, sport: int, dport: int, seq: int, ack: int,
     return ipv4(src, dst, 6, header + payload)
 
 
-def udp(src: str, dst: str, sport: int, dport: int, payload: bytes) -> bytes:
+def udp(src: str, dst: str, sport: int, dport: int, payload: bytes,
+        ip_id: int = 0x1234, ttl: int = 64) -> bytes:
     header = struct.pack("!HHHH", sport, dport, 8 + len(payload), 0)
-    return ipv4(src, dst, 17, header + payload)
+    return ipv4(src, dst, 17, header + payload, ip_id=ip_id, ttl=ttl)
 
 
 def dhcp(msg_type: int, xid: int, mac: bytes, yiaddr: str = "0.0.0.0",
@@ -334,6 +335,53 @@ def cdp(src_mac: bytes, device_id: str, port_id: str, platform: str = None,
     pdu = header[:2] + struct.pack("!H", csum) + tlvs
     llc = bytes.fromhex("aaaa0300000c2000") + pdu
     return CDP_MULTICAST + src_mac + struct.pack("!H", len(llc)) + llc
+
+
+STP_MULTICAST = bytes.fromhex("0180c2000000")
+
+
+def stp_bpdu(src_mac: bytes, tcn: bool = False, tc_flag: bool = False,
+             bridge_mac: bytes = None) -> bytes:
+    """802.1D BPDU over 802.3/LLC: a TCN, or a configuration BPDU (TC flag optional)."""
+    if tcn:
+        bpdu = struct.pack("!HBB", 0, 0, 0x80)
+    else:
+        bridge = struct.pack("!H", 0x8001) + (bridge_mac or src_mac)
+        bpdu = struct.pack("!HBBB", 0, 0, 0x00, 0x01 if tc_flag else 0x00)
+        bpdu += bridge + struct.pack("!I", 4) + bridge + struct.pack("!HHHHH", 0x8001, 0, 20 * 256, 2 * 256, 15 * 256)
+    llc = b"\x42\x42\x03" + bpdu
+    return STP_MULTICAST + src_mac + struct.pack("!H", len(llc)) + llc
+
+
+def hsrp(src: str, group: int, state: int, virtual_ip: str, opcode: int = 0,
+         priority: int = 100) -> bytes:
+    """HSRPv1 hello/coup/resign (UDP 1985 to 224.0.0.2). States: 8 standby, 16 active."""
+    payload = struct.pack("!BBBBBBBB", 0, opcode, state, 3, 10, priority, group, 0)
+    payload += b"cisco\x00\x00\x00" + _ip(virtual_ip)
+    return udp(src, "224.0.0.2", 1985, 1985, payload, ttl=1)
+
+
+def vrrp(src: str, vrid: int, priority: int, virtual_ip: str) -> bytes:
+    """VRRPv2 advertisement (IP protocol 112 to 224.0.0.18)."""
+    body = struct.pack("!BBBBBBH", 0x21, vrid, priority, 1, 0, 1, 0) + _ip(virtual_ip) + b"\x00" * 8
+    csum = _checksum(body)
+    body = body[:6] + struct.pack("!H", csum) + body[8:]
+    return ipv4(src, "224.0.0.18", 112, body, ttl=255)
+
+
+def ospf(src: str, dst: str, router_id: str, msg_type: int, seq: int = 1) -> bytes:
+    """OSPFv2 packet: type 1 Hello, 2 Database Description, 4 LS Update."""
+    if msg_type == 2:
+        body = struct.pack("!HBBI", 1500, 0x02, 0x07, seq)
+    elif msg_type == 4:
+        body = struct.pack("!I", 0)  # an LS Update carrying no LSA
+    else:
+        body = _ip("255.255.255.0") + struct.pack("!HBBII", 10, 0x02, 1, 40, 0) + _ip("0.0.0.0") * 2
+    header = struct.pack("!BBH4s4sHH8s", 2, msg_type, 24 + len(body), _ip(router_id),
+                         _ip("0.0.0.0"), 0, 0, b"\x00" * 8)
+    csum = _checksum(header[:16] + body)
+    header = header[:12] + struct.pack("!H", csum) + header[14:]
+    return ipv4(src, dst, 89, header + body, ttl=1)
 
 
 def build_sample_packets():
