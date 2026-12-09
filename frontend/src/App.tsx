@@ -63,7 +63,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     )
   }, [])
 
-  const handleFile = useCallback((file: File, decodeAs: string[] = []) => {
+  const handleFile = useCallback((file: File, decodeAs: string[] = [], tlsKeylog: File | null = null) => {
     setAnalyzing(true)
     setError(null)
     setReportText(null)
@@ -72,7 +72,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setCompareError(null)
     // Large captures go through the async queue instead of blocking /analyze.
     const analyze = file.size > ASYNC_THRESHOLD_BYTES ? analyzePcapAsync : analyzePcap
-    analyze(file, decodeAs)
+    analyze(file, decodeAs, tlsKeylog)
       .then(setResult)
       .catch((err: Error) => setError(err.message))
       .finally(() => setAnalyzing(false))

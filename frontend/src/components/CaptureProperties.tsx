@@ -28,6 +28,15 @@ export default function CaptureProperties({ result }: { result: AnalysisResult }
   if (result.decode_as?.length) {
     rows.push([t('capture.decodeAs'), result.decode_as.map(describeRule).join(' · ')])
   }
+  const tls = result.tls_decryption
+  if (tls) {
+    rows.push([
+      t('capture.tlsDecryption'),
+      tls.decrypted_streams > 0
+        ? t('capture.tlsDecrypted', { streams: formatNumber(tls.decrypted_streams), keys: formatNumber(tls.keys) })
+        : t('capture.tlsNoMatch', { keys: formatNumber(tls.keys) }),
+    ])
+  }
 
   return (
     <div className="card" style={{ marginBottom: 20 }}>

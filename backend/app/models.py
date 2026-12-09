@@ -235,6 +235,13 @@ class NetworkLocation(BaseModel):
     dhcp_dns_servers: List[str] = Field(default_factory=list)
 
 
+class TlsDecryption(BaseModel):
+    """TLS decrypted with a key log sent with the upload (app/tls_keylog.py)."""
+
+    keys: int  # usable key log lines
+    decrypted_streams: int  # TCP streams with a protocol readable inside TLS
+
+
 class ResponseSplit(BaseModel):
     """One server's response time split into network RTT and server time."""
 
@@ -365,6 +372,7 @@ class AnalysisResult(BaseModel):
     response_split: List[ResponseSplit] = Field(default_factory=list)
     # "Decode As" rules the capture was analysed with (app/decode_as.py).
     decode_as: List[str] = Field(default_factory=list)
+    tls_decryption: Optional[TlsDecryption] = None
     capture_quality: CaptureQuality = Field(default_factory=CaptureQuality)
     meta: Meta
     # Sorted frame numbers of frames duplicated by the capture. Kept in memory

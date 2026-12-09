@@ -30,6 +30,8 @@ TSHARK_PATH_ENV = "TSHARK_PATH"
 MAX_UPLOAD_MB = _int_env("MAX_UPLOAD_MB", 200)
 MAX_DECOMPRESSED_MB = _int_env("MAX_DECOMPRESSED_MB", 500)
 TSHARK_TIMEOUT_S = _int_env("TSHARK_TIMEOUT_S", 300)
+# TLS key log (SSLKEYLOGFILE) sent with the upload (app/tls_keylog.py)
+MAX_TLS_KEYLOG_KB = _int_env("MAX_TLS_KEYLOG_KB", 5120)
 API_TOKENS: List[str] = [
     token.strip()
     for token in os.environ.get("API_TOKENS", "").split(",")
