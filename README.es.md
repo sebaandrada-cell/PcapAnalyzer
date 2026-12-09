@@ -308,6 +308,10 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `tcp_resets` | RST **después** de un handshake completo, agregados (no cuenta el RST del cliente al SYN-ACK, que es `tcp_synack_rst`); `warning` si afecta a ≥ 10 conversaciones | `info` / `warning` |
 | `icmp_unreachable` | ICMP/ICMPv6 destino inalcanzable por reportador y código (puerto, host, red, prohibido por administración) | `warning` |
 | `icmp_ttl_exceeded` | ≥ 5 «TTL exceeded» (bucle de enrutamiento) o reensamblado agotado | `warning` |
+| `routing_loop` | El mismo paquete pasa ≥ `ROUTING_LOOP_MIN_COPIES` (3) veces por el punto de captura en `ROUTING_LOOP_WINDOW_S` (2 s), cada vez con el TTL más bajo: el tráfico da vueltas entre routers. Dos copias con TTL n y n-1 (router que captura en dos interfaces) no cuentan | `warning`; `critical` con ≥ `ROUTING_LOOP_CRIT_PACKETS` (20) paquetes en bucle |
+| `stp_topology_change` | BPDU de notificación (TCN) o con el indicador Topology Change, agrupados en cambios separados por `STP_TC_EPISODE_GAP_S` (40 s), con el puente que los anuncia | `info`; `warning` desde `STP_TC_WARN_EPISODES` (3) cambios |
+| `fhrp_active_change` | El router activo de un grupo HSRP (v1 y v2) o el maestro de un VRRP cambia durante la captura, con el orden de routers, la IP virtual y los mensajes coup/resign o prioridad 0 | `info`; `warning` desde `FHRP_FLAP_MIN_CHANGES` (3) cambios (dos routers activos a la vez o uno que reinicia) |
+| `ospf_topology_change` | Adyacencias OSPF que se forman durante la captura (Database Description) y ≥ `OSPF_LSU_MIN` (5) LS Update, por router | `info`; `warning` si la adyacencia de un router se forma ≥ `OSPF_FLAP_MIN_ADJACENCIES` (2) veces (MTU distinto, errores en el enlace) |
 | `http_server_errors` | Respuestas HTTP 5xx por servidor; `critical` si son ≥ 50 % de ≥ 5 respuestas | `warning` / `critical` |
 | `http_client_errors` | ≥ 5 respuestas HTTP 4xx por servidor (401 y 407 no cuentan: son el reto de autenticación) | `info` / `warning` |
 | `http_slow` | Respuestas HTTP que tardan > 1 s desde la petición (`http.time`) | `warning` |

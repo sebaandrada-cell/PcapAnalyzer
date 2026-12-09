@@ -154,3 +154,12 @@ test('Windows logon findings map to Kerberos, SMB2 and LDAP on the server', () =
   assert.equal(g, '(kerberos || smb2 || ldap)')
   assert.ok(compileFilter(g!).ok, g!)
 })
+
+test('network instability findings filter on their protocol or flow', () => {
+  assert.equal(issueFilter(issue('stp_topology_change', { episodes: 2 })), 'stp')
+  assert.equal(issueFilter(issue('ospf_topology_change', { routers: [] })), 'ospf')
+  assert.equal(issueFilter(issue('fhrp_active_change', { protocol: 'vrrp' })), 'vrrp')
+  assert.equal(issueFilter(issue('fhrp_active_change', { protocol: 'other' })), null)
+  assert.equal(issueFilter(issue('routing_loop', { src: '10.9.9.9', dst: '172.16.5.5' })),
+    'ip.src == 10.9.9.9 && ip.dst == 172.16.5.5')
+})

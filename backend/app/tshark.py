@@ -174,6 +174,23 @@ FIELDS: List[str] = [
     "cdp.nrgyz.ip_address",
     "dhcp.option.router",
     "dhcp.option.domain_name_server",
+    # Network instability (analysis/stability.py)
+    "stp.type",
+    "stp.flags.tc",
+    "stp.bridge.hw",
+    "hsrp.opcode",
+    "hsrp.state",
+    "hsrp.group",
+    "hsrp.virt_ip",
+    "hsrp2.opcode",
+    "hsrp2.state",
+    "hsrp2.group",
+    "hsrp2.virt_ip",
+    "vrrp.virt_rtr_id",
+    "vrrp.prio",
+    "vrrp.ip_addr",
+    "ospf.msg",
+    "ospf.srcrouter",
 ]
 # What one row of the packet list needs (analysis.engine.build_packet_row).
 ROW_FIELDS: List[str] = [

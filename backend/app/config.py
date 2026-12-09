@@ -192,6 +192,21 @@ MAX_TOPOLOGY_GATEWAY_MACS = _int_env("MAX_TOPOLOGY_GATEWAY_MACS", 64)
 MAX_TOPOLOGY_DHCP_ADDRESSES = _int_env("MAX_TOPOLOGY_DHCP_ADDRESSES", 16)
 # Frames between private and public addresses needed to name a gateway MAC.
 TOPOLOGY_GATEWAY_MIN_PACKETS = _int_env("TOPOLOGY_GATEWAY_MIN_PACKETS", 10)
+# Network instability (analysis/stability.py)
+MAX_STABILITY_GROUPS = _int_env("MAX_STABILITY_GROUPS", 256)
+MAX_FHRP_HOLDER_CHANGES = _int_env("MAX_FHRP_HOLDER_CHANGES", 200)
+# STP Topology Change flags repeat for up to max age + forward delay (35 s by
+# default): events closer than this belong to the same change.
+STP_TC_EPISODE_GAP_S = float(os.environ.get("STP_TC_EPISODE_GAP_S", 40))
+STP_TC_WARN_EPISODES = _int_env("STP_TC_WARN_EPISODES", 3)   # repeated changes -> warning
+FHRP_FLAP_MIN_CHANGES = _int_env("FHRP_FLAP_MIN_CHANGES", 3)  # active router changes -> warning
+OSPF_ADJACENCY_GAP_S = float(os.environ.get("OSPF_ADJACENCY_GAP_S", 60))
+OSPF_FLAP_MIN_ADJACENCIES = _int_env("OSPF_FLAP_MIN_ADJACENCIES", 2)  # per router -> warning
+OSPF_LSU_MIN = _int_env("OSPF_LSU_MIN", 5)  # LS Updates worth an info note
+ROUTING_LOOP_WINDOW_S = float(os.environ.get("ROUTING_LOOP_WINDOW_S", 2.0))
+ROUTING_LOOP_TRACK = _int_env("ROUTING_LOOP_TRACK", 4096)  # recent packet identities
+ROUTING_LOOP_MIN_COPIES = _int_env("ROUTING_LOOP_MIN_COPIES", 3)  # copies, each with lower TTL
+ROUTING_LOOP_CRIT_PACKETS = _int_env("ROUTING_LOOP_CRIT_PACKETS", 20)  # looping packets -> critical
 MAX_ISSUES = _int_env("MAX_ISSUES", 5000)
 TCP_ZERO_WINDOW_MIN_EVENTS = _int_env("TCP_ZERO_WINDOW_MIN_EVENTS", 3)
 # TCP analysis flags (Wireshark "SEQ/ACK analysis"). Counts are per conversation.

@@ -23,6 +23,7 @@ from .auth import AuthState, track as track_auth
 from .certs import CertInfo, der_from_field, fingerprint, parse_certificate
 from .winauth import WinAuthState, track as track_winauth
 from .topology import TopologyState, build as build_topology, track as track_topology
+from .stability import StabilityState, track as track_stability, track_loop
 from .security import SecurityState, track as track_security
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
 from ..models import (
@@ -430,6 +431,7 @@ class CaptureState:
     auth: AuthState = field(default_factory=AuthState)  # RADIUS / EAP / 802.1X
     winauth: WinAuthState = field(default_factory=WinAuthState)  # Kerberos / SMB2 / LDAP
     topology: TopologyState = field(default_factory=TopologyState)  # LLDP/CDP, gateway
+    stability: StabilityState = field(default_factory=StabilityState)  # STP/HSRP/VRRP/OSPF/loops
     # Wireshark-style packet list (first PACKET_LIST_MAX packets)
     packet_rows: List[PacketRow] = field(default_factory=list)
     # HTTP requests + per-stream queue of requests awaiting their response
@@ -950,6 +952,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     # kept in the totals and the packet list but left out of every analysis:
     # Wireshark flags it as a retransmission / duplicate ACK, which it is not.
     dup_key, weak = duplicate_key(layers, chain, src, dst)
+    # Before the duplicate check: a looping packet looks like a copy of itself.
+    track_loop(state.stability, dup_key, fget(layers, "ip.ttl"), src, dst, ts)
     stream_tag = fget(layers, "tcp.stream")
     if weak and stream_tag not in state.mirrored_streams:
         duplicate = False  # could be a genuine duplicate ACK
@@ -1000,6 +1004,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     track_auth(state.auth, layers, chain, src, dst, ts)
     track_winauth(state.winauth, layers, chain, src, dst, ts, state.auth.pseudonym)
     track_topology(state.topology, layers, chain, src, dst, ts)
+    track_stability(state.stability, layers, chain, src, ts)
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")
@@ -1777,6 +1782,8 @@ def analyze_pcap(
         state.truncated_sections.add("winauth")
     if state.topology.truncated:
         state.truncated_sections.add("network_location")
+    if state.stability.truncated:
+        state.truncated_sections.add("stability")
     quality = build_capture_quality(state)
     issues = apply_quality_caveats(build_issues(state), quality)
     if len(issues) > config.MAX_ISSUES:

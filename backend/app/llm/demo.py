@@ -12,6 +12,15 @@ from ..models import AnalysisResult, Issue
 _SEVERITY_ORDER = {"critical": 0, "warning": 1, "info": 2}
 
 _NEXT_STEP_BY_TYPE = {
+    "stp_topology_change": "Busca en el switch de dónde vino el último cambio de topología "
+                           "(show spanning-tree detail) y activa PortFast o edge en los "
+                           "puertos de acceso.",
+    "fhrp_active_change": "Revisa en los dos routers el estado del grupo (show standby o show "
+                          "vrrp), el enlace entre ellos y qué seguimiento hizo cambiar al activo.",
+    "ospf_topology_change": "Mira el log del router por cambios de vecino OSPF y compara el MTU "
+                            "y los temporizadores hello/dead en los dos extremos.",
+    "routing_loop": "Haz un traceroute al destino y revisa las rutas estáticas o por defecto "
+                    "de los saltos que se repiten.",
     "tcp_syn_rst": "Revisa las reglas del firewall entre los hosts implicados y "
                    "confirma que el puerto de destino está en escucha.",
     "tcp_retransmissions": "Comprueba pérdida de paquetes en el camino (errores de "
@@ -116,6 +125,15 @@ _NEXT_STEP_BY_TYPE = {
 # English counterpart of _NEXT_STEP_BY_TYPE. Keep both dicts in sync: a missing
 # key silently drops that issue's step from the English text (tests enforce it).
 _NEXT_STEP_BY_TYPE_EN = {
+    "stp_topology_change": "Find on the switch where the last topology change came from "
+                           "(show spanning-tree detail) and enable PortFast or edge on access "
+                           "ports.",
+    "fhrp_active_change": "Check the group state on both routers (show standby or show vrrp), "
+                          "the link between them and which tracked object moved the active role.",
+    "ospf_topology_change": "Check the router log for OSPF neighbour changes and compare MTU and "
+                            "hello/dead timers on both ends.",
+    "routing_loop": "Traceroute to the destination and check the static or default routes of "
+                    "the hops that repeat.",
     "tcp_syn_rst": "Check the firewall rules between the hosts involved and "
                    "confirm the destination port is listening.",
     "tcp_retransmissions": "Check for packet loss along the path (interface errors, "

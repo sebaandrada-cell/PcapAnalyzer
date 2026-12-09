@@ -128,6 +128,17 @@ export function issueFilter(issue: Issue): string | null {
     if (a && b) return `${addr(a)} && ${addr(b)} && _ws.col.info matches "fragment"`
   }
   if (issue.type === 'arp_storm') return 'arp && _ws.col.info contains "Who has"'
+  if (issue.type === 'stp_topology_change') return 'stp'
+  if (issue.type === 'ospf_topology_change') return 'ospf'
+  if (issue.type === 'fhrp_active_change') {
+    const proto = str(ev['protocol'])
+    return proto === 'vrrp' || proto === 'hsrp' || proto === 'hsrp2' ? proto : null
+  }
+  if (issue.type === 'routing_loop') {
+    const src = str(ev['src'])
+    const dst = str(ev['dst'])
+    if (src && dst) return `${addr(src).replace('.addr', '.src')} && ${addr(dst).replace('.addr', '.dst')}`
+  }
 
   const ip = str(ev['ip'])
   if (issue.type === 'ip_duplicate' && ip) return `arp && _ws.col.info contains ${quoteString(ip)}`
