@@ -92,6 +92,9 @@ class ConvState:
     mss_client: Optional[int] = None
     mss_server: Optional[int] = None
     full_size_retrans: int = 0  # retransmissions of MSS-sized segments (PMTUD)
+    # The conversation travels inside a tunnel the capture can see into (GRE,
+    # decrypted ESP): the tunnel's key in CaptureState.tunnels.
+    tunnel: Optional[Tuple[str, Tuple[str, str]]] = None
     # Wireshark "SEQ/ACK analysis" counters
     dup_acks: int = 0
     out_of_order: int = 0
@@ -212,6 +215,14 @@ class TunnelState:
     handshake_replies: int = 0
     first_reply_ts: Optional[float] = None
     last_reply_ts: Optional[float] = None
+    # MTU (IPv4 outer header only): largest unfragmented outer packet, the
+    # largest outer-minus-inner length when the inner IP header is visible
+    # (GRE, decrypted ESP), ESP carried in UDP (NAT-T), and the outer packets
+    # with DF set (outer or inner header) as size -> [count, first_ts, last_ts].
+    max_outer_len: int = 0
+    overhead: Optional[int] = None
+    nat_t: bool = False
+    df_sizes: Dict[int, List[float]] = field(default_factory=dict)
 
 _TUNNEL_TOKENS = [
     ("esp", "esp"),
@@ -223,6 +234,23 @@ _TUNNEL_TOKENS = [
     ("l2tp", "l2tp"),
     ("teredo", "teredo"),
 ]
+
+
+def _tunnel_type(chain: List[str]) -> Optional[str]:
+    for token, tunnel_type in _TUNNEL_TOKENS:
+        if token in chain:
+            return tunnel_type
+    return None
+
+
+def _quotes_tunnel(chain: List[str]) -> bool:
+    """An ICMP error whose quoted packet is tunnel traffic (ip:icmp:ip:esp)."""
+    for icmp in ("icmp", "icmpv6"):
+        if icmp in chain:
+            position = chain.index(icmp)
+            return any(token in chain[position + 1:] for token, _ in _TUNNEL_TOKENS)
+    return False
+
 
 # Handshake messages per tunnel type: (field, request values, reply values).
 _WG_HANDSHAKE = ("wg.type", {"1"}, {"2"})
@@ -822,16 +850,25 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             state.truncated_sections.add("conversations")
             tcp_stream = None
     if tcp_stream is not None and src and dst:
+        # Inside an IPv4-in-IPv4 tunnel (GRE, decrypted ESP) the TCP endpoints
+        # are the innermost addresses, not the gateways.
+        ip_srcs, ip_dsts = _as_list(layers.get("ip_src")), _as_list(layers.get("ip_dst"))
+        tunnelled = len(ip_srcs) > 1 and len(ip_dsts) > 1
+        tcp_src = _sanitize(str(ip_srcs[-1]), 45) if tunnelled else src
+        tcp_dst = _sanitize(str(ip_dsts[-1]), 45) if tunnelled else dst
         conv = _update_conversation(
-            state.tcp_convs, int(tcp_stream), src,
-            int(fget(layers, "tcp.srcport", "0") or 0), dst,
+            state.tcp_convs, int(tcp_stream), tcp_src,
+            int(fget(layers, "tcp.srcport", "0") or 0), tcp_dst,
             int(fget(layers, "tcp.dstport", "0") or 0), ts, length,
         )
+        tunnel_type = _tunnel_type(chain) if tunnelled else None
+        if tunnel_type is not None and conv.tunnel is None:
+            conv.tunnel = (tunnel_type, tuple(sorted((src, dst))))
         syn = field_bool(layers, "tcp.flags.syn")
         ack = field_bool(layers, "tcp.flags.ack")
         if ack:
             conv.ack_seen = True
-        forward = src == conv.src and int(fget(layers, "tcp.srcport", "0") or 0) == conv.src_port
+        forward = tcp_src == conv.src and int(fget(layers, "tcp.srcport", "0") or 0) == conv.src_port
         _track_acks(conv, forward, syn, ack, _opt_int(fget(layers, "tcp.ack")))
         mss = fget(layers, "tcp.options.mss_val")
         if syn and not ack:
@@ -856,7 +893,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             conv.retransmissions += 1
             if bucket is not None:
                 bucket[2] += 1
-            sender_mss = conv.mss_client if src == conv.src else conv.mss_server
+            sender_mss = conv.mss_client if tcp_src == conv.src else conv.mss_server
             seg_len = int(fget(layers, "tcp.len", "0") or 0)
             if sender_mss and seg_len >= sender_mss:
                 conv.full_size_retrans += 1
@@ -1156,8 +1193,9 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             if frag_offset > 0 and not field_bool(layers, "ip.flags.mf"):
                 group.has_last = True
 
-    # VPN / tunnel traffic
-    if src and dst:
+    # VPN / tunnel traffic. An ICMP error quoting an ESP packet is not tunnel
+    # traffic between the router and the gateway (a ping inside GRE still is).
+    if src and dst and not _quotes_tunnel(chain):
         seen_types = set()
         for token, tunnel_type in _TUNNEL_TOKENS:
             if token not in chain or tunnel_type in seen_types:
@@ -1184,6 +1222,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             if tunnel.first_ts is None:
                 tunnel.first_ts = ts
             tunnel.last_ts = ts
+            _track_tunnel_mtu(tunnel, layers, chain, ts, tunnel_type)
             kind = _handshake_kind(tunnel_type, layers)
             if kind == "request":
                 tunnel.handshake_requests += 1
@@ -1208,6 +1247,35 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             state.truncated_sections.add("arp")
             return
         macs[arp_mac] = macs.get(arp_mac, 0) + 1
+
+
+def _track_tunnel_mtu(tunnel: TunnelState, layers: dict, chain: List[str],
+                      ts: float, tunnel_type: str) -> None:
+    """Outer sizes, encapsulation overhead and DF packets of one tunnel frame
+    (input of the tunnel MTU detectors). IPv4 outer headers only."""
+    lengths = [_opt_int(str(v)) for v in _as_list(layers.get("ip_len"))]
+    if not lengths or lengths[0] is None:
+        return
+    if field_bool(layers, "ip.flags.mf") or int(fget(layers, "ip.frag_offset", "0") or 0) > 0:
+        return  # an outer fragment says nothing about the packet size
+    outer = lengths[0]
+    if tunnel_type == "esp" and "udp" in chain[:chain.index("esp")]:
+        tunnel.nat_t = True
+    tunnel.max_outer_len = max(tunnel.max_outer_len, outer)
+    inner = lengths[-1] if len(lengths) > 1 else None
+    if inner is not None and 0 < inner < outer:
+        tunnel.overhead = max(tunnel.overhead or 0, outer - inner)
+    df_flags = _as_list(layers.get("ip_flags_df"))
+    if outer < config.TUNNEL_DF_TRACK_MIN_LEN or not any(
+            str(v) in ("True", "true", "1") for v in df_flags):
+        return
+    entry = tunnel.df_sizes.get(outer)
+    if entry is None:
+        if len(tunnel.df_sizes) >= config.MAX_TUNNEL_DF_SIZES:
+            return
+        entry = tunnel.df_sizes[outer] = [0, ts, ts]
+    entry[0] += 1
+    entry[2] = ts
 
 
 def _track_arp_request(state: CaptureState, ts: float, mac: Optional[str],

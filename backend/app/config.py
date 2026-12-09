@@ -123,6 +123,23 @@ FRAG_HIGH_PCT = float(os.environ.get("FRAG_HIGH_PCT", 5.0))
 # IPsec packets fragmented after encryption before it becomes a warning
 # (any lost fragment is always a warning).
 IPSEC_FRAG_MIN = _int_env("IPSEC_FRAG_MIN", 3)
+# Tunnel MTU (phase 2). Encapsulation overhead per tunnel type when the
+# capture cannot measure it (encrypted ESP, WireGuard): ESP in tunnel mode
+# takes 54-77 bytes depending on the cipher (73 = AES-CBC + SHA1-96 with
+# maximum padding), NAT-T adds an 8-byte UDP header, GRE 24 (no key),
+# WireGuard over IPv4 60.
+TUNNEL_OVERHEAD_ESP = _int_env("TUNNEL_OVERHEAD_ESP", 73)
+TUNNEL_OVERHEAD_NAT_T = _int_env("TUNNEL_OVERHEAD_NAT_T", 8)
+TUNNEL_OVERHEAD_GRE = _int_env("TUNNEL_OVERHEAD_GRE", 24)
+TUNNEL_OVERHEAD_WIREGUARD = _int_env("TUNNEL_OVERHEAD_WIREGUARD", 60)
+# Path MTU assumed for a tunnel with no ICMP or fragmentation evidence (only
+# for the MSS check of TCP seen inside the tunnel, reported as info).
+TUNNEL_PATH_MTU_DEFAULT = _int_env("TUNNEL_PATH_MTU_DEFAULT", 1500)
+# Outer packets with DF set are tracked from this size, and DF packets that do
+# not fit the path become a warning from this many (or if they keep coming
+# after the ICMP Fragmentation Needed).
+TUNNEL_DF_TRACK_MIN_LEN = _int_env("TUNNEL_DF_TRACK_MIN_LEN", 576)
+TUNNEL_DF_MIN = _int_env("TUNNEL_DF_MIN", 3)
 ESP_ONE_WAY_MIN = _int_env("ESP_ONE_WAY_MIN", 3)
 IKE_NO_RESPONSE_MIN = _int_env("IKE_NO_RESPONSE_MIN", 2)
 # WireGuard / OpenVPN handshake requests with no answer before reporting it.
@@ -158,6 +175,7 @@ MAX_HTTP_REQUESTS = _int_env("MAX_HTTP_REQUESTS", 10000)
 MAX_TLS_SESSIONS = _int_env("MAX_TLS_SESSIONS", 10000)
 MAX_TLS_ALERTS = _int_env("MAX_TLS_ALERTS", 5000)
 MAX_FRAGMENT_GROUPS = _int_env("MAX_FRAGMENT_GROUPS", 20000)
+MAX_TUNNEL_DF_SIZES = _int_env("MAX_TUNNEL_DF_SIZES", 512)
 MAX_ICMP_EVENTS = _int_env("MAX_ICMP_EVENTS", 5000)
 MAX_DHCP_TRANSACTIONS = _int_env("MAX_DHCP_TRANSACTIONS", 10000)
 MAX_RADIUS_TRANSACTIONS = _int_env("MAX_RADIUS_TRANSACTIONS", 20000)

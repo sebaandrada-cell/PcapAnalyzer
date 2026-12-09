@@ -26,6 +26,7 @@ from . import (
     icmp_unreachable,
     ip_fragmentation,
     ipsec_fragmentation,
+    mss_clamping,
     mtu_mss,
     tcp_dup_acks,
     tcp_handshake,
@@ -38,6 +39,8 @@ from . import (
     tcp_zero_window,
     tls_alerts,
     tls_legacy,
+    tunnel_df,
+    tunnel_mtu,
     vpn_tunnels,
 )
 
@@ -52,6 +55,9 @@ DETECTORS = [
     ip_fragmentation,
     ipsec_fragmentation,
     mtu_mss,
+    tunnel_mtu,
+    mss_clamping,
+    tunnel_df,
     dns_problems,
     dns_errors,
     tcp_handshake,

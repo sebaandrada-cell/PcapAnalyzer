@@ -118,7 +118,12 @@ def _icmp_explains(conv, event) -> bool:
     """An ICMP about this flow means PMTUD works for it (no black hole). Without
     the quoted packet, fall back to "the ICMP reached one of the endpoints"."""
     if event.quoted_src and event.quoted_dst:
-        return {event.quoted_src, event.quoted_dst} == {conv.src, conv.dst}
+        quoted = {event.quoted_src, event.quoted_dst}
+        # TCP inside a visible tunnel: an ICMP about the tunnel packets is
+        # about this flow too.
+        if conv.tunnel is not None and quoted == set(conv.tunnel[1]):
+            return True
+        return quoted == {conv.src, conv.dst}
     return event.dst in (conv.src, conv.dst)
 
 

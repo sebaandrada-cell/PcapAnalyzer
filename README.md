@@ -13,11 +13,13 @@ It runs on your own machine, so captures never leave your network.
 
 ## What it does
 
-- **30 detectors** that run on every capture, each with a severity and a next step:
+- **33 detectors** that run on every capture, each with a severity and a next step:
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Path: PMTUD black holes, low MSS, IP fragmentation, ICMP errors, routing loops,
-    and IPsec packets fragmented after encryption or too big for the path.
+    IPsec packets fragmented after encryption or too big for the path, the tunnel MTU
+    inferred from the capture, TCP inside a tunnel with an unclamped MSS, and tunnel
+    packets with DF that do not fit the path.
   - Name and address services: unanswered or slow DNS, SERVFAIL, NXDOMAIN bursts,
     DHCP NAK / DECLINE / no answer, duplicate IPs, ARP storms.
   - Applications: HTTP 4xx / 5xx and slow responses, TLS alerts, SSL 3.0 / TLS 1.0 / 1.1.
