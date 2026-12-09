@@ -15,6 +15,10 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     "dns.", "http.request.", "http.response.", "http.host", "http.user_agent",
     "http.content_type", "http.content_length", "tls.handshake.", "tls.record.",
     "tls.alert_message", "dhcp.", "_ws.col.", "_ws.expert",
+    # RADIUS / 802.1X headers only: never radius.User_Name, eap.identity or the
+    # other attributes, which name users and devices.
+    "radius.code", "radius.id", "radius.time", "radius.reqframe", "radius.rspframe",
+    "radius.Error_Cause", "eap.code", "eap.type", "eap.desired_type", "eapol.type",
 )
 
 # Prefix match: "data" also covers "data.data", "imf." covers every imf field.

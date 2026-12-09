@@ -231,6 +231,27 @@ HTTP_PAYLOAD = (
 )
 
 
+# --- RADIUS / EAP / 802.1X ----------------------------------------------------
+PAE_GROUP = bytes.fromhex("0180c2000003")  # 802.1X port access entity address
+
+
+def eap(code: int, eap_id: int, eap_type: int = None, data: bytes = b"") -> bytes:
+    """EAP packet: Request/Response carry a type, Success/Failure do not."""
+    body = b"" if eap_type is None else bytes([eap_type]) + data
+    return struct.pack("!BBH", code, eap_id, 4 + len(body)) + body
+
+
+def radius(code: int, rid: int, attrs=(), authenticator: bytes = b"\x11" * 16) -> bytes:
+    """RADIUS packet; ``attrs`` is a list of (type, value) pairs."""
+    body = b"".join(bytes([t, 2 + len(v)]) + v for t, v in attrs)
+    return struct.pack("!BBH", code, rid, 20 + len(body)) + authenticator + body
+
+
+def eapol(dst: bytes, src: bytes, eapol_type: int, body: bytes = b"") -> bytes:
+    """802.1X frame (EtherType 0x888e): type 0 EAP packet, 1 Start, 2 Logoff."""
+    return dst + src + b"\x88\x8e" + struct.pack("!BBH", 2, eapol_type, len(body)) + body
+
+
 def build_sample_packets():
     """Return a list of (timestamp, raw_ethernet_frame) tuples."""
 
@@ -380,6 +401,99 @@ def build_dhcp_packets():
     # mac3 DISCOVERs twice and nobody answers
     pkts.append((2.000, c2s(c_udp(dhcp(1, 0x3003, mac3, hostname="camera")), mac3)))
     pkts.append((4.000, c2s(c_udp(dhcp(1, 0x3003, mac3, hostname="camera")), mac3)))
+    return pkts
+
+
+def build_radius_packets():
+    """Separate capture with RADIUS and 802.1X failures (kept out of the main sample).
+
+    RADIUS between a NAS (switch, 10.2.0.10) and two servers:
+      * alice: PEAP, Access-Accept in 30 ms (healthy).
+      * bob: the server proposes PEAP, the client answers Legacy Nak asking for
+        EAP-TLS, Access-Reject with EAP-Failure.
+      * carol: PEAP, Access-Reject (twice, two attempts).
+      * dave: answered with an Access-Accept only after a retransmission (3.5 s).
+      * 10.2.0.21 never answers: one Access-Request sent three times, without
+        Message-Authenticator (PAP).
+      * The server sends a CoA-Request, the NAS answers CoA-NAK, Error-Cause 503.
+    802.1X on the switch port side:
+      * The switch asks 02:..:31 for its identity three times: no answer.
+      * 02:..:32 sends EAPOL-Start three times: nobody answers.
+      * 02:..:33 authenticates with PEAP and receives EAP-Failure.
+    """
+    nas, rad, dead = "10.2.0.10", "10.2.0.20", "10.2.0.21"
+    sw = bytes.fromhex("020000000030")
+    silent, starter, failing = (bytes.fromhex("02000000003%d" % n) for n in (1, 2, 3))
+    msg_auth = (80, b"\x22" * 16)
+    pkts = []
+    auth_n = [0]
+
+    def ra(attrs_code_id, src, dst, sport, dport):
+        return MAC_A + MAC_B + b"\x08\x00" + udp(src, dst, sport, dport, attrs_code_id)
+
+    def req(ts, rid, attrs, server=rad, port=1812, code=1, auth=None):
+        if auth is None:
+            auth_n[0] += 1
+            auth = bytes([auth_n[0]]) * 16
+        pkts.append((ts, ra(radius(code, rid, attrs, auth), nas, server, 50000, port)))
+        return auth
+
+    def rsp(ts, rid, code, attrs=(), server=rad, port=1812):
+        pkts.append((ts, ra(radius(code, rid, attrs), server, nas, port, 50000)))
+
+    def station(name):
+        return (31, ("02-00-00-00-00-%02x" % len(name)).encode())
+
+    def ident(name, eap_id=1):
+        return [(1, name.encode()), station(name), (79, eap(2, eap_id, 1, name.encode())), msg_auth]
+
+    def eap_req(name, body):
+        return [(1, name.encode()), station(name), (79, body), msg_auth]
+
+    # alice: healthy PEAP exchange
+    req(0.000, 1, ident("alice"))
+    rsp(0.010, 1, 11, [(79, eap(1, 2, 25, b"\x20")), msg_auth])
+    req(0.020, 2, eap_req("alice", eap(2, 2, 25, b"\x00")))
+    rsp(0.050, 2, 2, [(79, eap(3, 2)), msg_auth])
+    # bob: server proposes PEAP, client wants EAP-TLS (Legacy Nak, desired 13)
+    req(1.000, 3, ident("bob"))
+    rsp(1.010, 3, 11, [(79, eap(1, 2, 25, b"\x20")), msg_auth])
+    req(1.020, 4, eap_req("bob", eap(2, 2, 3, b"\x0d")))
+    rsp(1.030, 4, 3, [(79, eap(4, 2)), msg_auth])
+    # carol: two PEAP attempts, both rejected
+    for k, base in enumerate((2.000, 2.500)):
+        rid = 5 + 2 * k
+        req(base, rid, ident("carol"))
+        rsp(base + 0.010, rid, 11, [(79, eap(1, 2, 25, b"\x20")), msg_auth])
+        req(base + 0.020, rid + 1, eap_req("carol", eap(2, 2, 25, b"\x00")))
+        rsp(base + 0.060, rid + 1, 3, [(79, eap(4, 2)), (18, b"Authentication failed"), msg_auth])
+    # dave: PAP request retransmitted, answered 3.5 s after the first copy
+    auth = req(4.000, 9, [(1, b"dave"), (2, b"\x00" * 16)])
+    req(7.000, 9, [(1, b"dave"), (2, b"\x00" * 16)], auth=auth)
+    rsp(7.500, 9, 2)
+    # a server that never answers: the same request three times
+    auth = req(10.000, 10, [(1, b"erin"), (2, b"\x00" * 16)], server=dead)
+    for ts in (13.000, 16.000):
+        req(ts, 10, [(1, b"erin"), (2, b"\x00" * 16)], server=dead, auth=auth)
+    # CoA-Request from the server to the NAS, answered CoA-NAK (Session Context Not Found)
+    pkts.append((20.000, ra(radius(43, 50, [msg_auth]), rad, nas, 40000, 3799)))
+    pkts.append((20.010, ra(radius(45, 50, [(101, struct.pack("!I", 503)), msg_auth]),
+                            nas, rad, 3799, 40000)))
+
+    # 802.1X: a host with no supplicant ignores three identity requests
+    for k in range(3):
+        pkts.append((30.000 + 30 * k, eapol(silent, sw, 0, eap(1, 1 + k, 1))))
+    # EAPOL-Start nobody answers (802.1X not enabled on the port)
+    for k in range(3):
+        pkts.append((40.000 + 30 * k, eapol(PAE_GROUP, starter, 1)))
+    # PEAP on the wire, ending in EAP-Failure
+    pkts.append((50.000, eapol(failing, sw, 0, eap(1, 1, 1))))
+    pkts.append((50.010, eapol(PAE_GROUP, failing, 0, eap(2, 1, 1, b"frank"))))
+    pkts.append((50.020, eapol(failing, sw, 0, eap(1, 2, 25, b"\x20"))))
+    pkts.append((50.030, eapol(PAE_GROUP, failing, 0, eap(2, 2, 25, b"\x00"))))
+    pkts.append((50.200, eapol(failing, sw, 0, eap(4, 2))))
+
+    pkts.sort(key=lambda item: item[0])
     return pkts
 
 

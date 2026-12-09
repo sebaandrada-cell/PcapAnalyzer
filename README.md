@@ -13,7 +13,7 @@ It runs on your own machine, so captures never leave your network.
 
 ## What it does
 
-- **28 detectors** that run on every capture, each with a severity and a next step:
+- **30 detectors** that run on every capture, each with a severity and a next step:
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Path: PMTUD black holes, low MSS, IP fragmentation, ICMP errors, routing loops,
@@ -21,6 +21,9 @@ It runs on your own machine, so captures never leave your network.
   - Name and address services: unanswered or slow DNS, SERVFAIL, NXDOMAIN bursts,
     DHCP NAK / DECLINE / no answer, duplicate IPs, ARP storms.
   - Applications: HTTP 4xx / 5xx and slow responses, TLS alerts, SSL 3.0 / TLS 1.0 / 1.1.
+  - Network access (RADIUS / 802.1X): Access-Reject, servers that never answer or answer
+    late, CoA / Disconnect NAK, EAP method mismatch, EAP-Failure, devices without a
+    supplicant and EAPOL-Start nobody answers. User names are counted, never shown.
   - Tunnels: IPsec (IKE and ESP), WireGuard, OpenVPN, GRE, L2TP and Teredo that are
     one-way, never answer a handshake or keep renegotiating.
   - Security: port scans and sweeps, cleartext logins (FTP, POP3, IMAP, SMTP AUTH,
