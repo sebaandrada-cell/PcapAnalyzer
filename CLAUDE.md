@@ -72,6 +72,11 @@ Patrones que el motor debe detectar, con severidad:
     no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- **1.5.8 en preparación** (rama `release/1.5.8`): RADIUS, EAP y 802.1X
+  (Access-Reject, servidor que no responde o tarda, CoA-NAK, método EAP
+  rechazado, EAP-Failure, suplicante callado, EAPOL-Start sin respuesta;
+  PR #68) y MTU fase 2 (MTU del túnel inferido, MSS sin ajustar dentro del
+  túnel, paquetes DF mayores que el MTU del túnel; PR #69). 33 detectores.
 - Novedades de la 1.5.7: compatibilidad con Wireshark 5.0, que renombró
   ISAKMP a IKE (los avisos de IKE no salían con su tshark; PR #61), y
   capturas comprimidas con zstd (`.zst`), que el backend descomprime con el
@@ -90,7 +95,7 @@ Patrones que el motor debe detectar, con severidad:
   la IA sin «permitir contenido» ya no ve queries de URL en la información
   experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
   retransmisiones exige además 5 retransmisiones (PR #46).
-- 28 detectores. La beta alojada en Render se retiró el 2026-11-28.
+- 28 detectores en la 1.5.7, 33 en main desde los PR #68 y #69. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
 ### Pendiente
