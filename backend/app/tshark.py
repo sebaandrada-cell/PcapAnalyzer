@@ -158,6 +158,22 @@ FIELDS: List[str] = [
     "ldap.errorMessage",
     "eth.src",
     "eth.dst",
+    # Where the capture was plugged in (analysis/topology.py). The LLDP system
+    # description and CDP software version are left out on purpose.
+    "lldp.chassis.id.mac",
+    "lldp.port.id",
+    "lldp.port.id.mac",
+    "lldp.port.desc",
+    "lldp.tlv.system.name",
+    "lldp.ieee.802_1.port_vlan.id",
+    "lldp.mgn.addr.ip4",
+    "cdp.deviceid",
+    "cdp.portid",
+    "cdp.platform",
+    "cdp.native_vlan",
+    "cdp.nrgyz.ip_address",
+    "dhcp.option.router",
+    "dhcp.option.domain_name_server",
 ]
 # What one row of the packet list needs (analysis.engine.build_packet_row).
 ROW_FIELDS: List[str] = [

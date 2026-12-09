@@ -95,7 +95,8 @@ def udp(src: str, dst: str, sport: int, dport: int, payload: bytes) -> bytes:
 
 
 def dhcp(msg_type: int, xid: int, mac: bytes, yiaddr: str = "0.0.0.0",
-         server_id: str = None, hostname: str = None, reply: bool = False) -> bytes:
+         server_id: str = None, hostname: str = None, reply: bool = False,
+         router: str = None, dns: tuple = ()) -> bytes:
     """Minimal BOOTP/DHCP payload (message type, optional server id/hostname)."""
     fixed = struct.pack("!BBBBIHH", 2 if reply else 1, 1, 6, 0, xid, 0, 0)
     fixed += _ip("0.0.0.0") + _ip(yiaddr) + _ip("0.0.0.0") + _ip("0.0.0.0")
@@ -105,6 +106,10 @@ def dhcp(msg_type: int, xid: int, mac: bytes, yiaddr: str = "0.0.0.0",
         options += bytes([12, len(hostname)]) + hostname.encode()
     if server_id:
         options += bytes([54, 4]) + _ip(server_id)
+    if router:
+        options += bytes([3, 4]) + _ip(router)
+    if dns:
+        options += bytes([6, 4 * len(dns)]) + b"".join(_ip(d) for d in dns)
     return fixed + options + b"\xff"
 
 
@@ -275,6 +280,60 @@ def radius(code: int, rid: int, attrs=(), authenticator: bytes = b"\x11" * 16) -
 def eapol(dst: bytes, src: bytes, eapol_type: int, body: bytes = b"") -> bytes:
     """802.1X frame (EtherType 0x888e): type 0 EAP packet, 1 Start, 2 Logoff."""
     return dst + src + b"\x88\x8e" + struct.pack("!BBH", 2, eapol_type, len(body)) + body
+
+
+LLDP_MULTICAST = bytes.fromhex("0180c200000e")
+CDP_MULTICAST = bytes.fromhex("01000ccccccc")
+
+
+def _lldp_tlv(tlv_type: int, value: bytes) -> bytes:
+    return struct.pack("!H", (tlv_type << 9) | len(value)) + value
+
+
+def lldp(src_mac: bytes, chassis_mac: bytes, port_id: str, system_name: str = None,
+         port_desc: str = None, vlan: int = None, mgmt_ip: str = None,
+         system_desc: str = None) -> bytes:
+    """LLDPDU (EtherType 0x88cc) as a switch port sends it to the attached host."""
+    body = _lldp_tlv(1, b"\x04" + chassis_mac)                 # chassis id: MAC
+    body += _lldp_tlv(2, b"\x05" + port_id.encode())           # port id: interface name
+    body += _lldp_tlv(3, struct.pack("!H", 120))                # TTL
+    if port_desc is not None:
+        body += _lldp_tlv(4, port_desc.encode())
+    if system_name is not None:
+        body += _lldp_tlv(5, system_name.encode())
+    if system_desc is not None:
+        body += _lldp_tlv(6, system_desc.encode())
+    if mgmt_ip is not None:
+        addr = b"\x01" + _ip(mgmt_ip)                           # subtype IPv4
+        body += _lldp_tlv(8, bytes([len(addr)]) + addr + b"\x02" + struct.pack("!I", 1) + b"\x00")
+    if vlan is not None:
+        body += _lldp_tlv(127, bytes.fromhex("0080c2") + b"\x01" + struct.pack("!H", vlan))
+    body += _lldp_tlv(0, b"")
+    return LLDP_MULTICAST + src_mac + b"\x88\xcc" + body
+
+
+def _cdp_tlv(tlv_type: int, value: bytes) -> bytes:
+    return struct.pack("!HH", tlv_type, 4 + len(value)) + value
+
+
+def cdp(src_mac: bytes, device_id: str, port_id: str, platform: str = None,
+        native_vlan: int = None, mgmt_ip: str = None) -> bytes:
+    """CDPv2 frame (802.3 + LLC/SNAP) as a Cisco switch port sends it."""
+    tlvs = _cdp_tlv(0x0001, device_id.encode())
+    if mgmt_ip is not None:
+        address = b"\x01\x01\xcc" + struct.pack("!H", 4) + _ip(mgmt_ip)   # NLPID IP
+        tlvs += _cdp_tlv(0x0002, struct.pack("!I", 1) + address)
+    tlvs += _cdp_tlv(0x0003, port_id.encode())
+    if platform is not None:
+        tlvs += _cdp_tlv(0x0006, platform.encode())
+    if native_vlan is not None:
+        tlvs += _cdp_tlv(0x000A, struct.pack("!H", native_vlan))
+    header = struct.pack("!BBH", 2, 180, 0)
+    pdu = header + tlvs
+    csum = _checksum(pdu)
+    pdu = header[:2] + struct.pack("!H", csum) + tlvs
+    llc = bytes.fromhex("aaaa0300000c2000") + pdu
+    return CDP_MULTICAST + src_mac + struct.pack("!H", len(llc)) + llc
 
 
 def build_sample_packets():
