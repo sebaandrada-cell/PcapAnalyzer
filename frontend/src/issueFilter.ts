@@ -63,6 +63,7 @@ export function issueFilter(issue: Issue): string | null {
     return server ? `http && ${addr(server)}` : 'http'
   }
   if (issue.type.startsWith('dhcp_')) return 'dhcp'
+  if (issue.type === 'ipv6_rogue_ra') return 'icmpv6 && _ws.col.info contains "Router Advertisement"'
 
   if (issue.type === 'df_exceeds_tunnel_mtu') {
     // ip.len and ip.flags.df are not in the in-app filter: frame.len is close enough.

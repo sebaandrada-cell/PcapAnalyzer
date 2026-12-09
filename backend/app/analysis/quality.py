@@ -20,7 +20,7 @@ from ..tshark import field as fget
 NO_RESPONSE_TYPES = frozenset({
     "dns_unanswered", "ike_no_response", "esp_one_way", "dhcp_no_response",
     "tunnel_one_way", "tunnel_handshake_no_response",
-    "radius_no_response", "eapol_start_unanswered",
+    "radius_no_response", "eapol_start_unanswered", "tcp_syn_unanswered",
 })
 
 _ONE_WAY_CAVEAT = (
@@ -174,6 +174,35 @@ def build_capture_quality(state) -> CaptureQuality:
             ),
         ))
 
+    # The peer acknowledged data the capture never saw: the capture point (SPAN
+    # port, busy laptop) dropped it. One-way conversations do this by design.
+    one_way_ids = {conv.stream_id for conv in one_way}
+    dropped = [conv for conv in state.tcp_convs.values()
+               if conv.acked_unseen and conv.stream_id not in one_way_ids]
+    drop_events = sum(conv.acked_unseen for conv in dropped)
+    if drop_events:
+        many = drop_events >= config.QUALITY_CAPTURE_DROPS_WARN
+        notes.append(QualityNote(
+            code="capture_drops",
+            severity="warning" if many else "info",
+            title="La captura perdió paquetes (%d)" % drop_events,
+            detail=(
+                "En %d conversaciones TCP el otro extremo confirmó %d segmentos que no "
+                "están en la captura: llegaron a su destino, pero el equipo que capturaba "
+                "no los guardó (puerto espejo saturado, equipo cargado, filtro). Los "
+                "«segmentos no vistos» de esas conversaciones no son pérdida en la red."
+                % (len(dropped), drop_events)
+            ),
+            title_en="The capture dropped packets (%d)" % drop_events,
+            detail_en=(
+                "In %d TCP conversations the other end acknowledged %d segments that are "
+                "not in the capture: they reached their destination, but the capturing "
+                "device did not store them (overloaded mirror port, busy machine, "
+                "filter). The \"missing segments\" of those conversations are not "
+                "network loss." % (len(dropped), drop_events)
+            ),
+        ))
+
     if state.truncated_frames:
         notes.append(QualityNote(
             code="truncated_frames",
@@ -241,6 +270,7 @@ def build_capture_quality(state) -> CaptureQuality:
         tcp_conversations_checked=len(checked),
         one_way_conversations=len(one_way),
         midstream_conversations=len(midstream),
+        capture_drop_events=drop_events,
         skipped_packets=state.skipped_packets,
         notes=notes,
     )

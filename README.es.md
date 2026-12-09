@@ -19,7 +19,7 @@ wireapp/
 │   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
 │   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
 │   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
-│   │   └── detectors/        # 33 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   │   └── detectors/        # 38 módulos, uno por patrón (lista en __init__.py: DETECTORS)
 │   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
@@ -267,6 +267,8 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | Tipo | Detección | Severidad |
 |---|---|---|
 | `tcp_syn_rst` | SYN respondido con RST sin SYN-ACK en < 1 s → firewall / puerto cerrado | `critical` |
+| `tcp_syn_unanswered` | SYN sin SYN-ACK ni RST: ≥ `SYN_UNANSWERED_MIN_SYNS` (2) intentos o la captura sigue ≥ `SYN_UNANSWERED_MIN_WAIT_S` (3 s) después. Agrupado por destino y puerto; firewall que descarta en silencio o equipo apagado. Excluye orígenes que hacen barrido de puertos | `warning` |
+| `tcp_synack_rst` | El cliente responde con RST al SYN-ACK en ≤ `SYNACK_RST_MAX_DELAY_S` (1 s): timeout de conexión de la aplicación más corto que el RTT, o camino asimétrico (NAT/firewall) que no reconoce la respuesta | `warning` |
 | `tcp_retransmissions` | % de retransmisiones por conversación (`tcp.analysis.retransmission` + fast/spurious) | `critical` > 2 %, `warning` > 1 % |
 | `dns_unanswered` | No se observó respuesta DNS dentro del intervalo capturado; puede ser un límite de captura | `warning` |
 | `dns_slow` | Respuesta DNS con latencia > 500 ms | `warning` |
@@ -301,9 +303,9 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `dns_nxdomain` | Ráfaga de ≥ 3 NXDOMAIN hacia un mismo cliente (sufijo mal configurado / DGA) | `warning` |
 | `tcp_dup_acks` | ≥ 5 ACK duplicados en una conversación (`tcp.analysis.duplicate_ack`); señal de pérdida o reordenamiento | `warning` |
 | `tcp_out_of_order` | ≥ 5 segmentos fuera de orden; `warning` si ≥ 5 % de los paquetes (balanceo asimétrico / multipath) | `info` / `warning` |
-| `tcp_lost_segments` | «Previous segment not captured»; `warning` si hay ACK duplicados o retransmisiones (pérdida confirmada), `info` si puede ser límite de la captura | `info` / `warning` |
+| `tcp_lost_segments` | «Previous segment not captured»; `warning` si hay ACK duplicados o retransmisiones (pérdida confirmada), `info` si puede ser límite de la captura (también cuando el otro lado confirma los datos que faltan: los descartó el equipo que capturaba) | `info` / `warning` |
 | `tcp_window_full` | ≥ 3 veces el emisor llenó la ventana del receptor (`tcp.analysis.window_full`) | `warning` |
-| `tcp_resets` | RST **después** de un handshake completo, agregados; `warning` si afecta a ≥ 10 conversaciones | `info` / `warning` |
+| `tcp_resets` | RST **después** de un handshake completo, agregados (no cuenta el RST del cliente al SYN-ACK, que es `tcp_synack_rst`); `warning` si afecta a ≥ 10 conversaciones | `info` / `warning` |
 | `icmp_unreachable` | ICMP/ICMPv6 destino inalcanzable por reportador y código (puerto, host, red, prohibido por administración) | `warning` |
 | `icmp_ttl_exceeded` | ≥ 5 «TTL exceeded» (bucle de enrutamiento) o reensamblado agotado | `warning` |
 | `http_server_errors` | Respuestas HTTP 5xx por servidor; `critical` si son ≥ 50 % de ≥ 5 respuestas | `warning` / `critical` |
@@ -312,6 +314,8 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `dhcp_nak` | El servidor DHCP rechaza la petición (NAK) | `warning` |
 | `dhcp_declined` | El cliente rechaza la IP ofrecida (DECLINE): dirección ya en uso | `warning` |
 | `dhcp_no_response` | DISCOVER o REQUEST sin OFFER, ACK ni NAK | `warning` |
+| `dhcp_rogue_server` | Dos o más servidores DHCP responden (OFFER o ACK) en el mismo segmento, con IP, MAC y clientes de cada uno; puede ser un ámbito dividido o failover legítimo | `warning` |
+| `ipv6_rogue_ra` | Dos o más routers IPv6 envían Router Advertisement; `warning` si más de uno se anuncia como router por defecto (falta RA Guard) | `info` / `warning` |
 | `radius_access_reject` | Access-Reject por servidor RADIUS, con usuarios distintos afectados (solo el número) y método EAP; `critical` si son ≥ 50 % de ≥ 5 respuestas finales | `warning` / `critical` |
 | `radius_no_response` | Peticiones RADIUS sin respuesta por servidor y puerto (≥ 2 envíos contando reintentos); avisa si los Access-Request no llevan Message-Authenticator (Blast-RADIUS) | `warning` |
 | `radius_slow` | Respuestas RADIUS > 1 s o que necesitaron un reintento del NAS | `warning` |
@@ -333,9 +337,10 @@ agente de IA y el PDF:
 | Nota | Qué detecta | Efecto |
 |---|---|---|
 | `duplicate_frames` | Tramas idénticas a otra vista hace menos de 1 ms (port mirror que copia entrada y salida, captura en varias interfaces) | Se dejan fuera del análisis: no cuentan como retransmisiones ni ACK duplicados. Siguen en los totales y en la lista, atenuadas |
-| `one_way` | Conversaciones TCP donde un lado confirma datos que no están en la captura | Si son mayoría, los avisos de tipo «sin respuesta» (`dns_unanswered`, `ike_no_response`, `esp_one_way`, `tunnel_one_way`, `tunnel_handshake_no_response`, `dhcp_no_response`, `radius_no_response`, `eapol_start_unanswered`) bajan a `info` con una advertencia |
+| `one_way` | Conversaciones TCP donde un lado confirma datos que no están en la captura | Si son mayoría, los avisos de tipo «sin respuesta» (`dns_unanswered`, `tcp_syn_unanswered`, `ike_no_response`, `esp_one_way`, `tunnel_one_way`, `tunnel_handshake_no_response`, `dhcp_no_response`, `radius_no_response`, `eapol_start_unanswered`) bajan a `info` con una advertencia |
 | `truncated_frames` | Tramas recortadas por el límite de bytes por paquete (snaplen) | Aviso: HTTP, TLS o DNS pueden salir incompletos |
 | `midstream` | Conexiones ya abiertas al empezar la captura | Aviso: sin MSS, escalado de ventana ni tiempo de establecimiento |
+| `capture_drops` | El otro extremo confirma (ACK) datos que la captura nunca vio (`tcp.analysis.ack_lost_segment`) en conversaciones bidireccionales: el equipo que capturaba perdió paquetes | `info`; `warning` con ≥ `QUALITY_CAPTURE_DROPS_WARN` (10). Cuenta en `capture_drop_events` |
 | `malformed_packets` | Paquetes con campos ilegibles | Se omiten y se cuentan; el análisis continúa |
 
 Umbrales: `DUP_FRAME_WINDOW_S`, `QUALITY_DUP_WARN_PCT`, `QUALITY_ONE_WAY_WARN_PCT`,

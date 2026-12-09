@@ -10,8 +10,15 @@ from ._util import conv_label
 _WARN_CONVS = 10  # this many reset conversations is more than a stray close
 
 
+def _synack_reset(conv) -> bool:
+    """A client resetting the SYN-ACK is its own finding (tcp_synack_rst)."""
+    return (conv.client_rst_ts is not None and conv.synack_ts is not None
+            and conv.client_rst_ts - conv.synack_ts <= config.SYNACK_RST_MAX_DELAY_S)
+
+
 def detect(state) -> List[Issue]:
-    reset = [conv for conv in state.tcp_convs.values() if conv.resets_midstream]
+    reset = [conv for conv in state.tcp_convs.values()
+             if conv.resets_midstream and not _synack_reset(conv)]
     if len(reset) < config.TCP_RESET_MIN_CONVS:
         return []
     reset.sort(key=lambda conv: conv.stream_id)

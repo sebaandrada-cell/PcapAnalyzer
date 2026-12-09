@@ -253,6 +253,7 @@ export interface CaptureQuality {
   tcp_conversations_checked: number
   one_way_conversations: number
   midstream_conversations: number
+  capture_drop_events?: number
   skipped_packets: number
   notes: QualityNote[]
 }

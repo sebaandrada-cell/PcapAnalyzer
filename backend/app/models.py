@@ -267,7 +267,7 @@ class SessionInfo(BaseModel):
 class QualityNote(BaseModel):
     """One limitation of the capture itself (not a network problem)."""
 
-    code: str  # duplicate_frames | one_way | truncated_frames | midstream | malformed_packets
+    code: str  # duplicate_frames | one_way | capture_drops | truncated_frames | midstream | malformed_packets
     severity: Literal["info", "warning"]
     title: str
     detail: str
@@ -285,6 +285,7 @@ class CaptureQuality(BaseModel):
     tcp_conversations_checked: int = 0  # conversations where one side ACKs the other
     one_way_conversations: int = 0
     midstream_conversations: int = 0  # already open when the capture started
+    capture_drop_events: int = 0  # segments ACKed by the peer but missing from the capture
     skipped_packets: int = 0
     notes: List[QualityNote] = Field(default_factory=list)
 
