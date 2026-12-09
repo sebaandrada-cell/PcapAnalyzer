@@ -24,6 +24,7 @@ from .certs import CertInfo, der_from_field, fingerprint, parse_certificate
 from .winauth import WinAuthState, track as track_winauth
 from .topology import TopologyState, build as build_topology, track as track_topology
 from .stability import StabilityState, track as track_stability, track_loop
+from .response_split import ResponseSplitState, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
 from ..models import (
@@ -119,6 +120,7 @@ class ConvState:
     rtt_sum: float = 0.0  # tcp.analysis.ack_rtt samples (seconds)
     rtt_samples: int = 0
     rtt_max: float = 0.0
+    initial_rtt: Optional[float] = None  # tcp.analysis.initial_rtt (seconds)
 
 
 @dataclass
@@ -432,6 +434,7 @@ class CaptureState:
     winauth: WinAuthState = field(default_factory=WinAuthState)  # Kerberos / SMB2 / LDAP
     topology: TopologyState = field(default_factory=TopologyState)  # LLDP/CDP, gateway
     stability: StabilityState = field(default_factory=StabilityState)  # STP/HSRP/VRRP/OSPF/loops
+    response_split: ResponseSplitState = field(default_factory=ResponseSplitState)
     # Wireshark-style packet list (first PACKET_LIST_MAX packets)
     packet_rows: List[PacketRow] = field(default_factory=list)
     # HTTP requests + per-stream queue of requests awaiting their response
@@ -1005,6 +1008,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     track_winauth(state.winauth, layers, chain, src, dst, ts, state.auth.pseudonym)
     track_topology(state.topology, layers, chain, src, dst, ts)
     track_stability(state.stability, layers, chain, src, ts)
+    track_response_split(state.response_split, layers, chain, src)
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")
@@ -1093,6 +1097,13 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         # separate firewall/closed-port pattern, so it is not counted here).
         if field_bool(layers, "tcp.flags.reset") and conv.synack_seen:
             conv.resets_midstream = 1
+        if conv.initial_rtt is None:
+            initial_rtt = fget(layers, "tcp.analysis.initial_rtt")
+            if initial_rtt is not None:
+                try:
+                    conv.initial_rtt = max(0.0, float(initial_rtt))
+                except ValueError:
+                    pass
         ack_rtt = fget(layers, "tcp.analysis.ack_rtt")
         if ack_rtt is not None:
             try:
@@ -1784,6 +1795,15 @@ def analyze_pcap(
         state.truncated_sections.add("network_location")
     if state.stability.truncated:
         state.truncated_sections.add("stability")
+    response_split = build_response_split(
+        state.response_split,
+        ((c.dst, c.initial_rtt) for c in state.tcp_convs.values()
+         if c.syn_ts is not None and c.initial_rtt is not None),
+        ((r.server, r.response_ms / 1000.0) for r in state.http_requests if r.response_ms is not None),
+        ((e.server, e.latency_s) for e in state.dns_answered),
+    )
+    if state.response_split.truncated:
+        state.truncated_sections.add("response_split")
     quality = build_capture_quality(state)
     issues = apply_quality_caveats(build_issues(state), quality)
     if len(issues) > config.MAX_ISSUES:
@@ -1809,6 +1829,7 @@ def analyze_pcap(
         tls_sessions=_build_tls_sessions(state),
         expert_info=_build_expert_info(state),
         resolved_names=_build_resolved_names(state),
+        response_split=response_split,
         network_location=build_topology(
             state.topology, state.arp_map,
             state.first_ts if state.first_ts is not None else 0.0),

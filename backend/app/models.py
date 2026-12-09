@@ -235,6 +235,21 @@ class NetworkLocation(BaseModel):
     dhcp_dns_servers: List[str] = Field(default_factory=list)
 
 
+class ResponseSplit(BaseModel):
+    """One server's response time split into network RTT and server time."""
+
+    server: str
+    protocols: List[str]
+    network_ms: Optional[float] = None   # median TCP initial RTT towards it
+    network_samples: int = 0
+    server_ms: float                     # median response time on the wire
+    server_p95_ms: float
+    server_think_ms: Optional[float] = None  # response minus one round trip
+    samples: int
+    # fast | server | network | both | unknown (no TCP handshake seen)
+    verdict: str
+
+
 ExpertSeverity = Literal["error", "warning", "note", "chat"]
 
 
@@ -347,6 +362,7 @@ class AnalysisResult(BaseModel):
     expert_info: List[ExpertEntry] = Field(default_factory=list)
     resolved_names: List[ResolvedName] = Field(default_factory=list)
     network_location: NetworkLocation = Field(default_factory=NetworkLocation)
+    response_split: List[ResponseSplit] = Field(default_factory=list)
     capture_quality: CaptureQuality = Field(default_factory=CaptureQuality)
     meta: Meta
     # Sorted frame numbers of frames duplicated by the capture. Kept in memory

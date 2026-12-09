@@ -49,3 +49,14 @@ test('network location texts exist in both languages', () => {
     assert.notEqual(en, key, `en ${key}`)
   }
 })
+
+test('network or server texts exist in both languages', () => {
+  for (const key of ['netapp.title', 'netapp.sub', 'netapp.lead', 'netapp.colServer', 'netapp.colProtocols',
+    'netapp.colNetwork', 'netapp.colResponse', 'netapp.colP95', 'netapp.colVerdict', 'netapp.samples',
+    'netapp.leadVerdict.server', 'netapp.leadVerdict.network', 'netapp.leadVerdict.both',
+    'netapp.verdict.server', 'netapp.verdict.network', 'netapp.verdict.both', 'netapp.verdict.fast',
+    'netapp.verdict.unknown', 'limits.response_split']) {
+    assert.notEqual(translate('es', key), key, `es ${key}`)
+    assert.notEqual(translate('en', key), key, `en ${key}`)
+  }
+})

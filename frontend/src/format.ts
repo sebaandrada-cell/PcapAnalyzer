@@ -24,6 +24,11 @@ export function formatDecimal(value: number, digits: number): string {
   return decimal(value, digits)
 }
 
+/** Milliseconds as "8.2 ms", "350 ms" or "1.9 s" in the active locale. */
+export function formatMs(ms: number): string {
+  return ms >= 1000 ? `${decimal(ms / 1000, 1)} s` : `${decimal(ms, ms < 10 ? 1 : 0)} ms`
+}
+
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat(activeLang === 'es' ? 'es-ES' : 'en-US').format(value)
 }

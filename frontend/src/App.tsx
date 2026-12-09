@@ -8,6 +8,7 @@ import DemoBanner from './components/DemoBanner'
 import DnsQueries from './components/DnsQueries'
 import DhcpLeases from './components/DhcpLeases'
 import NetworkLocation from './components/NetworkLocation'
+import ResponseSplit from './components/ResponseSplit'
 import Header from './components/Header'
 import HttpRequests from './components/HttpRequests'
 import ServiceResponseTimes from './components/ServiceResponseTimes'
@@ -175,6 +176,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       <CaptureProperties result={result} />
       <NetworkLocation location={result.network_location} />
       <OsiCoverage />
+      <ResponseSplit rows={result.response_split} />
       <ServiceResponseTimes rows={result.service_response_times} />
       <PacketList
         data={result.packet_list}

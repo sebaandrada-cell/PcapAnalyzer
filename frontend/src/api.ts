@@ -213,6 +213,18 @@ export interface NetworkLocation {
   dhcp_dns_servers: string[]
 }
 
+export interface ResponseSplit {
+  server: string
+  protocols: string[]
+  network_ms: number | null
+  network_samples: number
+  server_ms: number
+  server_p95_ms: number
+  server_think_ms: number | null
+  samples: number
+  verdict: 'fast' | 'server' | 'network' | 'both' | 'unknown'
+}
+
 export interface ServiceResponseTime {
   protocol: string
   samples: number
@@ -304,6 +316,8 @@ export interface AnalysisResult {
   resolved_names?: ResolvedName[]
   // Absent in results from older versions (e.g. an older demo.json).
   network_location?: NetworkLocation
+  // Absent in results from older versions.
+  response_split?: ResponseSplit[]
   // Absent in results produced before 1.4.0 (e.g. an older demo.json).
   capture_quality?: CaptureQuality
   meta: Meta

@@ -191,6 +191,10 @@ FIELDS: List[str] = [
     "vrrp.ip_addr",
     "ospf.msg",
     "ospf.srcrouter",
+    # Network or server? (analysis/response_split.py)
+    "tcp.analysis.initial_rtt",
+    "smb2.time",
+    "ldap.time",
 ]
 # What one row of the packet list needs (analysis.engine.build_packet_row).
 ROW_FIELDS: List[str] = [
