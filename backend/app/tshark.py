@@ -162,6 +162,21 @@ ROW_FIELDS: List[str] = [
     "_ws.expert.message", "_ws.expert.severity", "_ws.expert.group",
     "udp.srcport", "udp.dstport",
 ]
+# Second, filtered pass for HTTP responses carrying a Windows executable
+# (analysis.engine.scan_executable_downloads). The body is matched inside tshark
+# by the display filter: none of these fields carries a byte of it.
+EXECUTABLE_DOWNLOAD_FIELDS: List[str] = [
+    "frame.number", "ip.src", "ip.dst", "ipv6.src", "ipv6.dst", "tcp.stream",
+    "http.content_type", "http.response_for.uri",
+]
+
+
+def executable_download_filter(min_bytes: int) -> str:
+    """Responses whose (de-chunked, decompressed) body starts with "MZ"."""
+    return "http.response && len(http.file_data) >= %d && http.file_data[0:2] == 4d:5a" % (
+        max(2, int(min_bytes)))
+
+
 MAX_EK_LINE_BYTES = 1024 * 1024
 
 

@@ -45,7 +45,10 @@ from ..models import (
     UdpConversation,
 )
 from ..tshark import (
+    EXECUTABLE_DOWNLOAD_FIELDS,
     ROW_FIELDS,
+    TsharkError,
+    executable_download_filter,
     field as fget,
     field_bool,
     field_present,
@@ -311,6 +314,21 @@ _TLS_CIPHERS = {
 
 
 @dataclass
+class ExecutableDownload:
+    """An HTTP response whose body is a Windows executable ("MZ" header).
+
+    Only what the response claims to be is kept (Content-Type and the URL path,
+    without its query string); the body itself never leaves tshark."""
+
+    frame: int
+    stream: Optional[int]
+    server: str
+    client: str
+    content_type: str
+    url: str
+
+
+@dataclass
 class TlsSessionState:
     stream_id: int
     client: str
@@ -381,6 +399,9 @@ class CaptureState:
     http_pending: Dict[int, List[HttpRequestRow]] = field(default_factory=dict)
     # Service response times (Wireshark SRT): per-protocol latency samples (seconds)
     http_response_times: List[float] = field(default_factory=list)
+    http_responses: int = 0
+    # HTTP responses carrying an executable (second, filtered tshark pass)
+    executable_downloads: List[ExecutableDownload] = field(default_factory=list)
     # TLS sessions keyed by tcp.stream
     tls_sessions: Dict[int, TlsSessionState] = field(default_factory=dict)
     # DHCP transactions keyed by BOOTP xid (+ client MAC)
@@ -730,6 +751,61 @@ def query_packets(
     return rows, has_more, seen
 
 
+def _url_without_query(url: str) -> str:
+    """Scheme, host and path only: queries and fragments can carry tokens."""
+    for mark in ("?", "#"):
+        url = url.split(mark, 1)[0]
+    return _sanitize(url, 200)
+
+
+def scan_executable_downloads(
+    tshark_path: str, pcap_path: str, state: "CaptureState", timeout_s: int,
+) -> None:
+    """Find clear-text HTTP responses whose body is a Windows executable.
+
+    A second tshark pass with a display filter that reads the first bytes of
+    ``http.file_data`` (already de-chunked and decompressed by tshark). Only
+    matching responses come back, and without their body, so no payload byte
+    reaches Python, the logs or the AI. A failure here costs this finding only.
+    """
+    packets = iter_packets(
+        tshark_path, pcap_path, timeout_s=timeout_s,
+        display_filter=executable_download_filter(config.DISGUISED_EXE_MIN_BYTES),
+        fields=EXECUTABLE_DOWNLOAD_FIELDS,
+    )
+    try:
+        for layers in packets:
+            if len(state.executable_downloads) >= config.MAX_EXECUTABLE_DOWNLOADS:
+                state.truncated_sections.add("executable_downloads")
+                break
+            server = fget(layers, "ip.src") or fget(layers, "ipv6.src")
+            client = fget(layers, "ip.dst") or fget(layers, "ipv6.dst")
+            if not server or not client:
+                continue
+            try:
+                frame = int(fget(layers, "frame.number", "0") or 0)
+                stream = _opt_int(fget(layers, "tcp.stream"))
+            except (ValueError, TypeError):
+                continue
+            content_type = fget(layers, "http.content_type", "") or ""
+            url = fget(layers, "http.response_for.uri", "") or ""
+            if not content_type and not url:
+                continue  # claims nothing, so it cannot claim the wrong thing
+            state.executable_downloads.append(ExecutableDownload(
+                frame=frame, stream=stream,
+                server=_sanitize(server, 45), client=_sanitize(client, 45),
+                content_type=_sanitize(content_type.split(";", 1)[0].strip().lower(), 100),
+                url=_url_without_query(url),
+            ))
+    except TsharkError:
+        state.truncated_sections.add("executable_downloads")
+        _log.warning("No se pudo buscar ejecutables en las descargas HTTP; se sigue sin ese aviso.")
+    finally:
+        close = getattr(packets, "close", None)
+        if close is not None:
+            close()
+
+
 def _learn_resolved(state: "CaptureState", layers: Dict[str, Any], name: str) -> None:
     """Record the A/AAAA addresses of an answer under the queried name."""
     for addr in _as_list(layers.get("dns_a")) + _as_list(layers.get("dns_aaaa")):
@@ -963,6 +1039,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 max(0.0, ts - state.first_ts - waiting[0].time) * 1000, 1)
         response_code = fget(layers, "http.response.code")
         if response_code is not None:
+            state.http_responses += 1
             pending = state.http_pending.get(stream_id)
             answered = pending.pop(0) if pending else None
             if answered is not None:
@@ -1556,6 +1633,13 @@ def analyze_pcap(
             if state.skipped_packets == 1:
                 _log.warning("Paquete con campos no interpretables; se omite y se sigue.")
 
+    if state.http_responses:
+        # Only captures with clear-text HTTP pay for the second pass.
+        remaining = config.TSHARK_TIMEOUT_S - int(time.monotonic() - started)
+        if remaining >= 5:
+            scan_executable_downloads(tshark_path, pcap_path, state, remaining)
+        else:
+            state.truncated_sections.add("executable_downloads")
     _drop_answered_retries(state)
     if state.auth.truncated:
         state.truncated_sections.add("auth")

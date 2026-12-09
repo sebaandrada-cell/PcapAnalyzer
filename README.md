@@ -30,7 +30,8 @@ It runs on your own machine, so captures never leave your network.
     one-way, never answer a handshake or keep renegotiating.
   - Security: port scans and sweeps, cleartext logins (FTP, POP3, IMAP, SMTP AUTH,
     HTTP Basic; credentials are never stored or shown), Telnet / SMBv1 / SNMP v1-v2c,
-    ARP spoofing, overlapping IP fragments.
+    ARP spoofing, overlapping IP fragments, Windows executables downloaded over HTTP
+    under another name or type (an `MZ` file served as a PDF or an image).
 - **Capture quality first.** It warns when the capture itself limits the result:
   frames duplicated by a mirror port, traffic seen in one direction only, truncated
   packets, connections already open when the capture started.
