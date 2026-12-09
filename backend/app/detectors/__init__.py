@@ -11,6 +11,7 @@ from ..models import Issue
 from . import (
     arp_spoofing,
     cleartext_credentials,
+    disguised_downloads,
     insecure_protocols,
     ip_fragment_overlap,
     port_scan,
@@ -79,6 +80,7 @@ DETECTORS = [
     tls_certificates,
     port_scan,
     cleartext_credentials,
+    disguised_downloads,
     insecure_protocols,
     arp_spoofing,
     ip_fragment_overlap,

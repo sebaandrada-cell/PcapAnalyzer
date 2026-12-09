@@ -13,7 +13,7 @@ It runs on your own machine, so captures never leave your network.
 
 ## What it does
 
-- **33 detectors** that run on every capture, each with a severity and a next step:
+- **35 detectors** that run on every capture, each with a severity and a next step:
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Path: PMTUD black holes, low MSS, IP fragmentation, ICMP errors, routing loops,
@@ -30,7 +30,8 @@ It runs on your own machine, so captures never leave your network.
     one-way, never answer a handshake or keep renegotiating.
   - Security: port scans and sweeps, cleartext logins (FTP, POP3, IMAP, SMTP AUTH,
     HTTP Basic; credentials are never stored or shown), Telnet / SMBv1 / SNMP v1-v2c,
-    ARP spoofing, overlapping IP fragments.
+    ARP spoofing, overlapping IP fragments, Windows executables downloaded over HTTP
+    under another name or type (an `MZ` file served as a PDF or an image).
 - **Capture quality first.** It warns when the capture itself limits the result:
   frames duplicated by a mirror port, traffic seen in one direction only, truncated
   packets, connections already open when the capture started.

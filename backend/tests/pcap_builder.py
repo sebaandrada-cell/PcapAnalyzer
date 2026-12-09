@@ -619,6 +619,53 @@ def build_troubleshooting_packets():
     return pkts
 
 
+# A DOS/PE header: "MZ", padding to e_lfanew and the usual DOS stub text.
+PE_BODY = b"MZ\x90\x00" + b"\x00" * 60 + b"This program cannot be run in DOS mode" + b"\x00" * 100
+
+
+def build_download_packets():
+    """Clear-text HTTP downloads to 10.0.0.1 from 10.0.0.80, one per TCP stream:
+
+      0. /invoice.pdf, Content-Type application/pdf, body is a PE  -> disguised
+      1. /setup.exe, application/x-msdownload, body is a PE        -> honest
+      2. /doc.pdf, application/pdf, body is a real PDF             -> clean
+      3. /cat?token=s3cret, image/jpeg, gzip-encoded PE             -> disguised
+      4. /readme.txt, text/plain, 20-byte body starting with "MZ"   -> too short
+    """
+    import gzip
+
+    client, server = "10.0.0.1", "10.0.0.80"
+
+    def a2b(payload: bytes) -> bytes:
+        return MAC_B + MAC_A + b"\x08\x00" + payload
+
+    def b2a(payload: bytes) -> bytes:
+        return MAC_A + MAC_B + b"\x08\x00" + payload
+
+    downloads = [
+        (b"/invoice.pdf", b"application/pdf", PE_BODY, b""),
+        (b"/setup.exe", b"application/x-msdownload", PE_BODY, b""),
+        (b"/doc.pdf", b"application/pdf", b"%PDF-1.7\n" + b"x" * 200, b""),
+        (b"/cat?token=s3cret", b"image/jpeg", gzip.compress(PE_BODY, mtime=0),
+         b"Content-Encoding: gzip\r\n"),
+        (b"/readme.txt", b"text/plain", b"MZ is a short note.\n", b""),
+    ]
+    pkts = []
+    for index, (uri, ctype, body, extra) in enumerate(downloads):
+        t, sport = float(index), 41000 + index
+        request = b"GET " + uri + b" HTTP/1.1\r\nHost: files.example\r\n\r\n"
+        response = (b"HTTP/1.1 200 OK\r\nContent-Type: " + ctype + b"\r\n" + extra
+                    + b"Content-Length: %d\r\n\r\n" % len(body) + body)
+        pkts.append((t, a2b(tcp(client, server, sport, 80, 100, 0, SYN))))
+        pkts.append((t + 0.01, b2a(tcp(server, client, 80, sport, 500, 101, SYN | ACK))))
+        pkts.append((t + 0.02, a2b(tcp(client, server, sport, 80, 101, 501, ACK))))
+        pkts.append((t + 0.03, a2b(tcp(client, server, sport, 80, 101, 501, PSH | ACK,
+                                       payload=request))))
+        pkts.append((t + 0.05, b2a(tcp(server, client, 80, sport, 501, 101 + len(request),
+                                       PSH | ACK, payload=response))))
+    return pkts
+
+
 def write_pcap(path: str, packets=None) -> None:
     if packets is None:
         packets = build_sample_packets()

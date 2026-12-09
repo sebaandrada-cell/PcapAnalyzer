@@ -22,6 +22,8 @@ _NEXT_STEP_BY_TYPE = {
                  "autorizada; si no lo es, aíslalo y revísalo.",
     "cleartext_credentials": "Cambia el servicio a su versión cifrada y cambia las "
                              "contraseñas que han viajado en claro.",
+    "disguised_executable_download": "Pasa el antivirus al equipo que lo descargó, "
+                                     "bloquea el servidor y busca el archivo en el disco.",
     "insecure_protocol": "Sustituye el protocolo por su versión segura (SSH, SMB 2/3, "
                          "SNMPv3) y desactiva el antiguo en los servidores.",
     "arp_spoofing": "Localiza el puerto del switch de esa MAC, aíslalo y activa "
@@ -112,6 +114,8 @@ _NEXT_STEP_BY_TYPE_EN = {
                  "tool; if not, isolate and inspect it.",
     "cleartext_credentials": "Move the service to its encrypted version and change the "
                              "passwords that travelled in clear.",
+    "disguised_executable_download": "Scan the host that downloaded it with the "
+                                     "antivirus, block the server and find the file on disk.",
     "insecure_protocol": "Replace the protocol with its secure version (SSH, SMB 2/3, "
                          "SNMPv3) and disable the old one on the servers.",
     "arp_spoofing": "Find the switch port of that MAC, isolate it and enable Dynamic "

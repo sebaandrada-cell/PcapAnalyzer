@@ -229,6 +229,12 @@ HTTP_4XX_MIN = _int_env("HTTP_4XX_MIN", 5)
 # "Mostly failing": this share of at least this many responses raises the severity.
 HTTP_ERROR_CRIT_PCT = float(os.environ.get("HTTP_ERROR_CRIT_PCT", 50.0))
 HTTP_ERROR_CRIT_MIN_RESPONSES = _int_env("HTTP_ERROR_CRIT_MIN_RESPONSES", 5)
+# Disguised downloads: clear-text HTTP responses whose body starts with "MZ"
+# (Windows executable) while the URL or Content-Type claim something else. The
+# body is checked by a tshark display filter, so its bytes never reach Python.
+# Bodies shorter than a DOS header are ignored (a text file can start with "MZ").
+DISGUISED_EXE_MIN_BYTES = _int_env("DISGUISED_EXE_MIN_BYTES", 64)
+MAX_EXECUTABLE_DOWNLOADS = _int_env("MAX_EXECUTABLE_DOWNLOADS", 200)
 # DISCOVER/REQUEST attempts from one MAC before "no answer" is reported: a capture
 # on another host sees a neighbour's broadcast but not the unicast OFFER/ACK.
 DHCP_NO_RESPONSE_MIN_ATTEMPTS = _int_env("DHCP_NO_RESPONSE_MIN_ATTEMPTS", 2)

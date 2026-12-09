@@ -277,6 +277,7 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `arp_storm` | ≥ `ARP_STORM_RATE_PER_S` (20) peticiones ARP por segundo durante ≥ `ARP_STORM_MIN_SECONDS` (3) segundos; indica quién pregunta y cuántas direcciones distintas | `warning` |
 | `port_scan` | Un origen prueba ≥ `SCAN_MIN_PORTS` (20) puertos de un equipo o un puerto en ≥ `SCAN_MIN_HOSTS` (20) equipos y como mucho el `SCAN_MAX_ANSWERED_PCT` (50 %) responde con SYN-ACK | `warning` |
 | `cleartext_credentials` | Inicio de sesión sin cifrar (FTP `PASS`, POP3 `PASS`, IMAP `LOGIN`, SMTP `AUTH`, HTTP Basic). Solo informa del protocolo, el servidor y el número de logins: nunca guarda ni muestra usuario o contraseña | `warning` |
+| `disguised_executable_download` | Descarga HTTP en claro cuyo contenido empieza por `MZ` (ejecutable de Windows) mientras la URL (`.pdf`, `.jpg`, `.zip`…) o el `Content-Type` dicen otra cosa. tshark comprueba los primeros bytes con un filtro; el archivo no se guarda ni se envía a la IA. Ignora cuerpos de menos de `DISGUISED_EXE_MIN_BYTES` (64) bytes | `critical` |
 | `insecure_protocol` | Telnet, SMBv1 sobre TCP o SNMP v1/v2c en uso (los anuncios NetBIOS por UDP 138 no cuentan) | `warning` |
 | `arp_spoofing` | Una MAC reclama ≥ `ARP_SPOOF_MIN_IPS` (2) IPs y otra MAC también reclama alguna de ellas (envenenamiento ARP; también puede ser VRRP/HSRP) | `critical` |
 | `ip_fragment_overlap` | Fragmentos IP que se solapan con datos distintos (`ip.fragment.overlap.conflict`): teardrop, evasión de IDS o pila rota | `critical` |
