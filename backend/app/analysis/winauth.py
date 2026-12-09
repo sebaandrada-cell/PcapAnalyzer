@@ -73,6 +73,12 @@ AD_SUBCODES = {
     "773": PASSWORD_EXPIRED, "775": LOCKED,
 }
 _AD_DATA = re.compile(r"\bdata ([0-9a-f]{3,4})\b", re.IGNORECASE)
+# tshark 4.6 moved the bind result to ldap.bindResponse.resultCode, a field
+# 4.2 rejects, so it cannot be requested. The Info column names the result in
+# every version ("bindResponse(1) invalidCredentials (...)").
+_INFO_BIND = re.compile(r"bindResponse\(\d+\) (\w+)")
+LDAP_RESULT_NAMES = {"invalidCredentials": 49, "strongerAuthRequired": 8,
+                     "confidentialityRequired": 13}
 
 
 @dataclass
@@ -142,6 +148,9 @@ def track(state: WinAuthState, layers: dict, chain: List[str], src: Optional[str
         if _int(fget(layers, "ldap.protocolOp")) != LDAP_BIND_RESPONSE:
             return
         code = _int(fget(layers, "ldap.resultCode"))
+        if code is None:
+            match_info = _INFO_BIND.search(fget(layers, "_ws.col.info") or "")
+            code = LDAP_RESULT_NAMES.get(match_info.group(1)) if match_info else None
         if code == LDAP_INVALID_CREDENTIALS:
             match = _AD_DATA.search(fget(layers, "ldap.errorMessage") or "")
             reason: Optional[str] = AD_SUBCODES.get(match.group(1).lower(), BAD_PASSWORD) \

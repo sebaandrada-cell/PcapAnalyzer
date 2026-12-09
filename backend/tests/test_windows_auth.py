@@ -64,6 +64,16 @@ class TestTracker:
         assert state.servers[DC].reasons == {wa.PASSWORD_EXPIRED: 1, wa.BAD_PASSWORD: 1,
                                              wa.LDAP_SIGNING: 1}
 
+    def test_ldap_result_from_info_column_when_field_missing(self):
+        # tshark 4.6 reports the result as ldap.bindResponse.resultCode
+        state = wa.WinAuthState()
+        info = "bindResponse(1) invalidCredentials (80090308: LdapErr: DSID-0C09044E, data 775, v4563) "
+        _track(state, ["eth", "ip", "tcp", "ldap"], DC, "10.0.0.5",
+               **{"ldap.protocolOp": "1", "_ws.col.info": info, "ldap.errorMessage": info[36:]})
+        _track(state, ["eth", "ip", "tcp", "ldap"], DC, "10.0.0.5",
+               **{"ldap.protocolOp": "1", "_ws.col.info": "bindResponse(2) strongerAuthRequired"})
+        assert state.servers[DC].reasons == {wa.LOCKED: 1, wa.LDAP_SIGNING: 1}
+
     def test_icmp_quotes_are_ignored(self):
         state = wa.WinAuthState()
         _track(state, ["eth", "ip", "icmp", "ip", "udp", "kerberos"], DC, "10.0.0.5",
