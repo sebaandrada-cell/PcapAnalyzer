@@ -36,3 +36,16 @@ test('legal texts exist in both languages', () => {
     assert.notEqual(es, en, key)
   }
 })
+
+test('network location texts exist in both languages', () => {
+  for (const key of ['netLocation.title', 'netLocation.portOf', 'netLocation.vlan', 'netLocation.portDescription',
+    'netLocation.mgmt', 'netLocation.announcements', 'netLocation.announcementsOne', 'netLocation.several',
+    'netLocation.noNeighbors', 'netLocation.gateway', 'netLocation.gatewayShare', 'netLocation.matchesDhcp',
+    'netLocation.mismatch', 'netLocation.dhcp', 'netLocation.router', 'netLocation.dns',
+    'limits.network_location']) {
+    const es = translate('es', key)
+    const en = translate('en', key)
+    assert.notEqual(es, key, `es ${key}`)
+    assert.notEqual(en, key, `en ${key}`)
+  }
+})

@@ -7,6 +7,7 @@ import ConversationModal, { type Selection } from './components/ConversationModa
 import DemoBanner from './components/DemoBanner'
 import DnsQueries from './components/DnsQueries'
 import DhcpLeases from './components/DhcpLeases'
+import NetworkLocation from './components/NetworkLocation'
 import Header from './components/Header'
 import HttpRequests from './components/HttpRequests'
 import ServiceResponseTimes from './components/ServiceResponseTimes'
@@ -172,6 +173,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       </div>
       <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} />
       <CaptureProperties result={result} />
+      <NetworkLocation location={result.network_location} />
       <OsiCoverage />
       <ServiceResponseTimes rows={result.service_response_times} />
       <PacketList

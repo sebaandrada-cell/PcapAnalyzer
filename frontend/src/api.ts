@@ -185,6 +185,34 @@ export interface DhcpLeaseRow {
   latency_ms: number | null
 }
 
+export interface NetworkNeighbor {
+  protocol: 'lldp' | 'cdp'
+  name: string
+  port: string
+  port_description: string
+  vlan: number | null
+  mgmt_ip: string
+  platform: string
+  source_mac: string
+  packets: number
+  first_seen: number
+}
+
+export interface GatewayGuess {
+  mac: string
+  ip: string
+  packets: number
+  share_pct: number
+  matches_dhcp: boolean
+}
+
+export interface NetworkLocation {
+  neighbors: NetworkNeighbor[]
+  gateway: GatewayGuess | null
+  dhcp_routers: string[]
+  dhcp_dns_servers: string[]
+}
+
 export interface ServiceResponseTime {
   protocol: string
   samples: number
@@ -274,6 +302,8 @@ export interface AnalysisResult {
   tls_sessions: TlsSession[]
   expert_info?: ExpertEntry[]
   resolved_names?: ResolvedName[]
+  // Absent in results from older versions (e.g. an older demo.json).
+  network_location?: NetworkLocation
   // Absent in results produced before 1.4.0 (e.g. an older demo.json).
   capture_quality?: CaptureQuality
   meta: Meta

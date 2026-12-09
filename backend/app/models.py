@@ -203,6 +203,38 @@ class DhcpLeaseRow(BaseModel):
     latency_ms: Optional[float] = None
 
 
+class NetworkNeighbor(BaseModel):
+    """A switch (or other device) announcing itself by LLDP or CDP."""
+
+    protocol: Literal["lldp", "cdp"]
+    name: str = ""              # LLDP system name / CDP device id
+    port: str = ""              # port the announcement left from
+    port_description: str = ""  # LLDP only
+    vlan: Optional[int] = None  # port VLAN (LLDP) / native VLAN (CDP)
+    mgmt_ip: str = ""
+    platform: str = ""          # CDP only, e.g. the switch model
+    source_mac: str = ""
+    packets: int = 0
+    first_seen: float = 0.0     # seconds from the start of the capture
+
+
+class GatewayGuess(BaseModel):
+    """MAC carrying the traffic between private and public addresses."""
+
+    mac: str
+    ip: str = ""                # from ARP, when the capture shows it
+    packets: int
+    share_pct: float            # of all private<->public frames
+    matches_dhcp: bool = False  # ip is the router handed out by DHCP
+
+
+class NetworkLocation(BaseModel):
+    neighbors: List[NetworkNeighbor] = Field(default_factory=list)
+    gateway: Optional[GatewayGuess] = None
+    dhcp_routers: List[str] = Field(default_factory=list)
+    dhcp_dns_servers: List[str] = Field(default_factory=list)
+
+
 ExpertSeverity = Literal["error", "warning", "note", "chat"]
 
 
@@ -314,6 +346,7 @@ class AnalysisResult(BaseModel):
     tls_sessions: List[TlsSession] = Field(default_factory=list)
     expert_info: List[ExpertEntry] = Field(default_factory=list)
     resolved_names: List[ResolvedName] = Field(default_factory=list)
+    network_location: NetworkLocation = Field(default_factory=NetworkLocation)
     capture_quality: CaptureQuality = Field(default_factory=CaptureQuality)
     meta: Meta
     # Sorted frame numbers of frames duplicated by the capture. Kept in memory

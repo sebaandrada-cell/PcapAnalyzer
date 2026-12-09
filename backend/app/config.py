@@ -186,6 +186,12 @@ MAX_RADIUS_TRANSACTIONS = _int_env("MAX_RADIUS_TRANSACTIONS", 20000)
 MAX_EAPOL_SESSIONS = _int_env("MAX_EAPOL_SESSIONS", 10000)
 MAX_WINAUTH_SERVERS = _int_env("MAX_WINAUTH_SERVERS", 256)
 MAX_WINAUTH_CLIENTS = _int_env("MAX_WINAUTH_CLIENTS", 1000)
+# Where the capture was plugged in (analysis/topology.py)
+MAX_TOPOLOGY_NEIGHBORS = _int_env("MAX_TOPOLOGY_NEIGHBORS", 32)
+MAX_TOPOLOGY_GATEWAY_MACS = _int_env("MAX_TOPOLOGY_GATEWAY_MACS", 64)
+MAX_TOPOLOGY_DHCP_ADDRESSES = _int_env("MAX_TOPOLOGY_DHCP_ADDRESSES", 16)
+# Frames between private and public addresses needed to name a gateway MAC.
+TOPOLOGY_GATEWAY_MIN_PACKETS = _int_env("TOPOLOGY_GATEWAY_MIN_PACKETS", 10)
 MAX_ISSUES = _int_env("MAX_ISSUES", 5000)
 TCP_ZERO_WINDOW_MIN_EVENTS = _int_env("TCP_ZERO_WINDOW_MIN_EVENTS", 3)
 # TCP analysis flags (Wireshark "SEQ/ACK analysis"). Counts are per conversation.
