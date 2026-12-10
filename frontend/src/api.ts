@@ -319,6 +319,7 @@ export interface AnalysisResult {
   // Absent in results from older versions.
   response_split?: ResponseSplit[]
   decode_as?: string[]
+  tls_decryption?: { keys: number; decrypted_streams: number } | null
   // Absent in results produced before 1.4.0 (e.g. an older demo.json).
   capture_quality?: CaptureQuality
   meta: Meta
@@ -360,15 +361,20 @@ async function parseOrThrow<T>(response: Response): Promise<T> {
   return (await response.json()) as T
 }
 
-function uploadForm(file: File, decodeAs: string[]): FormData {
+function uploadForm(file: File, decodeAs: string[], tlsKeylog: File | null): FormData {
   const form = new FormData()
   form.append('file', file)
   for (const rule of decodeAs) form.append('decode_as', rule)
+  if (tlsKeylog) form.append('tls_keylog', tlsKeylog)
   return form
 }
 
-export async function analyzePcap(file: File, decodeAs: string[] = []): Promise<AnalysisResult> {
-  const form = uploadForm(file, decodeAs)
+export async function analyzePcap(
+  file: File,
+  decodeAs: string[] = [],
+  tlsKeylog: File | null = null,
+): Promise<AnalysisResult> {
+  const form = uploadForm(file, decodeAs, tlsKeylog)
   const response = await fetch(`${API_BASE}/analyze`, {
     method: 'POST',
     headers: await authHeaders(),
@@ -385,8 +391,12 @@ interface JobStatus {
 }
 
 /** Large captures: queue the analysis and poll until it finishes. */
-export async function analyzePcapAsync(file: File, decodeAs: string[] = []): Promise<AnalysisResult> {
-  const form = uploadForm(file, decodeAs)
+export async function analyzePcapAsync(
+  file: File,
+  decodeAs: string[] = [],
+  tlsKeylog: File | null = null,
+): Promise<AnalysisResult> {
+  const form = uploadForm(file, decodeAs, tlsKeylog)
   const submitted = await fetch(`${API_BASE}/analyze/async`, {
     method: 'POST',
     headers: await authHeaders(),

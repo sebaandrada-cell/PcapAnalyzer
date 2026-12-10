@@ -29,6 +29,7 @@ from .response_split import ResponseSplitState, build as build_response_split, t
 from .security import SecurityState, track as track_security
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
 from ..models import (
+    TlsDecryption,
     AnalysisResult,
     Conversations,
     DhcpLeaseRow,
@@ -466,6 +467,8 @@ class CaptureState:
     # IP -> name learned from DNS answers (Wireshark "Resolved Addresses")
     resolved: Dict[str, str] = field(default_factory=dict)
     truncated_sections: set = field(default_factory=set)
+    # TCP streams with a protocol readable inside TLS (keys from a key log).
+    tls_decrypted_streams: Set[int] = field(default_factory=set)
     # Packets whose fields could not be parsed (malformed capture); never fatal.
     skipped_packets: int = 0
     # Capture quality (analysis/quality.py)
@@ -918,6 +921,17 @@ def _learn_resolved(state: "CaptureState", layers: Dict[str, Any], name: str) ->
         state.resolved[address] = name
 
 
+# Layers tshark shows inside TLS even without keys (the certificates).
+_TLS_CLEAR_PREFIXES = ("tls", "x509", "pkcs", "pkix", "ocsp")
+
+
+def _readable_inside_tls(chain: List[str]) -> bool:
+    """True when a protocol other than the handshake sits on top of TLS,
+    which only happens once tshark has the session keys."""
+    after = chain[chain.index("tls") + 1:]
+    return any(not token.startswith(_TLS_CLEAR_PREFIXES) for token in after)
+
+
 def _consume_packet(state: CaptureState, layers: dict) -> None:
     raw_ts = _epoch(fget(layers, "frame.time_epoch"), -1.0)
     length = int(fget(layers, "frame.len", "0") or 0)
@@ -1016,6 +1030,10 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")
+
+    if tcp_stream is not None and "tls" in chain and _readable_inside_tls(chain):
+        if len(state.tls_decrypted_streams) < config.MAX_CONVERSATIONS:
+            state.tls_decrypted_streams.add(int(tcp_stream))
 
     # ICMP errors quote the offending packet; its embedded TCP/UDP/DNS fields
     # must not be accounted as real conversations or queries.
@@ -1770,6 +1788,7 @@ def analyze_pcap(
     original_filename: str,
     size_bytes: int,
     decode_as: Optional[List[str]] = None,
+    tls_keys: int = 0,
 ) -> AnalysisResult:
     """Run the full single-pass analysis over a capture file.
 
@@ -1841,6 +1860,10 @@ def analyze_pcap(
         resolved_names=_build_resolved_names(state),
         response_split=response_split,
         decode_as=decode_as,
+        tls_decryption=(
+            TlsDecryption(keys=tls_keys, decrypted_streams=len(state.tls_decrypted_streams))
+            if tls_keys else None
+        ),
         network_location=build_topology(
             state.topology, state.arp_map,
             state.first_ts if state.first_ts is not None else 0.0),

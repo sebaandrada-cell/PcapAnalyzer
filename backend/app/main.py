@@ -40,6 +40,7 @@ from .sessions import session_info, session_store
 from .report import build_report
 from .supabase_jobs import shared_job_store
 from .decode_as import DecodeAsError, parse_rules as parse_decode_as
+from .tls_keylog import KeylogError, inject_keys, parse_keylog
 from .tshark import (
     TsharkError,
     TsharkTimeoutError,
@@ -322,6 +323,41 @@ def _decode_as_rules(raws: Optional[List[str]], principal: Principal) -> List[st
     return rules
 
 
+def _keylog_lines(upload: Optional[UploadFile], principal: Principal) -> List[str]:
+    """Usable lines of the optional TLS key log, read before the capture."""
+    if upload is None:
+        return []
+    if principal.auth_mode == "supabase":
+        raise HTTPException(
+            status_code=400,
+            detail=tr("El descifrado TLS solo funciona en la instalación local.",
+                      "TLS decryption only works in the local installation."),
+        )
+    data = upload.file.read(config.MAX_TLS_KEYLOG_KB * 1024 + 1)
+    if not data:
+        return []
+    try:
+        return parse_keylog(data)
+    except KeylogError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+def _with_keys(tshark_path: str, pcap_path: str, lines: List[str]) -> str:
+    """The capture with the TLS secrets embedded; the plain copy is removed."""
+    if not lines:
+        return pcap_path
+    try:
+        new_path = inject_keys(tshark_path, pcap_path, lines)
+    except KeylogError as exc:
+        os.unlink(pcap_path)
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception:
+        os.unlink(pcap_path)
+        raise
+    os.unlink(pcap_path)
+    return new_path
+
+
 def _save_upload(file: UploadFile) -> str:
     """Stream the upload to a temp file enforcing size and magic checks."""
     max_bytes = config.MAX_UPLOAD_MB * 1024 * 1024
@@ -393,9 +429,11 @@ def _save_upload(file: UploadFile) -> str:
 def analyze(
     file: UploadFile = File(...),
     decode_as: Optional[List[str]] = Form(None),
+    tls_keylog: Optional[UploadFile] = File(None),
     principal: Principal = Depends(require_api_token_no_rate_limit),
 ) -> AnalysisResult:
     rules = _decode_as_rules(decode_as, principal)
+    key_lines = _keylog_lines(tls_keylog, principal)
     tmp_path = None
     shared_lease_id = None
     local_slot_acquired = False
@@ -404,6 +442,7 @@ def analyze(
         if tshark_path is None:
             raise HTTPException(status_code=503, detail=install_instructions())
         tmp_path = _save_upload(file)
+        tmp_path = _with_keys(tshark_path, tmp_path, key_lines)
         if principal.auth_mode == "supabase":
             if shared_job_store is None:
                 raise HTTPException(
@@ -422,6 +461,7 @@ def analyze(
             original_filename=filename,
             size_bytes=size_bytes,
             decode_as=rules,
+            tls_keys=len(key_lines),
         )
         _attach_session(result, principal, tmp_path, filename)
         return result
@@ -445,15 +485,17 @@ def analyze(
 def analyze_async(
     file: UploadFile = File(...),
     decode_as: Optional[List[str]] = Form(None),
+    tls_keylog: Optional[UploadFile] = File(None),
     principal: Principal = Depends(require_api_token_no_rate_limit),
 ) -> dict:
     """Queue a capture for background analysis (large files)."""
     rules = _decode_as_rules(decode_as, principal)
+    key_lines = _keylog_lines(tls_keylog, principal)
     tshark_path = find_tshark()
     if tshark_path is None:
         raise HTTPException(status_code=503, detail=install_instructions())
 
-    tmp_path = _save_upload(file)
+    tmp_path = _with_keys(tshark_path, _save_upload(file), key_lines)
     try:
         if principal.auth_mode == "supabase":
             if shared_job_store is None:
@@ -483,6 +525,7 @@ def analyze_async(
                 size_bytes=os.path.getsize(tmp_path),
                 owner_id=principal.tenant_id,
                 decode_as=rules,
+                tls_keys=len(key_lines),
             )
     except JobCapacityError as exc:
         os.unlink(tmp_path)
