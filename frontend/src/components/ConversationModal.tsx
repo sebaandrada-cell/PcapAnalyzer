@@ -4,6 +4,7 @@ import { conversationFilter } from '../displayFilter'
 import { useSettings } from '../settings'
 import { useState } from 'react'
 import FlowGraph from './FlowGraph'
+import StreamGraphPanel from './StreamGraphPanel'
 import { issueStreamId } from './IssuesList'
 
 export type Selection =
@@ -32,11 +33,13 @@ function ConversationDetail({
   conv,
   issues,
   packets,
+  sessionId,
   onShowPackets,
 }: {
   conv: TcpConversation
   issues: Issue[]
   packets: PacketRow[]
+  sessionId?: string
   onShowPackets?: (filter: string) => void
 }) {
   const { t } = useSettings()
@@ -119,6 +122,7 @@ function ConversationDetail({
           ))}
         </>
       )}
+      {sessionId && <StreamGraphPanel key={conv.stream_id} sessionId={sessionId} stream={conv.stream_id} />}
       <FlowGraph packets={packets} endpoints={[conv.src, conv.dst]} />
     </>
   )
@@ -188,7 +192,15 @@ export default function ConversationModal({ result, selection, onNavigate, onClo
     title = `${conv.src}:${conv.src_port} ⇄ ${conv.dst}:${conv.dst_port}`
     const related = result.issues.filter((issue) => issueStreamId(issue) === conv.stream_id)
     const packets = result.packet_list.rows.filter((row) => row.stream === conv.stream_id)
-    body = <ConversationDetail conv={conv} issues={related} packets={packets} onShowPackets={onShowPackets} />
+    body = (
+      <ConversationDetail
+        conv={conv}
+        issues={related}
+        packets={packets}
+        sessionId={result.session?.id}
+        onShowPackets={onShowPackets}
+      />
+    )
   } else {
     title = t('modal.hostTitle', { addr: selection.address })
     body = <HostDetail result={result} address={selection.address} onNavigate={onNavigate} />

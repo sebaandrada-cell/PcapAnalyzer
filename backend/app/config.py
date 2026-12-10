@@ -329,6 +329,13 @@ WINAUTH_SPN_MIN = _int_env("WINAUTH_SPN_MIN", 3)
 PACKET_QUERY_MAX_ROWS = _int_env("PACKET_QUERY_MAX_ROWS", 1000)
 PACKET_QUERY_WORKERS = _int_env("PACKET_QUERY_WORKERS", 2)  # concurrent tshark runs
 PACKET_QUERY_TIMEOUT_S = _int_env("PACKET_QUERY_TIMEOUT_S", 60)
+# TCP graph of one conversation (analysis/stream_graph.py)
+TCPGRAPH_MAX_PACKETS = _int_env("TCPGRAPH_MAX_PACKETS", 200000)
+TCPGRAPH_BUCKETS = _int_env("TCPGRAPH_BUCKETS", 200)
+TCPGRAPH_MIN_DATA_PACKETS = _int_env("TCPGRAPH_MIN_DATA_PACKETS", 20)  # fewer: no verdict
+TCPGRAPH_WINDOW_FULL_RATIO = float(os.environ.get("TCPGRAPH_WINDOW_FULL_RATIO", 0.9))  # in flight >= 90% of window
+TCPGRAPH_WINDOW_LIMITED_SHARE = float(os.environ.get("TCPGRAPH_WINDOW_LIMITED_SHARE", 0.3))  # of time buckets with data
+TCPGRAPH_LOSS_PCT = float(os.environ.get("TCPGRAPH_LOSS_PCT", 2.0))  # retransmitted data segments
 # Frame numbers of duplicated frames remembered so later queries can mark them.
 MAX_DUPLICATE_FRAMES_TRACKED = _int_env("MAX_DUPLICATE_FRAMES_TRACKED", 500000)
 

@@ -5,10 +5,11 @@ import json
 import logging
 import queue
 import threading
+from contextlib import contextmanager
 from dataclasses import asdict
 from typing import Dict, Iterator, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from pydantic import BaseModel, Field
 from starlette.responses import StreamingResponse
 
@@ -19,11 +20,12 @@ except ImportError:  # pragma: no cover
 
 from .. import config
 from ..analysis.engine import query_packets
+from ..analysis.stream_graph import build_stream_graph
 from ..auth import Principal, require_api_token, require_api_token_no_rate_limit
 from ..guards import llm_budget
 from ..llm.client import availability, get_client
 from ..llm.service import AIServiceError, AIUnavailableError
-from ..models import PacketRow
+from ..models import PacketRow, StreamGraph
 from ..sessions import Session, session_store
 from ..tshark import TsharkError, TsharkTimeoutError, find_tshark, install_instructions
 from .demo import DEMO_CHAT_REPLY, demo_investigation
@@ -142,6 +144,30 @@ class PacketQueryResult(BaseModel):
     matched: Optional[int] = None
 
 
+@contextmanager
+def _query_slot(principal: Principal) -> Iterator[None]:
+    """One tshark run over a session capture: bounded globally and per user."""
+    busy = HTTPException(
+        status_code=429,
+        detail=tr("Hay otras búsquedas en curso. Inténtalo de nuevo en unos segundos.", "Other searches are running. Try again in a few seconds."),
+        headers={"Retry-After": "3"},
+    )
+    with _tenants_lock:
+        if principal.tenant_id in _tenants_querying:
+            raise busy
+        _tenants_querying.add(principal.tenant_id)
+    if not _packet_queries.acquire(blocking=False):
+        with _tenants_lock:
+            _tenants_querying.discard(principal.tenant_id)
+        raise busy
+    try:
+        yield
+    finally:
+        _packet_queries.release()
+        with _tenants_lock:
+            _tenants_querying.discard(principal.tenant_id)
+
+
 @router.post("/sessions/{session_id}/packets", response_model=PacketQueryResult)
 def session_packets(
     session_id: str,
@@ -162,21 +188,8 @@ def session_packets(
     tshark = find_tshark()
     if tshark is None:
         raise HTTPException(status_code=503, detail=install_instructions())
-    busy = HTTPException(
-        status_code=429,
-        detail=tr("Hay otras búsquedas en curso. Inténtalo de nuevo en unos segundos.", "Other searches are running. Try again in a few seconds."),
-        headers={"Retry-After": "3"},
-    )
-    with _tenants_lock:
-        if principal.tenant_id in _tenants_querying:
-            raise busy
-        _tenants_querying.add(principal.tenant_id)
-    if not _packet_queries.acquire(blocking=False):
-        with _tenants_lock:
-            _tenants_querying.discard(principal.tenant_id)
-        raise busy
     try:
-        with session_store.decrypted_pcap(session) as pcap_path:
+        with _query_slot(principal), session_store.decrypted_pcap(session) as pcap_path:
             if display_filter:
                 validate_filter(pcap_path, display_filter)
             rows, has_more, matched = query_packets(
@@ -193,10 +206,6 @@ def session_packets(
         raise HTTPException(status_code=502, detail=tr("tshark no pudo leer la captura.", "tshark could not read the capture."))
     except OSError:
         raise _not_found()  # the session expired while the query was running
-    finally:
-        _packet_queries.release()
-        with _tenants_lock:
-            _tenants_querying.discard(principal.tenant_id)
     return PacketQueryResult(
         filter=display_filter,
         rows=rows,
@@ -204,6 +213,37 @@ def session_packets(
         has_more=has_more,
         matched=None if has_more else matched,
     )
+
+
+@router.get("/sessions/{session_id}/streams/{stream}/graph", response_model=StreamGraph)
+def session_stream_graph(
+    session_id: str,
+    stream: int = Path(..., ge=0, le=100_000_000),
+    principal: Principal = Depends(require_api_token),
+) -> StreamGraph:
+    """Throughput, bytes in flight and window of one TCP conversation."""
+    session = session_store.get(session_id, principal.tenant_id)
+    if session is None:
+        raise _not_found()
+    tshark = find_tshark()
+    if tshark is None:
+        raise HTTPException(status_code=503, detail=install_instructions())
+    try:
+        with _query_slot(principal), session_store.decrypted_pcap(session) as pcap_path:
+            graph = build_stream_graph(tshark, pcap_path, session.analysis, stream)
+    except TsharkTimeoutError:
+        raise HTTPException(
+            status_code=504,
+            detail=tr("La gráfica tardó demasiado en calcularse.", "The graph took too long to compute."),
+        )
+    except TsharkError:
+        logger.warning("tshark falló al calcular una gráfica TCP.", exc_info=True)
+        raise HTTPException(status_code=502, detail=tr("tshark no pudo leer la captura.", "tshark could not read the capture."))
+    except OSError:
+        raise _not_found()
+    if graph is None:
+        raise HTTPException(status_code=404, detail=tr("Esa conversación TCP no está en la captura.", "That TCP conversation is not in the capture."))
+    return graph
 
 
 # ---- chat --------------------------------------------------------------------------
