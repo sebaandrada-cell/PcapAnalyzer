@@ -46,7 +46,9 @@ def _transfer(sport, *, client_window, burst, rounds, rtt=0.02, gap=0.0, lose_ev
         if lost:
             # duplicate ACK for the hole, then the retransmission and the full ACK
             pkts.append((t, _eth(tcp(SERVER, CLIENT, 5001, sport, s_isn + 1, start, ACK, window=client_window), False)))
-            t += 0.001
+            # Resent after a retransmission timeout (well past the RTT, so no
+            # tshark version can take it for an out-of-order segment).
+            t += 0.25
             pkts.append((t, _eth(tcp(CLIENT, SERVER, sport, 5001, start, s_isn + 1, PSH | ACK,
                                      window=64240, payload=payload), True)))
             t += rtt
