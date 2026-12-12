@@ -803,7 +803,8 @@ def build_voip_packets():
 
       * call-oneway: answered, audio only phone -> PBX (one-way audio).
       * call-choppy: answered, audio both ways; phone -> PBX loses 1 packet in
-        10 and every other packet arrives 40 ms late (loss + jitter).
+        10 and packets arrive in bursts of ten (loss + jitter; tshark
+        4.6 reports less jitter than 4.2 for the same packets).
       * call-clean: answered after a 401 challenge, clean audio both ways.
       * call-503: INVITE answered 503 (failed call).
       * call-busy: 486 Busy Here (user side, not a failure).
@@ -818,7 +819,7 @@ def build_voip_packets():
 
     pkts = []
 
-    def call(t0, call_id, phone_port, pbx_port, both=True, loss_every=0, late=0.0, challenge=False):
+    def call(t0, call_id, phone_port, pbx_port, both=True, loss_every=0, bursts=False, challenge=False):
         t = t0
         if challenge:
             pkts.append(sip(t, PHONE, PBX, sip_message("INVITE sip:200@example.test SIP/2.0", call_id, "1 INVITE", (PHONE, phone_port))))
@@ -831,7 +832,8 @@ def build_voip_packets():
         for i in range(250):
             ts = t + 0.1 + i * 0.02
             if not (loss_every and i and i % loss_every == 0):
-                delay = late if i % 2 else 0.0
+                # Bursts: groups of ten held back and released together (no reordering).
+                delay = (9 - i % 10) * 0.02 if bursts else 0.0
                 pkts.append((ts + delay, frame(udp(PHONE, PBX, phone_port, pbx_port,
                                                    rtp_packet(1000 + i, 8000 + 160 * i, 0x1111AAAA)))))
             if both:
@@ -839,7 +841,7 @@ def build_voip_packets():
                                                    rtp_packet(5000 + i, 1000 + 160 * i, 0x2222BBBB)))))
 
     call(100.0, "call-oneway", 40000, 50000, both=False)
-    call(110.0, "call-choppy", 40002, 50002, loss_every=10, late=0.04)
+    call(110.0, "call-choppy", 40002, 50002, loss_every=10, bursts=True)
     call(120.0, "call-clean", 40004, 50004, challenge=True)
     pkts.append(sip(130.0, PHONE, PBX, sip_message("INVITE sip:300@example.test SIP/2.0", "call-503", "1 INVITE", (PHONE, 40006))))
     pkts.append(sip(130.05, PBX, PHONE, sip_message("SIP/2.0 503 Service Unavailable", "call-503", "1 INVITE", src=PBX)))

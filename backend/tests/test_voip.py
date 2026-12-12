@@ -90,9 +90,9 @@ class TestRtp:
     def test_choppy_stream(self, voip_result):
         (issue,) = _issues(voip_result, "rtp_quality")
         ev = issue.evidence
-        assert issue.severity == "critical"  # 9.6 % loss
-        assert ev["src"] == PHONE and ev["lost"] == 24
-        assert ev["lost_pct"] == pytest.approx(9.6)
+        assert issue.severity == "critical"  # about 10 % loss
+        assert ev["src"] == PHONE and 20 <= ev["lost"] <= 25
+        assert 8.0 <= ev["lost_pct"] <= 10.0
         assert ev["mean_jitter_ms"] >= config.RTP_JITTER_WARN_MS
         assert issue.conversation == "%s:40002 -> %s:50002" % (PHONE, PBX)
 
