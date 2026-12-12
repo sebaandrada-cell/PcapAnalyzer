@@ -685,6 +685,7 @@ const es: Dict = {
     response_split: 'red o servidor',
     voip: 'llamadas SIP',
     rtp_streams: 'flujos de audio RTP',
+    wifi: 'Wi-Fi',
   },
   osi: {
     title: 'Cobertura de diagnóstico por capa OSI',
@@ -1517,6 +1518,7 @@ const en: Dict = {
     response_split: 'network or server',
     voip: 'SIP calls',
     rtp_streams: 'RTP audio streams',
+    wifi: 'Wi-Fi',
   },
   osi: {
     title: 'Diagnostic coverage by OSI layer',

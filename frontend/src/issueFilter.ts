@@ -129,6 +129,14 @@ export function issueFilter(issue: Issue): string | null {
   }
   if (issue.type === 'arp_storm') return 'arp && _ws.col.info contains "Who has"'
   if (issue.type === 'stp_topology_change') return 'stp'
+  // The packet list has no MAC column for 802.11 frames: filter by frame kind.
+  if (issue.type === 'wifi_retries' || issue.type === 'wifi_weak_signal') return 'wlan'
+  if (issue.type === 'wifi_disconnects' || issue.type === 'wifi_deauth_flood') {
+    return 'wlan && _ws.col.info matches "Deauthentication|Disassociate"'
+  }
+  if (issue.type === 'wifi_join_refused') {
+    return 'wlan && _ws.col.info matches "Association Response|Authentication"'
+  }
   if (issue.type === 'sip_call_failures') return 'sip'
   if (issue.type === 'sip_register_failure') {
     const server = str(ev['registrar'])

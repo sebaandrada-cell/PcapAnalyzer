@@ -373,3 +373,14 @@ RTP_MIN_PACKETS = _int_env("RTP_MIN_PACKETS", 50)
 RTP_LOSS_WARN_PCT = float(os.environ.get("RTP_LOSS_WARN_PCT", 1.0))
 RTP_LOSS_CRIT_PCT = float(os.environ.get("RTP_LOSS_CRIT_PCT", 5.0))
 RTP_JITTER_WARN_MS = float(os.environ.get("RTP_JITTER_WARN_MS", 30.0))  # mean jitter
+
+# --- Wi-Fi 802.11, monitor-mode captures (analysis/wifi.py, detectors/wifi_*.py).
+# Provisional: set from common guidance and synthetic captures; recalibrate
+# with a real monitor-mode capture. ---
+WIFI_MIN_DATA_FRAMES = _int_env("WIFI_MIN_DATA_FRAMES", 100)  # per transmitter
+WIFI_RETRY_WARN_PCT = float(os.environ.get("WIFI_RETRY_WARN_PCT", 10.0))
+WIFI_RETRY_CRIT_PCT = float(os.environ.get("WIFI_RETRY_CRIT_PCT", 25.0))
+WIFI_SIGNAL_WARN_DBM = float(os.environ.get("WIFI_SIGNAL_WARN_DBM", -70.0))  # average below this
+WIFI_SIGNAL_CRIT_DBM = float(os.environ.get("WIFI_SIGNAL_CRIT_DBM", -80.0))
+WIFI_DISCONNECT_WARN = _int_env("WIFI_DISCONNECT_WARN", 5)  # abnormal deauth/disassoc
+WIFI_DEAUTH_FLOOD_PER_S = _int_env("WIFI_DEAUTH_FLOOD_PER_S", 20)  # from one sender in one second

@@ -23,6 +23,9 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     # counters. Never From/To/Contact/Call-ID, which carry numbers and users.
     "sip.Method", "sip.Status-Code", "sip.Status-Line", "sip.CSeq.method", "sip.resend",
     "rtp.ssrc", "rtp.seq", "rtp.timestamp", "rtp.p_type", "rtp.marker", "rtcp.pt",
+    # 802.11 headers and radio data (monitor-mode captures); not the SSID.
+    "wlan.fc.", "wlan.ta", "wlan.ra", "wlan.sa", "wlan.da", "wlan.bssid",
+    "wlan.fixed.reason_code", "wlan.fixed.status_code", "wlan_radio.",
     # Certificate headers (validity, serial, algorithms, extensions, DNS names).
     # The names in the subject and issuer (x509sat) count as content: in a
     # client certificate they name a person or a device.
