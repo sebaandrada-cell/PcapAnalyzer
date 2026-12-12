@@ -19,6 +19,10 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     # other attributes, which name users and devices.
     "radius.code", "radius.id", "radius.time", "radius.reqframe", "radius.rspframe",
     "radius.Error_Cause", "eap.code", "eap.type", "eap.desired_type", "eapol.type",
+    # SIP and RTP headers only: method, status, CSeq and the RTP stream
+    # counters. Never From/To/Contact/Call-ID, which carry numbers and users.
+    "sip.Method", "sip.Status-Code", "sip.Status-Line", "sip.CSeq.method", "sip.resend",
+    "rtp.ssrc", "rtp.seq", "rtp.timestamp", "rtp.p_type", "rtp.marker", "rtcp.pt",
     # Certificate headers (validity, serial, algorithms, extensions, DNS names).
     # The names in the subject and issuer (x509sat) count as content: in a
     # client certificate they name a person or a device.
@@ -52,8 +56,9 @@ COMMENT_EXPERT_GROUP = "Comment"
 HIDDEN_COMMENT = "[hidden: packet comment; enable packet content to see it]"
 
 # Protocols whose Info column shows login commands and their arguments
-# (FTP "PASS x", IMAP "LOGIN user pass", SMTP "AUTH PLAIN ...").
-SENSITIVE_INFO_PROTOCOLS: Tuple[str, ...] = ("ftp", "pop", "imap", "smtp", "telnet")
+# (FTP "PASS x", IMAP "LOGIN user pass", SMTP "AUTH PLAIN ...") or, for SIP,
+# the phone numbers and user names in the request URI.
+SENSITIVE_INFO_PROTOCOLS: Tuple[str, ...] = ("ftp", "pop", "imap", "smtp", "telnet", "sip")
 # Fields whose value is a URL: the path is kept, the query is hidden.
 URL_FIELDS: Tuple[str, ...] = ("http.request.uri", "http.request.full_uri")
 _QUERY = re.compile(r"\?[^\s]*")
@@ -63,7 +68,8 @@ def strip_query(text: str) -> str:
     """Hide every URL query string in ``text``, keeping the path."""
     return _QUERY.sub("?[query hidden]", text)
 
-_FIELD_NAME = re.compile(r"^[A-Za-z0-9_.]+$")
+# Wireshark field names may contain hyphens (sip.Status-Code).
+_FIELD_NAME = re.compile(r"^[A-Za-z0-9_.][A-Za-z0-9_.-]*$")
 
 
 def _is_content(name: str) -> bool:

@@ -357,3 +357,19 @@ QUALITY_CAPTURE_DROPS_WARN = _int_env("QUALITY_CAPTURE_DROPS_WARN", 10)
 # Local MCP server (app/mcp_server.py): captures kept analysed in memory at
 # once; the least recently used one is forgotten beyond this.
 MCP_MAX_CAPTURES = _int_env("MCP_MAX_CAPTURES", 8)
+
+# --- VoIP: SIP and RTP (analysis/voip.py, detectors/sip_problems.py,
+# detectors/rtp_one_way.py, detectors/rtp_quality.py). Provisional: to be
+# reviewed with real PBX captures. ---
+VOIP_MAX_CALLS = _int_env("VOIP_MAX_CALLS", 20000)  # SIP dialogs tracked
+VOIP_MAX_STREAMS = _int_env("VOIP_MAX_STREAMS", 2000)  # RTP streams read from tshark
+# An INVITE with no answer at all: resent, or this long before the capture ends.
+SIP_NO_RESPONSE_S = float(os.environ.get("SIP_NO_RESPONSE_S", 4.0))
+# Failed calls turn critical when at least this many and this share of calls fail.
+SIP_FAIL_CRIT_MIN = _int_env("SIP_FAIL_CRIT_MIN", 5)
+SIP_FAIL_CRIT_PCT = float(os.environ.get("SIP_FAIL_CRIT_PCT", 50.0))
+# RTP streams shorter than this (about 1 s at 20 ms) are left alone.
+RTP_MIN_PACKETS = _int_env("RTP_MIN_PACKETS", 50)
+RTP_LOSS_WARN_PCT = float(os.environ.get("RTP_LOSS_WARN_PCT", 1.0))
+RTP_LOSS_CRIT_PCT = float(os.environ.get("RTP_LOSS_CRIT_PCT", 5.0))
+RTP_JITTER_WARN_MS = float(os.environ.get("RTP_JITTER_WARN_MS", 30.0))  # mean jitter

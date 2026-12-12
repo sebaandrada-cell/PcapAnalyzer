@@ -129,6 +129,25 @@ export function issueFilter(issue: Issue): string | null {
   }
   if (issue.type === 'arp_storm') return 'arp && _ws.col.info contains "Who has"'
   if (issue.type === 'stp_topology_change') return 'stp'
+  if (issue.type === 'sip_call_failures') return 'sip'
+  if (issue.type === 'sip_register_failure') {
+    const server = str(ev['registrar'])
+    return server ? `sip && ${addr(server)}` : 'sip'
+  }
+  if (issue.type === 'sip_no_response') {
+    const server = str(ev['server'])
+    return server ? `sip && ${addr(server)}` : 'sip'
+  }
+  if (issue.type === 'rtp_one_way') {
+    const a = str(ev['src'])
+    const b = str(ev['dst'])
+    return a && b ? `rtp && ${addr(a)} && ${addr(b)}` : 'rtp'
+  }
+  if (issue.type === 'rtp_quality') {
+    const a = str(ev['src'])
+    const b = str(ev['dst'])
+    return a && b ? `rtp && ${addr(a)} && ${addr(b)}` : 'rtp'
+  }
   if (issue.type === 'ospf_topology_change') return 'ospf'
   if (issue.type === 'fhrp_active_change') {
     const proto = str(ev['protocol'])
