@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import re
 
-_HEADERS = ("authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key", "x-auth-token")
-_HEADER_RE = re.compile(r"(?im)^(%s)\s*:\s*[^\r\n]*" % "|".join(re.escape(h) for h in _HEADERS))
-_PAIR_RE = re.compile(r"(?i)\b(password|passwd|pwd|token|secret)=[^&\s\"']*")
-_SCHEME_RE = re.compile(r"(?i)\b(Basic|Bearer)\s+[A-Za-z0-9._~+/=-]+")
+HEADERS = ("authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key", "x-auth-token")
+_HEADER_RE = re.compile(r"(?im)^(%s)\s*:\s*[^\r\n]*" % "|".join(re.escape(h) for h in HEADERS))
+PARAMS = ("password", "passwd", "pwd", "token", "secret")
+SCHEMES = ("Basic", "Bearer")
+_PAIR_RE = re.compile(r"(?i)\b(%s)=[^&\s\"']*" % "|".join(PARAMS))
+_SCHEME_RE = re.compile(r"(?i)\b(%s)\s+[A-Za-z0-9._~+/=-]+" % "|".join(SCHEMES))
 
 
 def mask_sensitive(text: str) -> str:

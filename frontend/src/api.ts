@@ -647,3 +647,20 @@ export async function fetchStreamGraph(sessionId: string, stream: number, signal
   )
   return parseOrThrow<StreamGraph>(response)
 }
+
+export interface AiVisibility {
+  header_prefixes: string[]
+  filter_prefixes: string[]
+  content_fields: string[]
+  query_hidden_fields: string[]
+  hidden_info_protocols: string[]
+  masked_headers: string[]
+  masked_parameters: string[]
+  masked_schemes: string[]
+}
+
+/** The exact field lists the backend enforces for the AI (public, static). */
+export async function fetchAiVisibility(signal?: AbortSignal): Promise<AiVisibility> {
+  const response = await fetch(`${API_BASE}/ai/visibility`, { signal })
+  return parseOrThrow<AiVisibility>(response)
+}
