@@ -26,6 +26,7 @@ from .winauth import WinAuthState, track as track_winauth
 from .topology import TopologyState, build as build_topology, track as track_topology
 from .stability import StabilityState, track as track_stability, track_loop
 from .voip import RtpStream, VoipState, collect_rtp_streams, track as track_voip
+from .wifi import WifiState, track as track_wifi
 from .response_split import ResponseSplitState, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
@@ -471,6 +472,7 @@ class CaptureState:
     # TCP streams with a protocol readable inside TLS (keys from a key log).
     tls_decrypted_streams: Set[int] = field(default_factory=set)
     voip: VoipState = field(default_factory=VoipState)  # SIP dialogs (analysis/voip.py)
+    wifi: WifiState = field(default_factory=WifiState)  # 802.11 in monitor mode (analysis/wifi.py)
     rtp_streams: List[RtpStream] = field(default_factory=list)  # second pass, -z rtp,streams
     # Packets whose fields could not be parsed (malformed capture); never fatal.
     skipped_packets: int = 0
@@ -978,6 +980,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     dup_key, weak = duplicate_key(layers, chain, src, dst)
     # Before the duplicate check: a looping packet looks like a copy of itself.
     track_loop(state.stability, dup_key, fget(layers, "ip.ttl"), src, dst, ts)
+    # Also before it: an 802.11 retry carries the same IP packet again.
+    track_wifi(state.wifi, layers, chain, ts)
     stream_tag = fget(layers, "tcp.stream")
     if weak and stream_tag not in state.mirrored_streams:
         duplicate = False  # could be a genuine duplicate ACK
@@ -1829,6 +1833,8 @@ def analyze_pcap(
             state.truncated_sections.add("rtp_streams")
     if state.voip.truncated:
         state.truncated_sections.add("voip")
+    if state.wifi.truncated:
+        state.truncated_sections.add("wifi")
     _drop_answered_retries(state)
     if state.auth.truncated:
         state.truncated_sections.add("auth")

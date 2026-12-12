@@ -106,6 +106,16 @@ _NEXT_STEP_BY_TYPE = {
                    "la centralita en el SDP.",
     "rtp_quality": "Captura cerca de quien recibe el audio para localizar el tramo con pérdidas "
                    "y revisa la QoS (DSCP EF) del enlace.",
+    "wifi_retries": "Mira la ocupación del canal y las redes vecinas en el mismo canal, y "
+                    "cambia de canal o baja la potencia de los AP que se pisan.",
+    "wifi_weak_signal": "Repite la captura junto al equipo afectado; si la señal sigue baja, "
+                        "acerca el punto de acceso o añade otro.",
+    "wifi_disconnects": "Busca en el controlador o el AP el evento de esa MAC con el mismo "
+                        "motivo; con 15 o 23 revisa la clave WPA o el RADIUS.",
+    "wifi_join_refused": "Revisa en el AP el límite de clientes, las velocidades básicas y el "
+                         "tipo de seguridad que exige.",
+    "wifi_deauth_flood": "Localiza el emisor con el WIPS o el controlador y activa PMF (802.11w) "
+                         "obligatorio o WPA3.",
     "tls_legacy_version": "Habilita TLS 1.2 o 1.3 en el servidor y desactiva SSL 3.0, "
                           "TLS 1.0 y TLS 1.1.",
     "tls_suspicious_certificate": "Comprueba en el propio servidor qué certificado tiene "
@@ -228,6 +238,15 @@ _NEXT_STEP_BY_TYPE_EN = {
                    "PBX announces in the SDP.",
     "rtp_quality": "Capture close to the side receiving the audio to find the lossy stretch and "
                    "check QoS (DSCP EF) on the link.",
+    "wifi_retries": "Check channel use and neighbouring networks on the same channel, then "
+                    "change channel or lower the power of overlapping APs.",
+    "wifi_weak_signal": "Capture again next to the affected device; if the signal stays low, "
+                        "move the access point closer or add one.",
+    "wifi_disconnects": "Look up that MAC's event with the same reason on the controller or AP; "
+                        "with 15 or 23 check the WPA key or RADIUS.",
+    "wifi_join_refused": "Check the AP's client limit, basic rates and required security type.",
+    "wifi_deauth_flood": "Locate the sender with the WIPS or controller and make PMF (802.11w) "
+                         "mandatory or use WPA3.",
     "tls_legacy_version": "Enable TLS 1.2 or 1.3 on the server and disable SSL 3.0, "
                           "TLS 1.0 and TLS 1.1.",
     "tls_suspicious_certificate": "Check on the server itself which certificate is "

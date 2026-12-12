@@ -117,7 +117,11 @@ Patrones que el motor debe detectar, con severidad:
    capturas de ClearPass/NPS.
 5. Auditoría, puntos medios sin hacer: Info por lista blanca, tope de IA en
    euros en vez de por preguntas, IP falsificable en el rate limit.
-6. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
+6. VoIP (PR #87) y Wi-Fi (PR #88): umbrales provisionales (`SIP_*`, `RTP_*`,
+   `WIFI_*`) fijados con capturas sintéticas. Recalibrar con una llamada real
+   de centralita y con una captura Wi-Fi real en modo monitor (macOS lo
+   permite). tshark 4.6 da como un tercio menos de jitter que 4.2.
+7. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
    y `VITE_GOOGLE_LOGIN`, y pausar el proyecto Supabase de la beta.
 
 ### A tener en cuenta

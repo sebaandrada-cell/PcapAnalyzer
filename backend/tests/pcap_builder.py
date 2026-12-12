@@ -857,11 +857,75 @@ def build_voip_packets():
     return pkts
 
 
-def write_pcap(path: str, packets=None) -> None:
+# --- Wi-Fi in monitor mode (radiotap + 802.11) -------------------------------
+LINKTYPE_RADIOTAP = 127
+AP = bytes.fromhex("0200000000a1")
+ROGUE_AP = bytes.fromhex("0200000000a2")
+GOOD_CLIENT = bytes.fromhex("0200000000c1")
+FAR_CLIENT = bytes.fromhex("0200000000c2")
+REFUSED_CLIENT = bytes.fromhex("0200000000c3")
+
+
+def radiotap(signal_dbm: int, channel_mhz: int = 2437) -> bytes:
+    """Radiotap header with Channel and dBm antenna signal."""
+    present = (1 << 3) | (1 << 5)
+    # channel (u16 freq + u16 flags, 2-byte aligned at offset 8) + signal (s8)
+    body = struct.pack("<HHb", channel_mhz, 0x00A0, signal_dbm)
+    return struct.pack("<BBHI", 0, 0, 8 + len(body), present) + body
+
+
+def wlan_header(type_subtype: int, flags: int, addr1: bytes, addr2: bytes, addr3: bytes,
+                seq: int = 0) -> bytes:
+    frame_type, subtype = type_subtype >> 4, type_subtype & 0x0F
+    fc0 = (subtype << 4) | (frame_type << 2)
+    return struct.pack("<BBH", fc0, flags, 0) + addr1 + addr2 + addr3 + struct.pack("<H", seq << 4)
+
+
+def wlan_data(src: bytes, bssid: bytes, to_ds: bool, signal: int, seq: int, retry: bool = False) -> bytes:
+    """An open-network data frame carrying a small UDP datagram."""
+    flags = (0x01 if to_ds else 0x02) | (0x08 if retry else 0)
+    dst = MAC_BCAST
+    addrs = (bssid, src, dst) if to_ds else (dst, bssid, src)
+    llc = b"\xaa\xaa\x03\x00\x00\x00\x08\x00"
+    ip_payload = udp("10.20.0.%d" % (src[-1] % 200), "10.20.0.1", 5000, 5001, b"x" * 64, ip_id=seq)
+    return radiotap(signal) + wlan_header(0x20, flags, *addrs, seq=seq) + llc + ip_payload
+
+
+def wlan_mgmt(type_subtype: int, src: bytes, dst: bytes, bssid: bytes, body: bytes, signal: int = -50) -> bytes:
+    return radiotap(signal) + wlan_header(type_subtype, 0, dst, src, bssid) + body
+
+
+def build_wifi_packets():
+    """A monitor-mode capture on channel 6:
+
+      * GOOD_CLIENT: 200 data frames at -50 dBm, 2 % retries.
+      * FAR_CLIENT: 200 data frames at -82 dBm, 30 % retries; the AP then
+        deauthenticates it three times with reason 15 (4-way handshake timeout).
+      * GOOD_CLIENT leaves once (disassociation reason 8, normal).
+      * REFUSED_CLIENT: association answered with status 17 (AP full), twice.
+      * ROGUE_AP: 40 broadcast deauthentications within one second.
+    """
+    pkts = []
+    t = 1000.0
+    for i in range(200):
+        pkts.append((t + i * 0.01, wlan_data(GOOD_CLIENT, AP, True, -50, i, retry=(i % 50 == 0))))
+        pkts.append((t + i * 0.01 + 0.005, wlan_data(FAR_CLIENT, AP, True, -82, i, retry=(i % 10 < 3))))
+    for n in range(3):
+        pkts.append((1003.0 + n, wlan_mgmt(0x0C, AP, FAR_CLIENT, AP, struct.pack("<H", 15))))
+    pkts.append((1006.0, wlan_mgmt(0x0A, GOOD_CLIENT, AP, AP, struct.pack("<H", 8))))
+    for n in range(2):
+        pkts.append((1007.0 + n, wlan_mgmt(0x01, AP, REFUSED_CLIENT, AP, struct.pack("<HHH", 0x0401, 17, 0))))
+    for n in range(40):
+        pkts.append((1010.0 + n * 0.02, wlan_mgmt(0x0C, ROGUE_AP, MAC_BCAST, ROGUE_AP, struct.pack("<H", 7))))
+    pkts.sort(key=lambda p: p[0])
+    return pkts
+
+
+def write_pcap(path: str, packets=None, linktype: int = 1) -> None:
     if packets is None:
         packets = build_sample_packets()
     with open(path, "wb") as fh:
-        fh.write(struct.pack("!IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1))
+        fh.write(struct.pack("!IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, linktype))
         for ts, frame in packets:
             sec, usec = int(ts), int(round((ts - int(ts)) * 1_000_000))
             fh.write(struct.pack("!IIII", sec, usec, len(frame), len(frame)))

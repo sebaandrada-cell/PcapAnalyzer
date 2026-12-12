@@ -202,6 +202,18 @@ FIELDS: List[str] = [
     "sip.Status-Code",
     "sip.CSeq.method",
     "sip.Call-ID",
+    # Wi-Fi in monitor mode (analysis/wifi.py). No SSID, no frame body.
+    "wlan.fc.type",
+    "wlan.fc.type_subtype",
+    "wlan.fc.retry",
+    "wlan.ta",
+    "wlan.sa",
+    "wlan.ra",
+    "wlan.da",
+    "wlan.fixed.reason_code",
+    "wlan.fixed.status_code",
+    "wlan_radio.signal_dbm",
+    "wlan_radio.channel",
 ]
 # What one row of the packet list needs (analysis.engine.build_packet_row).
 ROW_FIELDS: List[str] = [

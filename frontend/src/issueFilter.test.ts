@@ -179,3 +179,18 @@ test('VoIP issues map to SIP and RTP filters that compile', () => {
   }
   assert.equal(issueFilter(issue('rtp_quality', {})), 'rtp')
 })
+
+test('Wi-Fi issues filter by 802.11 frame kind', () => {
+  const cases: Array<[string, string]> = [
+    ['wifi_retries', 'wlan'],
+    ['wifi_weak_signal', 'wlan'],
+    ['wifi_disconnects', 'wlan && _ws.col.info matches "Deauthentication|Disassociate"'],
+    ['wifi_deauth_flood', 'wlan && _ws.col.info matches "Deauthentication|Disassociate"'],
+    ['wifi_join_refused', 'wlan && _ws.col.info matches "Association Response|Authentication"'],
+  ]
+  for (const [type, expected] of cases) {
+    const filter = issueFilter(issue(type, { sender: '02:00:00:00:00:c2' }))
+    assert.equal(filter, expected)
+    assert.ok(compileFilter(filter!, new Set(['wlan'])).ok, `${type}: ${filter}`)
+  }
+})
