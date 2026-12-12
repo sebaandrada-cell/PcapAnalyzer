@@ -87,6 +87,13 @@ npm run dev
 Open <http://localhost:5173> and paste the same token. If tshark is not on your `PATH`,
 set `TSHARK_PATH` to the binary.
 
+### From your AI assistant (MCP)
+
+`python -m app.mcp_server` runs PcapAnalyzer as a local MCP server, so Claude Desktop,
+Claude Code or any MCP client can run the detectors on a capture that stays on your
+disk. Packet contents stay hidden unless you start it with `--allow-content`. Needs
+Python 3.10+; setup in [docs/mcp.md](docs/mcp.md) (Spanish).
+
 ## Privacy
 
 - The capture is analysed on your machine. While an AI investigation lasts it is kept

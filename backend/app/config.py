@@ -353,3 +353,7 @@ QUALITY_ONE_WAY_WARN_PCT = float(os.environ.get("QUALITY_ONE_WAY_WARN_PCT", 50.0
 QUALITY_MIDSTREAM_INFO_PCT = float(os.environ.get("QUALITY_MIDSTREAM_INFO_PCT", 50.0))
 # "ACKed unseen segment" events (the capture point dropped packets): warning from here.
 QUALITY_CAPTURE_DROPS_WARN = _int_env("QUALITY_CAPTURE_DROPS_WARN", 10)
+
+# Local MCP server (app/mcp_server.py): captures kept analysed in memory at
+# once; the least recently used one is forgotten beyond this.
+MCP_MAX_CAPTURES = _int_env("MCP_MAX_CAPTURES", 8)

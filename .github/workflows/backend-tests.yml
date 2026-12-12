@@ -59,4 +59,9 @@ jobs:
 
       - run: pip install -r requirements-dev.txt
 
+      # The local MCP server's SDK needs Python 3.10+; on 3.9 its stdio tests skip.
+      - name: Install the MCP SDK
+        if: matrix.python != '3.9'
+        run: pip install -r requirements-mcp.txt
+
       - run: python -m pytest -q
