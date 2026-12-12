@@ -1,3 +1,4 @@
+import AiVisibilityPanel from './AiVisibilityPanel'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { AnalysisResult } from '../api'
 import { API_BASE, ChatHttpError, INVESTIGATE_SENTINEL, chatStream, deleteSession, getSession, patchSession } from '../api'
@@ -240,6 +241,7 @@ export default function InvestigationPanel({
         streaming={streaming}
         demo={demo}
       />
+      <AiVisibilityPanel contentAllowed={state.contentAllowed} demo={demo} />
       {demo && demoText !== undefined && (
         <>
           <EvidenceText text={demoText} knownProtocols={knownProtocols} onShowPackets={onShowPackets} onSelectPacket={onSelectPacket} />

@@ -34,13 +34,14 @@ from .agent.router import router as agent_router
 from .jobs import JobCapacityError, job_store
 from .llm.client import availability as ai_availability
 from .llm.router import router as ai_router
-from .models import AnalysisResult
+from .models import AiVisibility, AnalysisResult
 from .sessions import session_info, session_store
 from .report import build_report
 from .supabase_jobs import shared_job_store
 from .capture_files import (
     GZIP_PREFIX, ZSTD_MAGIC, CaptureFileError, decompress_zstd, looks_like_capture,
 )
+from .agent import fields as ai_fields, masking as ai_masking
 from .decode_as import DecodeAsError, parse_rules as parse_decode_as
 from .tls_keylog import KeylogError, inject_keys, parse_keylog
 from .tshark import (
@@ -203,6 +204,24 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept-Language"],
 )
+
+
+@app.get("/ai/visibility", response_model=AiVisibility)
+def ai_visibility() -> AiVisibility:
+    """What the AI agent can read, from the very lists that enforce it.
+
+    Public and static: it describes the product, not a capture.
+    """
+    return AiVisibility(
+        header_prefixes=list(ai_fields.ALLOWED_PREFIXES),
+        filter_prefixes=list(ai_fields.FILTER_EXTRA_PREFIXES),
+        content_fields=list(ai_fields.CONTENT_FIELDS),
+        query_hidden_fields=list(ai_fields.URL_FIELDS),
+        hidden_info_protocols=list(ai_fields.SENSITIVE_INFO_PROTOCOLS),
+        masked_headers=list(ai_masking.HEADERS),
+        masked_parameters=list(ai_masking.PARAMS),
+        masked_schemes=list(ai_masking.SCHEMES),
+    )
 
 
 @app.get("/health")

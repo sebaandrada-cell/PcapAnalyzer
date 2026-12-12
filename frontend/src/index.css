@@ -1729,3 +1729,27 @@ h3.compare-section {
   border-left-color: var(--grid);
   color: var(--ink-secondary);
 }
+.ai-visibility {
+  margin: 10px 0 14px;
+}
+.ai-visibility-state {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 4px 0 8px;
+}
+.ai-visibility-lists {
+  margin-top: 8px;
+}
+.ai-visibility-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+.ai-visibility-codes code {
+  font-size: 11px;
+  background: var(--page);
+  border: 1px solid var(--grid);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
