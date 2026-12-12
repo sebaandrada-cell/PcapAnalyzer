@@ -1711,3 +1711,21 @@ h3.compare-section {
 .decode-as-row .capture-guide-invalid {
   margin: 0;
 }
+.tcp-graph {
+  margin: 16px 0;
+}
+.tcp-graph-verdict {
+  font-size: 14px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--page);
+  border-radius: 4px;
+}
+.tcp-graph-verdict.verdict-loss {
+  border-left-color: var(--status-critical);
+}
+.tcp-graph-verdict.verdict-few_data {
+  border-left-color: var(--grid);
+  color: var(--ink-secondary);
+}

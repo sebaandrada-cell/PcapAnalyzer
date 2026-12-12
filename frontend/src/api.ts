@@ -598,3 +598,52 @@ export async function chatStream(
   for (const ev of parser.push(decoder.decode())) dispatch(ev.event, ev.data)
   for (const ev of parser.flush()) dispatch(ev.event, ev.data)
 }
+
+export interface StreamGraphPoint {
+  t: number
+  ab_bps: number
+  ba_bps: number
+  ab_in_flight: number | null
+  ba_in_flight: number | null
+  ab_window: number | null
+  ba_window: number | null
+  ab_retrans: number
+  ba_retrans: number
+}
+
+export type StreamGraphVerdict = 'few_data' | 'loss' | 'receiver_window' | 'sender'
+
+export interface StreamGraphDirection {
+  bytes: number
+  data_packets: number
+  avg_bps: number
+  max_in_flight: number
+  retransmissions: number
+  loss_pct: number
+  window_full_pct: number
+  zero_window: number
+  verdict: StreamGraphVerdict
+}
+
+export interface StreamGraph {
+  stream: number
+  a: string
+  b: string
+  start: number
+  duration: number
+  bucket_s: number
+  a_to_b: StreamGraphDirection
+  b_to_a: StreamGraphDirection
+  points: StreamGraphPoint[]
+  window_scaling_unknown: boolean
+  truncated: boolean
+}
+
+/** Throughput, bytes in flight and window of one TCP conversation (whole capture). */
+export async function fetchStreamGraph(sessionId: string, stream: number, signal?: AbortSignal): Promise<StreamGraph> {
+  const response = await fetch(
+    `${API_BASE}/sessions/${encodeURIComponent(sessionId)}/streams/${Math.trunc(stream)}/graph`,
+    { headers: await authHeaders(), signal },
+  )
+  return parseOrThrow<StreamGraph>(response)
+}

@@ -235,6 +235,50 @@ class NetworkLocation(BaseModel):
     dhcp_dns_servers: List[str] = Field(default_factory=list)
 
 
+class StreamGraphPoint(BaseModel):
+    """One time bucket of a TCP stream graph (a = the side that sent first)."""
+
+    t: float  # seconds since capture start (bucket start)
+    ab_bps: float = 0.0
+    ba_bps: float = 0.0
+    ab_in_flight: Optional[int] = None  # max bytes in flight a -> b
+    ba_in_flight: Optional[int] = None
+    ab_window: Optional[int] = None  # smallest window b advertised (limits a -> b)
+    ba_window: Optional[int] = None
+    ab_retrans: int = 0
+    ba_retrans: int = 0
+
+
+class StreamGraphDirection(BaseModel):
+    bytes: int
+    data_packets: int
+    avg_bps: float
+    max_in_flight: int
+    retransmissions: int
+    loss_pct: float
+    window_full_pct: float  # time buckets with data where in flight reached the window
+    zero_window: int  # zero windows advertised by the receiver
+    # few_data | loss | receiver_window | sender
+    verdict: str
+
+
+class StreamGraph(BaseModel):
+    """Wireshark-style TCP stream graph of one conversation (analysis/stream_graph.py)."""
+
+    stream: int
+    a: str
+    b: str
+    start: float
+    duration: float
+    bucket_s: float
+    a_to_b: StreamGraphDirection
+    b_to_a: StreamGraphDirection
+    points: List[StreamGraphPoint]
+    # Handshake not in the capture: windows are the raw (unscaled) values.
+    window_scaling_unknown: bool = False
+    truncated: bool = False
+
+
 class TlsDecryption(BaseModel):
     """TLS decrypted with a key log sent with the upload (app/tls_keylog.py)."""
 
