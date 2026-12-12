@@ -56,28 +56,28 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-09.
+Última actualización: 2026-12-12.
 
 ### Publicado
 
-- **Versión 1.5.8** (commit `783ab87`), gratis bajo Apache 2.0. Paquete
-  `pcapanalyzer-1.5.8.tar.gz`, sha256
-  `904fdbfe8aa87952f9584025dd57947007f752445a8293349c3566f3840fc65b`
+- **Versión 1.5.9** (commit `cd55e6b`), gratis bajo Apache 2.0. Paquete
+  `pcapanalyzer-1.5.9.tar.gz`, sha256
+  `2b4d340c3a035750a65a9404b40d7cef5c0afc87edde1f638394208c0b7abcd0`
   (construido en el Mac; verificado en la descarga real de GitHub el
-  2026-12-09; en Gumroad queda un solo archivo, del mismo tamaño). Un build en Linux da otro sha256 del `.tar.gz`
+  2026-12-09; en Gumroad queda un solo archivo, del mismo tamaño, desde el 2026-12-12). Un build en Linux da otro sha256 del `.tar.gz`
   porque su gzip comprime distinto, pero el tar descomprimido es idéntico.
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.8
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.5.9
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub
     no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
-- **1.5.9 en preparación** (rama `release/1.5.9`): ejecutables descargados
+- Novedades de la 1.5.9: ejecutables descargados
   por HTTP con otro tipo (PR #72), comparar con una captura de referencia
   (PR #73), certificados TLS sospechosos (PR #74), SYN sin respuesta, RST
   al SYN-ACK, DHCP/RA piratas y pérdida de paquetes de la captura (PR #75),
   errores de inicio de sesión de Windows: Kerberos, SMB2, LDAP (PR #76).
-  39 detectores.
+  39 detectores. Lo fusionado después de cd55e6b (PR 77 en adelante) no está publicado.
 - Novedades de la 1.5.8: RADIUS, EAP y 802.1X (Access-Reject, servidor
   que no responde o tarda, CoA-NAK, método EAP rechazado, EAP-Failure,
   suplicante callado, EAPOL-Start sin respuesta; PR #68) y MTU fase 2 (MTU
@@ -101,7 +101,7 @@ Patrones que el motor debe detectar, con severidad:
   la IA sin «permitir contenido» ya no ve queries de URL en la información
   experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
   retransmisiones exige además 5 retransmisiones (PR #46).
-- 33 detectores en la 1.5.8, 39 en main. La beta alojada en Render se retiró el 2026-11-28.
+- 39 detectores en la 1.5.9. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
 ### Pendiente
