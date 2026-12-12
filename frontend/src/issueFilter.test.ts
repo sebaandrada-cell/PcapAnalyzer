@@ -163,3 +163,19 @@ test('network instability findings filter on their protocol or flow', () => {
   assert.equal(issueFilter(issue('routing_loop', { src: '10.9.9.9', dst: '172.16.5.5' })),
     'ip.src == 10.9.9.9 && ip.dst == 172.16.5.5')
 })
+
+test('VoIP issues map to SIP and RTP filters that compile', () => {
+  const cases: Array<[string, Record<string, unknown>, string]> = [
+    ['sip_call_failures', {}, 'sip'],
+    ['sip_register_failure', { registrar: '203.0.113.10' }, 'sip && ip.addr == 203.0.113.10'],
+    ['sip_no_response', { server: '203.0.113.10' }, 'sip && ip.addr == 203.0.113.10'],
+    ['rtp_one_way', { src: '192.168.1.50', dst: '203.0.113.10' }, 'rtp && ip.addr == 192.168.1.50 && ip.addr == 203.0.113.10'],
+    ['rtp_quality', { src: '192.168.1.50', dst: '203.0.113.10' }, 'rtp && ip.addr == 192.168.1.50 && ip.addr == 203.0.113.10'],
+  ]
+  for (const [type, evidence, expected] of cases) {
+    const filter = issueFilter(issue(type, evidence))
+    assert.equal(filter, expected)
+    assert.ok(compileFilter(filter!, new Set(['sip', 'rtp'])).ok, filter!)
+  }
+  assert.equal(issueFilter(issue('rtp_quality', {})), 'rtp')
+})

@@ -196,6 +196,12 @@ FIELDS: List[str] = [
     "tcp.analysis.initial_rtt",
     "smb2.time",
     "ldap.time",
+    # VoIP (analysis/voip.py). The Call-ID is hashed on arrival; From/To are
+    # not requested.
+    "sip.Method",
+    "sip.Status-Code",
+    "sip.CSeq.method",
+    "sip.Call-ID",
 ]
 # What one row of the packet list needs (analysis.engine.build_packet_row).
 ROW_FIELDS: List[str] = [

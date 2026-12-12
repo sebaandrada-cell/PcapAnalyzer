@@ -25,6 +25,7 @@ from .certs import CertInfo, der_from_field, fingerprint, parse_certificate
 from .winauth import WinAuthState, track as track_winauth
 from .topology import TopologyState, build as build_topology, track as track_topology
 from .stability import StabilityState, track as track_stability, track_loop
+from .voip import RtpStream, VoipState, collect_rtp_streams, track as track_voip
 from .response_split import ResponseSplitState, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
@@ -469,6 +470,8 @@ class CaptureState:
     truncated_sections: set = field(default_factory=set)
     # TCP streams with a protocol readable inside TLS (keys from a key log).
     tls_decrypted_streams: Set[int] = field(default_factory=set)
+    voip: VoipState = field(default_factory=VoipState)  # SIP dialogs (analysis/voip.py)
+    rtp_streams: List[RtpStream] = field(default_factory=list)  # second pass, -z rtp,streams
     # Packets whose fields could not be parsed (malformed capture); never fatal.
     skipped_packets: int = 0
     # Capture quality (analysis/quality.py)
@@ -1027,6 +1030,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     track_topology(state.topology, layers, chain, src, dst, ts)
     track_stability(state.stability, layers, chain, src, ts)
     track_response_split(state.response_split, layers, chain, src)
+    track_voip(state.voip, layers, chain, src, dst, ts, state.auth.pseudonym)
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")
@@ -1815,6 +1819,16 @@ def analyze_pcap(
             scan_executable_downloads(tshark_path, pcap_path, state, remaining, decode_as)
         else:
             state.truncated_sections.add("executable_downloads")
+    if state.voip.rtp_packets:
+        # Only captures with RTP pay for Wireshark's RTP stream analysis.
+        remaining = config.TSHARK_TIMEOUT_S - int(time.monotonic() - started)
+        complete = False
+        if remaining >= 5:
+            state.rtp_streams, complete = collect_rtp_streams(tshark_path, pcap_path, remaining, decode_as)
+        if not complete:
+            state.truncated_sections.add("rtp_streams")
+    if state.voip.truncated:
+        state.truncated_sections.add("voip")
     _drop_answered_retries(state)
     if state.auth.truncated:
         state.truncated_sections.add("auth")

@@ -96,6 +96,16 @@ _NEXT_STEP_BY_TYPE = {
                              "para ver qué cuenta falla y desde qué equipo.",
     "windows_auth_misconfig": "Corrige la configuración que indica el aviso (hora, SPN, "
                               "tipos de cifrado o firma LDAP) y repite la prueba.",
+    "sip_call_failures": "Mira el código SIP del aviso en el registro de llamadas de la centralita "
+                         "o del proveedor y prueba una llamada al mismo destino.",
+    "sip_no_response": "Comprueba que el firewall deja pasar el SIP hacia esa IP y puerto y "
+                       "desactiva el SIP ALG del router.",
+    "sip_register_failure": "Revisa usuario, contraseña y dominio SIP del teléfono contra los "
+                            "de la centralita o el proveedor.",
+    "rtp_one_way": "Desactiva el SIP ALG del router y revisa el NAT y la IP externa que anuncia "
+                   "la centralita en el SDP.",
+    "rtp_quality": "Captura cerca de quien recibe el audio para localizar el tramo con pérdidas "
+                   "y revisa la QoS (DSCP EF) del enlace.",
     "tls_legacy_version": "Habilita TLS 1.2 o 1.3 en el servidor y desactiva SSL 3.0, "
                           "TLS 1.0 y TLS 1.1.",
     "tls_suspicious_certificate": "Comprueba en el propio servidor qué certificado tiene "
@@ -208,6 +218,16 @@ _NEXT_STEP_BY_TYPE_EN = {
                              "see which account fails and from which computer.",
     "windows_auth_misconfig": "Fix the setting the finding points to (time, SPN, encryption "
                               "types or LDAP signing) and test again.",
+    "sip_call_failures": "Look up the SIP code from the finding in the call log of the PBX or "
+                         "the provider and place a test call to the same destination.",
+    "sip_no_response": "Check that the firewall lets SIP through to that IP and port and turn "
+                       "off the router's SIP ALG.",
+    "sip_register_failure": "Check the phone's SIP user, password and domain against the PBX "
+                            "or provider settings.",
+    "rtp_one_way": "Turn off the router's SIP ALG and check the NAT and the external IP the "
+                   "PBX announces in the SDP.",
+    "rtp_quality": "Capture close to the side receiving the audio to find the lossy stretch and "
+                   "check QoS (DSCP EF) on the link.",
     "tls_legacy_version": "Enable TLS 1.2 or 1.3 on the server and disable SSL 3.0, "
                           "TLS 1.0 and TLS 1.1.",
     "tls_suspicious_certificate": "Check on the server itself which certificate is "

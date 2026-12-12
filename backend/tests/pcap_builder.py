@@ -773,6 +773,90 @@ def build_download_packets():
     return pkts
 
 
+# --- VoIP (SIP + RTP) ----------------------------------------------------------
+PHONE = "192.168.1.50"
+PBX = "203.0.113.10"
+SILENT_PBX = "198.51.100.20"
+
+
+def sip_message(first_line: str, call_id: str, cseq: str, sdp=None, src: str = PHONE) -> bytes:
+    """A SIP message; ``sdp`` = (ip, audio port) adds an SDP body."""
+    body = ""
+    headers = [first_line, "Via: SIP/2.0/UDP %s:5060;branch=z9hG4bK%s" % (src, call_id),
+               "From: <sip:100@example.test>;tag=a1", "To: <sip:200@example.test>",
+               "Call-ID: %s" % call_id, "CSeq: %s" % cseq, "Max-Forwards: 70"]
+    if sdp:
+        ip, port = sdp
+        body = ("v=0\r\no=- 1 1 IN IP4 %s\r\ns=-\r\nc=IN IP4 %s\r\nt=0 0\r\n"
+                "m=audio %d RTP/AVP 0\r\na=rtpmap:0 PCMU/8000\r\n") % (ip, ip, port)
+        headers.append("Content-Type: application/sdp")
+    headers.append("Content-Length: %d" % len(body))
+    return ("\r\n".join(headers) + "\r\n\r\n" + body).encode()
+
+
+def rtp_packet(seq: int, timestamp: int, ssrc: int, payload_type: int = 0) -> bytes:
+    return struct.pack("!BBHII", 0x80, payload_type, seq & 0xFFFF, timestamp & 0xFFFFFFFF, ssrc) + b"\xff" * 160
+
+
+def build_voip_packets():
+    """SIP and RTP between a phone behind NAT (PHONE) and a PBX/provider:
+
+      * call-oneway: answered, audio only phone -> PBX (one-way audio).
+      * call-choppy: answered, audio both ways; phone -> PBX loses 1 packet in
+        10 and packets arrive in bursts of ten (loss + jitter; tshark
+        4.6 reports less jitter than 4.2 for the same packets).
+      * call-clean: answered after a 401 challenge, clean audio both ways.
+      * call-503: INVITE answered 503 (failed call).
+      * call-busy: 486 Busy Here (user side, not a failure).
+      * call-silent: INVITE to SILENT_PBX sent three times, never answered.
+      * REGISTER: 401 challenge (normal), then 403 Forbidden.
+    """
+    def frame(payload: bytes) -> bytes:
+        return MAC_B + MAC_A + b"\x08\x00" + payload
+
+    def sip(t, src, dst, message):
+        return (t, frame(udp(src, dst, 5060, 5060, message)))
+
+    pkts = []
+
+    def call(t0, call_id, phone_port, pbx_port, both=True, loss_every=0, bursts=False, challenge=False):
+        t = t0
+        if challenge:
+            pkts.append(sip(t, PHONE, PBX, sip_message("INVITE sip:200@example.test SIP/2.0", call_id, "1 INVITE", (PHONE, phone_port))))
+            pkts.append(sip(t + 0.02, PBX, PHONE, sip_message("SIP/2.0 401 Unauthorized", call_id, "1 INVITE", src=PBX)))
+            t += 0.05
+        pkts.append(sip(t, PHONE, PBX, sip_message("INVITE sip:200@example.test SIP/2.0", call_id, "2 INVITE", (PHONE, phone_port))))
+        pkts.append(sip(t + 0.03, PBX, PHONE, sip_message("SIP/2.0 100 Trying", call_id, "2 INVITE", src=PBX)))
+        pkts.append(sip(t + 0.05, PBX, PHONE, sip_message("SIP/2.0 200 OK", call_id, "2 INVITE", (PBX, pbx_port), src=PBX)))
+        pkts.append(sip(t + 0.06, PHONE, PBX, sip_message("ACK sip:200@example.test SIP/2.0", call_id, "2 ACK")))
+        for i in range(250):
+            ts = t + 0.1 + i * 0.02
+            if not (loss_every and i and i % loss_every == 0):
+                # Bursts: groups of ten held back and released together (no reordering).
+                delay = (9 - i % 10) * 0.02 if bursts else 0.0
+                pkts.append((ts + delay, frame(udp(PHONE, PBX, phone_port, pbx_port,
+                                                   rtp_packet(1000 + i, 8000 + 160 * i, 0x1111AAAA)))))
+            if both:
+                pkts.append((ts + 0.001, frame(udp(PBX, PHONE, pbx_port, phone_port,
+                                                   rtp_packet(5000 + i, 1000 + 160 * i, 0x2222BBBB)))))
+
+    call(100.0, "call-oneway", 40000, 50000, both=False)
+    call(110.0, "call-choppy", 40002, 50002, loss_every=10, bursts=True)
+    call(120.0, "call-clean", 40004, 50004, challenge=True)
+    pkts.append(sip(130.0, PHONE, PBX, sip_message("INVITE sip:300@example.test SIP/2.0", "call-503", "1 INVITE", (PHONE, 40006))))
+    pkts.append(sip(130.05, PBX, PHONE, sip_message("SIP/2.0 503 Service Unavailable", "call-503", "1 INVITE", src=PBX)))
+    pkts.append(sip(131.0, PHONE, PBX, sip_message("INVITE sip:400@example.test SIP/2.0", "call-busy", "1 INVITE", (PHONE, 40008))))
+    pkts.append(sip(131.05, PBX, PHONE, sip_message("SIP/2.0 486 Busy Here", "call-busy", "1 INVITE", src=PBX)))
+    for n, delay in enumerate((0.0, 0.5, 1.5)):
+        pkts.append(sip(132.0 + delay, PHONE, SILENT_PBX, sip_message("INVITE sip:500@example.test SIP/2.0", "call-silent", "1 INVITE", (PHONE, 40010))))
+    pkts.append(sip(140.0, PHONE, PBX, sip_message("REGISTER sip:example.test SIP/2.0", "reg-1", "1 REGISTER")))
+    pkts.append(sip(140.02, PBX, PHONE, sip_message("SIP/2.0 401 Unauthorized", "reg-1", "1 REGISTER", src=PBX)))
+    pkts.append(sip(140.05, PHONE, PBX, sip_message("REGISTER sip:example.test SIP/2.0", "reg-1", "2 REGISTER")))
+    pkts.append(sip(140.07, PBX, PHONE, sip_message("SIP/2.0 403 Forbidden", "reg-1", "2 REGISTER", src=PBX)))
+    pkts.sort(key=lambda p: p[0])
+    return pkts
+
+
 def write_pcap(path: str, packets=None) -> None:
     if packets is None:
         packets = build_sample_packets()
