@@ -279,6 +279,20 @@ class StreamGraph(BaseModel):
     truncated: bool = False
 
 
+class AiVisibility(BaseModel):
+    """What the AI agent may read, straight from the lists that enforce it
+    (app/agent/fields.py and app/agent/masking.py)."""
+
+    header_prefixes: List[str]  # fields readable without the content switch
+    filter_prefixes: List[str]  # also usable in filters (values not returned)
+    content_fields: List[str]  # need the content switch
+    query_hidden_fields: List[str]  # URL fields: path kept, query hidden
+    hidden_info_protocols: List[str]  # Info column hidden (login commands)
+    masked_headers: List[str]  # masked in followed streams even with content on
+    masked_parameters: List[str]
+    masked_schemes: List[str]
+
+
 class TlsDecryption(BaseModel):
     """TLS decrypted with a key log sent with the upload (app/tls_keylog.py)."""
 
