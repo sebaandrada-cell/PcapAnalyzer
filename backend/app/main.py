@@ -15,7 +15,6 @@ import zlib
 from contextlib import asynccontextmanager
 from typing import Awaitable, Callable, List, Optional
 
-import zstandard
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -39,6 +38,9 @@ from .models import AnalysisResult
 from .sessions import session_info, session_store
 from .report import build_report
 from .supabase_jobs import shared_job_store
+from .capture_files import (
+    GZIP_PREFIX, ZSTD_MAGIC, CaptureFileError, decompress_zstd, looks_like_capture,
+)
 from .decode_as import DecodeAsError, parse_rules as parse_decode_as
 from .tls_keylog import KeylogError, inject_keys, parse_keylog
 from .tshark import (
@@ -50,78 +52,19 @@ from .tshark import (
 )
 from .i18n import current_lang, lang_from_header, reset_lang, set_lang, tr
 
-# Accepted capture magic numbers. Kept as an allowlist on purpose: it is a
-# cheap defense-in-depth gate in front of tshark's dissector attack surface,
-# so an obviously-wrong upload (an image, a PDF) is rejected before tshark ever
-# parses it. tshark itself remains the authority on whether the bytes are a
-# real capture.
-#   - classic pcap, micro/nanosecond resolution, both endians
-#   - pcapng section header block
-#   - gzip: tshark reads .pcap.gz / .pcapng.gz natively (very common export)
-#   - zstd: Wireshark 5.0 can save captures compressed with Zstandard. Not
-#     every tshark build reads them (Ubuntu's 4.2 does not), so they are
-#     decompressed here and tshark gets a plain capture.
-_PCAP_MAGICS = {
-    b"\xa1\xb2\xc3\xd4",
-    b"\xd4\xc3\xb2\xa1",
-    b"\xa1\xb2\x3c\x4d",
-    b"\x4d\x3c\xb2\xa1",
-    b"\x0a\x0d\x0d\x0a",  # pcapng section header block
-    b"\x1f\x8b\x08\x00",  # gzip (deflate, no flags) — e.g. capture.pcap.gz
-}
-
-# gzip only pins the first two bytes + method; the 4th byte (flags) varies, so
-# match on the 3-byte prefix for the gzip case.
-_GZIP_PREFIX = b"\x1f\x8b\x08"
-_ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
-
-
-def _looks_like_capture(head: bytes) -> bool:
-    return head[:4] in _PCAP_MAGICS or head[:3] == _GZIP_PREFIX or head[:4] == _ZSTD_MAGIC
+# Capture magics and the .zst expansion live in app/capture_files.py, shared
+# with the local MCP server.
+_GZIP_PREFIX = GZIP_PREFIX
+_ZSTD_MAGIC = ZSTD_MAGIC
+_looks_like_capture = looks_like_capture
 
 
 def _decompress_zstd(path: str) -> str:
-    """Expand a .zst upload into a new temp file holding a pcap or pcapng.
-
-    The expanded size is capped like gzip's, and the result must start with a
-    pcap/pcapng magic: a zstd file wrapping anything else is rejected.
-    """
-    max_expanded = config.MAX_DECOMPRESSED_MB * 1024 * 1024
-    out = tempfile.NamedTemporaryFile(suffix=".pcap", delete=False)
     try:
-        expanded = 0
-        head = b""
-        try:
-            with open(path, "rb") as compressed, \
-                    zstandard.ZstdDecompressor().stream_reader(compressed, read_across_frames=True) as reader:
-                while chunk := reader.read(1024 * 1024):
-                    expanded += len(chunk)
-                    if expanded > max_expanded:
-                        raise HTTPException(
-                            status_code=413,
-                            detail=tr("La captura zstd supera el máximo descomprimido de %d MB.", "The zstd capture exceeds the %d MB uncompressed maximum.")
-                            % config.MAX_DECOMPRESSED_MB,
-                        )
-                    if len(head) < 4:
-                        head += chunk[:4 - len(head)]
-                    out.write(chunk)
-        except zstandard.ZstdError as exc:
-            raise HTTPException(
-                status_code=400,
-                detail=tr("El archivo zstd no contiene una captura comprimida válida.", "The zstd file does not contain a valid compressed capture."),
-            ) from exc
-        # _PCAP_MAGICS also lists gzip: a .gz inside a .zst is not accepted.
-        if head[:4] not in _PCAP_MAGICS or head[:3] == _GZIP_PREFIX:
-            raise HTTPException(
-                status_code=400,
-                detail=tr("El archivo zstd no contiene una captura .pcap o .pcapng.", "The zstd file does not contain a .pcap or .pcapng capture."),
-            )
-        out.close()
-        return out.name
-    except Exception:
-        out.close()
-        os.unlink(out.name)
-        raise
+        return decompress_zstd(path)
+    except CaptureFileError as exc:
+        raise HTTPException(status_code=exc.status, detail=tr(exc.es, exc.en)) from exc
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):

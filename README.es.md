@@ -207,6 +207,18 @@ pueden hacer preguntas de seguimiento por `POST /sessions/{id}/chat` (SSE).
   0,05-0,25 €. Pendiente de confirmar con mediciones reales; el evento `usage` del chat
   devuelve los tokens exactos de cada pregunta.
 
+### Modo MCP: desde el asistente IA del técnico
+
+`python -m app.mcp_server` arranca PcapAnalyzer como servidor MCP local (stdio), para
+usar los detectores desde Claude Desktop, Claude Code u otro cliente MCP sin subir la
+captura: el servidor la lee del disco donde está. Expone `analyze_capture` (devuelve
+un `capture_id`, el resumen, la calidad de la captura y los avisos), las seis
+herramientas de la investigación con IA y `tcp_stream_graph`. El contenido de los
+paquetes queda oculto con las mismas reglas que en la web; solo se ve si se arranca
+con `--allow-content`, que pone la persona en la configuración de su cliente y no el
+modelo. `--root` limita las carpetas legibles. Necesita Python 3.10+ y
+`requirements-mcp.txt`. Instalación y configuración en [docs/mcp.md](docs/mcp.md).
+
 ### Informe PDF y capturas grandes (Fase 4)
 
 - `POST /report` — genera un **informe PDF** en el idioma de la interfaz (ES/EN) (resumen, problemas con severidad, diagnóstico IA si se generó, protocolos, top talkers, conversaciones, túneles) listo para entregar a un cliente. En la UI: botón "⇩ Exportar informe" de la cabecera.
