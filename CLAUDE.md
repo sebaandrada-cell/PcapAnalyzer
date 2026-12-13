@@ -71,6 +71,10 @@ Patrones que el motor debe detectar, con severidad:
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub no).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- **1.7.0 en preparación** (PR #92 a #94): Wi-Fi ampliado (4-way handshake
+  fallido, roaming lento, velocidad baja, canal saturado), menú de secciones y
+  «Problemas detectados» clicable con vistas guiada y técnica, exportación CSV
+  y PNG. 51 detectores; `verify-bundle.sh` sigue en 24 comprobaciones.
 - Novedades de la 1.6.0 (PR #77 a #88): asistente
   de captura, dónde está enchufada la captura (LLDP/CDP), inestabilidad de red
   (STP, HSRP/VRRP, OSPF, bucles), red o servidor, Decode As, descifrado HTTPS
