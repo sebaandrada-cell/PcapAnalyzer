@@ -866,11 +866,14 @@ FAR_CLIENT = bytes.fromhex("0200000000c2")
 REFUSED_CLIENT = bytes.fromhex("0200000000c3")
 
 
-def radiotap(signal_dbm: int, channel_mhz: int = 2437) -> bytes:
-    """Radiotap header with Channel and dBm antenna signal."""
+def radiotap(signal_dbm: int, channel_mhz: int = 2437, rate_mbps: float = 0) -> bytes:
+    """Radiotap header with Channel and dBm antenna signal, and Rate if given."""
     present = (1 << 3) | (1 << 5)
-    # channel (u16 freq + u16 flags, 2-byte aligned at offset 8) + signal (s8)
+    # channel (u16 freq + u16 flags, 2-byte aligned) + signal (s8)
     body = struct.pack("<HHb", channel_mhz, 0x00A0, signal_dbm)
+    if rate_mbps:
+        present |= 1 << 2
+        body = struct.pack("<BB", int(rate_mbps * 2), 0) + body  # rate (u8, 500 kbit/s units) + pad
     return struct.pack("<BBHI", 0, 0, 8 + len(body), present) + body
 
 
@@ -917,6 +920,108 @@ def build_wifi_packets():
         pkts.append((1007.0 + n, wlan_mgmt(0x01, AP, REFUSED_CLIENT, AP, struct.pack("<HHH", 0x0401, 17, 0))))
     for n in range(40):
         pkts.append((1010.0 + n * 0.02, wlan_mgmt(0x0C, ROGUE_AP, MAC_BCAST, ROGUE_AP, struct.pack("<H", 7))))
+    pkts.sort(key=lambda p: p[0])
+    return pkts
+
+
+AP2 = bytes.fromhex("0200000000a3")
+NEIGHBOUR_AP = bytes.fromhex("0200000000a4")
+WRONG_PSK_CLIENT = bytes.fromhex("0200000000c4")
+ROAMING_CLIENT = bytes.fromhex("0200000000c5")
+SLOW_CLIENT = bytes.fromhex("0200000000c6")
+FAST_CLIENT = bytes.fromhex("0200000000c7")
+SSID = b"SecretNet"
+NONCE, MIC = b"\x5a" * 32, b"\x6b" * 16
+# EAPOL-Key Key Information of the 4-way handshake messages (HMAC-SHA1-AES).
+KEY_M1, KEY_M2, KEY_M3, KEY_M4 = 0x008A, 0x010A, 0x13CA, 0x030A
+RATES = b"\x01\x04\x82\x84\x8b\x96"  # Supported Rates element; no SSID in (re)association
+
+
+def wlan_payload(src: bytes, dst: bytes, from_ap: bool, ethertype: int, payload: bytes,
+                 seq: int = 0, rate: float = 0, channel_mhz: int = 2437) -> bytes:
+    """A data frame between an access point and a client."""
+    flags = 0x02 if from_ap else 0x01
+    addrs = (dst, src, src) if from_ap else (dst, src, dst)
+    llc = b"\xaa\xaa\x03\x00\x00\x00" + struct.pack("!H", ethertype)
+    return radiotap(-50, channel_mhz, rate) + wlan_header(0x20, flags, *addrs, seq=seq) + llc + payload
+
+
+def eapol_key(src: bytes, dst: bytes, key_info: int, replay: int, channel_mhz: int = 2437) -> bytes:
+    from_ap = bool(key_info & 0x0080)
+    body = (struct.pack("!BHHQ", 2, key_info, 16, replay) + NONCE + b"\x00" * 16 + b"\x00" * 8
+            + b"\x00" * 8 + (MIC if key_info & 0x0100 else b"\x00" * 16) + struct.pack("!H", 0))
+    eapol = struct.pack("!BBH", 2, 3, len(body)) + body
+    return wlan_payload(src, dst, from_ap, 0x888E, eapol, channel_mhz=channel_mhz)
+
+
+def eap_packet(src: bytes, dst: bytes, from_ap: bool, code: int, ident: int, channel_mhz: int) -> bytes:
+    eap = struct.pack("!BBHBB", code, ident, 6, 25, 0x20 if code == 1 else 0)  # PEAP, no identity
+    return wlan_payload(src, dst, from_ap, 0x888E, struct.pack("!BBH", 2, 0, len(eap)) + eap,
+                        channel_mhz=channel_mhz)
+
+
+def handshake(pkts, ap: bytes, client: bytes, t: float, channel_mhz: int = 2437, step: float = 0.01) -> float:
+    for n, info in enumerate((KEY_M1, KEY_M2, KEY_M3, KEY_M4)):
+        src, dst = (ap, client) if info & 0x0080 else (client, ap)
+        pkts.append((t + n * step, eapol_key(src, dst, info, 1 + n // 2, channel_mhz)))
+    return t + 3 * step
+
+
+def beacon(ap: bytes, channel: int, utilisation=None, stations: int = 0) -> bytes:
+    tags = struct.pack("BB", 0, len(SSID)) + SSID + b"\x01\x04\x82\x84\x8b\x96" + struct.pack("BBB", 3, 1, channel)
+    if utilisation is not None:
+        tags += struct.pack("<BBHBH", 11, 5, stations, utilisation, 0)
+    mhz = 2407 + 5 * channel
+    body = struct.pack("<QHH", 0, 100, 0x0431) + tags
+    return radiotap(-60, mhz) + wlan_header(0x08, 0, MAC_BCAST, ap, ap) + body
+
+
+def build_wifi_more_packets():
+    """Handshakes, roaming and airtime in one monitor-mode capture:
+
+      * AP (channel 6) beacons with QBSS Load 200/255 (78 %), 12 clients;
+        AP2 (channel 11) at 50/255; NEIGHBOUR_AP beacons on channel 6 without
+        the element. All beacons carry the SSID ``SecretNet``.
+      * WRONG_PSK_CLIENT answers message 1 four times and the AP never sends
+        message 3, then deauthenticates it with reason 15.
+      * ROAMING_CLIENT completes a handshake with AP, roams to AP2 with a full
+        802.1X login (EAP) and a handshake, 400 ms in all, and back to AP with
+        802.11r (Fast Transition) in 20 ms.
+      * SLOW_CLIENT sends 150 data frames at 1 Mbit/s, FAST_CLIENT 150 at 54.
+    """
+    pkts = []
+    for n in range(20):
+        t = 2000.0 + n * 0.1024
+        pkts.append((t, beacon(AP, 6, 200, 12)))
+        pkts.append((t + 0.01, beacon(AP2, 11, 50, 3)))
+        pkts.append((t + 0.02, beacon(NEIGHBOUR_AP, 6)))
+    for n in range(4):
+        t = 2001.0 + n * 1.0
+        pkts.append((t, eapol_key(AP, WRONG_PSK_CLIENT, KEY_M1, 1 + n)))
+        pkts.append((t + 0.01, eapol_key(WRONG_PSK_CLIENT, AP, KEY_M2, 1 + n)))
+    pkts.append((2005.0, wlan_mgmt(0x0C, AP, WRONG_PSK_CLIENT, AP, struct.pack("<H", 15))))
+    # Roaming client: joins AP, then roams to AP2 (slow, full 802.1X) and back with FT.
+    handshake(pkts, AP, ROAMING_CLIENT, 2006.0)
+    t = 2007.0
+    pkts.append((t, wlan_mgmt(0x02, ROAMING_CLIENT, AP2, AP2, struct.pack("<HH", 0x0431, 10) + AP + RATES)))
+    pkts.append((t + 0.005, wlan_mgmt(0x03, AP2, ROAMING_CLIENT, AP2, struct.pack("<HHH", 0x0431, 0, 1) + RATES)))
+    for n in range(5):
+        pkts.append((t + 0.05 + n * 0.06, eap_packet(AP2, ROAMING_CLIENT, True, 1, n, 2462)))
+        pkts.append((t + 0.08 + n * 0.06, eap_packet(ROAMING_CLIENT, AP2, False, 2, n, 2462)))
+    end = handshake(pkts, AP2, ROAMING_CLIENT, 2007.37, 2462)
+    assert abs(end - 2007.40) < 1e-9
+    pkts.append((2007.45, wlan_payload(ROAMING_CLIENT, AP2, False, 0x0800, udp("10.20.0.5", "10.20.0.1", 5000, 5001, b"y" * 32), rate=54, channel_mhz=2462)))
+    t = 2009.0
+    pkts.append((t, wlan_mgmt(0x0B, ROAMING_CLIENT, AP, AP, struct.pack("<HHH", 2, 1, 0))))
+    pkts.append((t + 0.005, wlan_mgmt(0x0B, AP, ROAMING_CLIENT, AP, struct.pack("<HHH", 2, 2, 0))))
+    pkts.append((t + 0.01, wlan_mgmt(0x02, ROAMING_CLIENT, AP, AP, struct.pack("<HH", 0x0431, 10) + AP2 + RATES)))
+    pkts.append((t + 0.02, wlan_mgmt(0x03, AP, ROAMING_CLIENT, AP, struct.pack("<HHH", 0x0431, 0, 1) + RATES)))
+    for i in range(150):
+        t = 2010.0 + i * 0.01
+        data = udp("10.20.0.6", "10.20.0.1", 5000, 5001, b"z" * 32, ip_id=i)
+        pkts.append((t, wlan_payload(SLOW_CLIENT, AP, False, 0x0800, data, seq=i, rate=1)))
+        data = udp("10.20.0.7", "10.20.0.1", 5000, 5001, b"z" * 32, ip_id=i)
+        pkts.append((t + 0.005, wlan_payload(FAST_CLIENT, AP, False, 0x0800, data, seq=i, rate=54)))
     pkts.sort(key=lambda p: p[0])
     return pkts
 

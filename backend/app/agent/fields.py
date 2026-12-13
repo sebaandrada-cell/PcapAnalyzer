@@ -26,6 +26,10 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     # 802.11 headers and radio data (monitor-mode captures); not the SSID.
     "wlan.fc.", "wlan.ta", "wlan.ra", "wlan.sa", "wlan.da", "wlan.bssid",
     "wlan.fixed.reason_code", "wlan.fixed.status_code", "wlan_radio.",
+    "wlan.fixed.auth.alg", "wlan.qbss.",
+    # 4-way handshake message number and flags only: never the nonces, MIC or
+    # key data, which allow an offline attack on the WPA passphrase.
+    "wlan_rsna_eapol.keydes.msgnr", "wlan_rsna_eapol.keydes.key_info",
     # Certificate headers (validity, serial, algorithms, extensions, DNS names).
     # The names in the subject and issuer (x509sat) count as content: in a
     # client certificate they name a person or a device.

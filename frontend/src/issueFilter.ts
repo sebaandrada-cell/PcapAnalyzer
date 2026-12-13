@@ -130,7 +130,14 @@ export function issueFilter(issue: Issue): string | null {
   if (issue.type === 'arp_storm') return 'arp && _ws.col.info contains "Who has"'
   if (issue.type === 'stp_topology_change') return 'stp'
   // The packet list has no MAC column for 802.11 frames: filter by frame kind.
-  if (issue.type === 'wifi_retries' || issue.type === 'wifi_weak_signal') return 'wlan'
+  if (issue.type === 'wifi_retries' || issue.type === 'wifi_weak_signal' || issue.type === 'wifi_low_data_rate') {
+    return 'wlan'
+  }
+  if (issue.type === 'wifi_handshake_failure') return 'eapol'
+  if (issue.type === 'wifi_slow_roaming') {
+    return 'wlan && _ws.col.info matches "Reassociation|Authentication|Key|EAP"'
+  }
+  if (issue.type === 'wifi_channel_busy') return 'wlan && _ws.col.info contains "Beacon"'
   if (issue.type === 'wifi_disconnects' || issue.type === 'wifi_deauth_flood') {
     return 'wlan && _ws.col.info matches "Deauthentication|Disassociate"'
   }

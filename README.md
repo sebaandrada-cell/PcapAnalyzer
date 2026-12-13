@@ -13,7 +13,7 @@ It runs on your own machine, so captures never leave your network.
 
 ## What it does
 
-- **48 detectors** that run on every capture, each with a severity and a next step:
+- **51 detectors** that run on every capture, each with a severity and a next step:
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Path: PMTUD black holes, low MSS, IP fragmentation, ICMP errors, routing loops,
@@ -33,8 +33,10 @@ It runs on your own machine, so captures never leave your network.
     adjacencies being rebuilt or flapping, and routing loops.
   - Voice (SIP / RTP): failed or unanswered calls, one-way audio, and RTP streams with
     loss or jitter.
-  - Wi-Fi (monitor-mode captures): many retries or a weak signal per station, and
-    disconnections, rejected connections and deauthentication floods.
+  - Wi-Fi (monitor-mode captures): many retries, a weak signal or a very low data rate
+    per station, 4-way handshakes that fail (a wrong passphrase), slow roaming,
+    channels the access points report as busy, and disconnections, rejected
+    connections and deauthentication floods.
   - Tunnels: IPsec (IKE and ESP), WireGuard, OpenVPN, GRE, L2TP and Teredo that are
     one-way, never answer a handshake or keep renegotiating.
   - Security: port scans and sweeps, cleartext logins (FTP, POP3, IMAP, SMTP AUTH,

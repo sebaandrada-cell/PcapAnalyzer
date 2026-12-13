@@ -19,7 +19,7 @@ wireapp/
 │   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
 │   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
 │   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
-│   │   └── detectors/        # 48 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   │   └── detectors/        # 51 módulos, uno por patrón (lista en __init__.py: DETECTORS)
 │   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
@@ -356,6 +356,10 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `wifi_disconnects` | Desautenticaciones y desasociaciones por emisor y código de motivo (IEEE 802.11, tabla 9-49); el cliente que se va (3, 8) no cuenta | `info`; `warning` desde `WIFI_DISCONNECT_WARN` (5) o con motivos de clave o 802.1X (14, 15, 16, 23) |
 | `wifi_join_refused` | Respuestas de autenticación o asociación con estado de error (AP lleno, velocidades, PMKID…), por punto de acceso | `warning` |
 | `wifi_deauth_flood` | Un emisor con `WIFI_DEAUTH_FLOOD_PER_S` (20) o más desautenticaciones en un segundo: ataque de desautenticación o WIPS conteniendo un AP | `critical` |
+| `wifi_handshake_failure` | 4-way handshake (WPA2/WPA3) que no pasa del mensaje 2: el AP vuelve a empezar en vez de mandar el mensaje 3, casi siempre por una contraseña incorrecta. Por AP y cliente, desde `WIFI_HANDSHAKE_FAIL_MIN` (2) intentos. Solo se leen los bits de Key Information, nunca los nonces ni el MIC. Un cliente que no contesta al mensaje 1 sale como `info` | `warning`; `info` si al final completó alguno |
+| `wifi_slow_roaming` | Roaming por cliente: desde la petición de reasociación (o la autenticación 802.11r previa) hasta que puede mandar datos (fin del handshake, respuesta con 802.11r o primer dato en red abierta). Avisa desde `WIFI_ROAM_SLOW_MS` (150 ms) e indica si repitió el 802.1X completo con el RADIUS | `warning`; `critical` desde `WIFI_ROAM_CRIT_MS` (1000 ms) |
+| `wifi_low_data_rate` | Emisor cuya velocidad mediana en tramas de datos (radiotap) es menor que `WIFI_LOW_RATE_MBPS` (12 Mbit/s), con al menos `WIFI_MIN_DATA_FRAMES` tramas: ocupa el aire y frena el canal | `warning` |
+| `wifi_channel_busy` | Ocupación del canal que el propio AP anuncia en sus balizas (elemento QBSS Load) desde `WIFI_CHANNEL_BUSY_WARN_PCT` (50 %) de media, con al menos `WIFI_MIN_BEACONS` (10) balizas; dice cuántos otros AP se oyen en el mismo canal. No se lee el SSID | `warning`; `critical` desde `WIFI_CHANNEL_BUSY_CRIT_PCT` (80 %) |
 | `tls_legacy_version` | El servidor negocia SSL 3.0, TLS 1.0 o TLS 1.1 (versión del ServerHello), por servidor | `warning` |
 | `tls_suspicious_certificate` | Certificado del servidor (solo TLS 1.2 o anterior; en 1.3 va cifrado) caducado o aún no válido, con un nombre que no coincide con el SNI, con la organización por defecto de OpenSSL («Internet Widgits Pty Ltd») o autofirmado; solo autofirmado es `info`. Nunca se lee el certificado del cliente | `info` / `warning` |
 

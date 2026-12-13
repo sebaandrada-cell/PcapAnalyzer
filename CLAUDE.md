@@ -127,6 +127,9 @@ Patrones que el motor debe detectar, con severidad:
    `WIFI_*`) fijados con capturas sintéticas. Recalibrar con una llamada real
    de centralita y con una captura Wi-Fi real en modo monitor (macOS lo
    permite). tshark 4.6 da como un tercio menos de jitter que 4.2.
+   Ampliación Wi-Fi sin publicar (4-way handshake, roaming, velocidad baja,
+   canal saturado): umbrales `WIFI_HANDSHAKE_*`, `WIFI_ROAM_*`,
+   `WIFI_LOW_RATE_MBPS` y `WIFI_CHANNEL_BUSY_*` también provisionales.
 7. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
    y `VITE_GOOGLE_LOGIN`, y pausar el proyecto Supabase de la beta.
 

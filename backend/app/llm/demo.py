@@ -116,6 +116,14 @@ _NEXT_STEP_BY_TYPE = {
                          "tipo de seguridad que exige.",
     "wifi_deauth_flood": "Localiza el emisor con el WIPS o el controlador y activa PMF (802.11w) "
                          "obligatorio o WPA3.",
+    "wifi_handshake_failure": "Vuelve a escribir la contraseña Wi-Fi en ese equipo y compárala "
+                              "con la del SSID en el AP; con 802.1X, mira el log del RADIUS.",
+    "wifi_slow_roaming": "Activa 802.11r (FT) u OKC en el SSID y comprueba que el cliente lo "
+                         "admita.",
+    "wifi_low_data_rate": "Sube la velocidad mínima del SSID (quita 1-11 Mbit/s) y revisa la "
+                          "señal de ese equipo.",
+    "wifi_channel_busy": "Reparte los AP en canales que no se pisen, baja la potencia o pasa los "
+                         "clientes a 5 GHz.",
     "tls_legacy_version": "Habilita TLS 1.2 o 1.3 en el servidor y desactiva SSL 3.0, "
                           "TLS 1.0 y TLS 1.1.",
     "tls_suspicious_certificate": "Comprueba en el propio servidor qué certificado tiene "
@@ -247,6 +255,13 @@ _NEXT_STEP_BY_TYPE_EN = {
     "wifi_join_refused": "Check the AP's client limit, basic rates and required security type.",
     "wifi_deauth_flood": "Locate the sender with the WIPS or controller and make PMF (802.11w) "
                          "mandatory or use WPA3.",
+    "wifi_handshake_failure": "Retype the Wi-Fi passphrase on that device and compare it with the "
+                              "SSID's on the AP; with 802.1X, check the RADIUS log.",
+    "wifi_slow_roaming": "Enable 802.11r (FT) or OKC on the SSID and check the client supports it.",
+    "wifi_low_data_rate": "Raise the SSID's minimum rate (drop 1-11 Mbit/s) and check that "
+                          "device's signal.",
+    "wifi_channel_busy": "Spread the APs over non-overlapping channels, lower their power or move "
+                         "clients to 5 GHz.",
     "tls_legacy_version": "Enable TLS 1.2 or 1.3 on the server and disable SSL 3.0, "
                           "TLS 1.0 and TLS 1.1.",
     "tls_suspicious_certificate": "Check on the server itself which certificate is "
