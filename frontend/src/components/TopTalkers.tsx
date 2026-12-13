@@ -21,7 +21,7 @@ export default function TopTalkers({ result, names, onSelect }: Props) {
   }
 
   return (
-    <div className="card">
+    <div className="card" data-export="talkers">
       <h2 className="card-title">{t('talkers.title')}</h2>
       <ul className="row-list">
         {talkers.map((talker) => (

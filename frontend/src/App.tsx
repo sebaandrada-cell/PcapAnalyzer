@@ -155,7 +155,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         onCompare={demo ? undefined : handleCompare}
         comparing={comparing}
       />
-      <SectionNav sections={sections} issues={result.issues} />
+      <SectionNav sections={sections} issues={result.issues} result={result} />
       {compareError && (
         <div className="upload-error" role="alert">
           {t('compare.failed', { error: compareError })}
@@ -232,6 +232,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           onSelect={handleIssueSelect}
           onShowPackets={showPackets}
           severityRequest={severityRequest}
+          captureName={result.file.name}
         />
       </div>
       <div className="footer-note">

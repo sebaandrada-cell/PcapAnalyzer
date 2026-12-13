@@ -26,7 +26,7 @@ export default function ProtocolBars({ protocols }: { protocols: ProtocolStat[] 
   const maxPct = Math.max(...rows.map((r) => r.pct), 1)
 
   return (
-    <div className="card">
+    <div className="card" data-export="protocols">
       <h2 className="card-title">{t('protocols.title')}</h2>
       {rows.map((row) => (
         <div className="proto-row" key={row.name}>
