@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { AnalysisResult, Issue, TopTalker } from './api'
+import type { AnalysisResult, Issue, Severity, TopTalker } from './api'
 import { ASYNC_THRESHOLD_BYTES, analyzePcap, analyzePcapAsync, deleteSession } from './api'
 import CaptureProperties from './components/CaptureProperties'
 import ComparisonPanel from './components/ComparisonPanel'
@@ -23,6 +23,8 @@ import OsiCoverage from './components/OsiCoverage'
 import ProtocolBars from './components/ProtocolBars'
 import InvestigationPanel from './components/InvestigationPanel'
 import SettingsBar from './components/SettingsBar'
+import SectionNav from './components/SectionNav'
+import { SECTION_TARGET, jumpToSection, navSections } from './sectionNav'
 import TopTalkers from './components/TopTalkers'
 import TrafficChart from './components/TrafficChart'
 import UploadScreen from './components/UploadScreen'
@@ -52,6 +54,14 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const [comparing, setComparing] = useState(false)
   const [compareError, setCompareError] = useState<string | null>(null)
   const names = useMemo(() => nameMap(result?.resolved_names), [result])
+  const [severityRequest, setSeverityRequest] = useState<{ severity: Severity | null; id: number } | null>(null)
+  const sections = useMemo(() => (result ? navSections(result, reference !== null) : []), [result, reference])
+
+  // From the "Problems detected" card: filter the list and take the user there.
+  const goToIssues = useCallback((severity: Severity | null) => {
+    setSeverityRequest({ severity, id: Date.now() })
+    window.setTimeout(() => jumpToSection(SECTION_TARGET.issues), 0)
+  }, [])
 
   // Put a display filter in the packet list (from an issue, the expert table or a conversation).
   const showPackets = useCallback((text: string) => {
@@ -145,15 +155,21 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         onCompare={demo ? undefined : handleCompare}
         comparing={comparing}
       />
+      <SectionNav sections={sections} issues={result.issues} />
       {compareError && (
         <div className="upload-error" role="alert">
           {t('compare.failed', { error: compareError })}
         </div>
       )}
       {reference && (
-        <ComparisonPanel current={result} reference={reference} onClose={() => setReference(null)} />
+        <div id={SECTION_TARGET.compare} className="nav-target" tabIndex={-1}>
+          <ComparisonPanel current={result} reference={reference} onClose={() => setReference(null)} />
+        </div>
       )}
-      <CaptureQuality quality={result.capture_quality} />
+      <div id={SECTION_TARGET.quality} className="nav-target" tabIndex={-1}>
+        <CaptureQuality quality={result.capture_quality} />
+      </div>
+      <div id={SECTION_TARGET.investigation} className="nav-target" tabIndex={-1}>
       <InvestigationPanel
         result={result}
         demo={Boolean(demo)}
@@ -163,7 +179,10 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         onReportText={setReportText}
         onSessionDeleted={() => resetAll(true)}
       />
-      <MetricCards result={result} />
+      </div>
+      <div id={SECTION_TARGET.summary} className="nav-target" tabIndex={-1}>
+        <MetricCards result={result} onGoToIssues={goToIssues} />
+      </div>
       {result.meta.truncated_sections.length > 0 && (
         <div className="limit-notice" role="status">
           {t('limits.notice', {
@@ -175,12 +194,15 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         <ProtocolBars protocols={result.protocols} />
         <TopTalkers result={result} names={names} onSelect={handleTalkerSelect} />
       </div>
-      <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} />
+      <div id={SECTION_TARGET.traffic} className="nav-target" tabIndex={-1}>
+        <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} />
+      </div>
       <CaptureProperties result={result} />
       <NetworkLocation location={result.network_location} />
       <OsiCoverage />
       <ResponseSplit rows={result.response_split} />
       <ServiceResponseTimes rows={result.service_response_times} />
+      <div id={SECTION_TARGET.packets} className="nav-target" tabIndex={-1}>
       <PacketList
         data={result.packet_list}
         streamIds={null}
@@ -190,20 +212,28 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         filterRequest={filterRequest}
         sessionId={demo ? null : (result.session?.id ?? null)}
       />
-      <ExpertInfo
-        entries={result.expert_info ?? []}
-        onShowPacket={(packet) => showPackets(`frame.number == ${packet}`)}
-      />
-      <HttpRequests requests={result.http_requests} />
-      <DnsQueries queries={result.dns_queries} />
-      <DhcpLeases leases={result.dhcp_leases ?? []} />
-      <TlsSessions sessions={result.tls_sessions} />
-      <IssuesList
-        issues={result.issues}
-        highlightedIds={null}
-        onSelect={handleIssueSelect}
-        onShowPackets={showPackets}
-      />
+      </div>
+      <div id={SECTION_TARGET.expert} className="nav-target" tabIndex={-1}>
+        <ExpertInfo
+          entries={result.expert_info ?? []}
+          onShowPacket={(packet) => showPackets(`frame.number == ${packet}`)}
+        />
+      </div>
+      <div id={SECTION_TARGET.protocols} className="nav-target" tabIndex={-1}>
+        <HttpRequests requests={result.http_requests} />
+        <DnsQueries queries={result.dns_queries} />
+        <DhcpLeases leases={result.dhcp_leases ?? []} />
+        <TlsSessions sessions={result.tls_sessions} />
+      </div>
+      <div id={SECTION_TARGET.issues} className="nav-target" tabIndex={-1}>
+        <IssuesList
+          issues={result.issues}
+          highlightedIds={null}
+          onSelect={handleIssueSelect}
+          onShowPackets={showPackets}
+          severityRequest={severityRequest}
+        />
+      </div>
       <div className="footer-note">
         {t('footer.note', { version: result.meta.engine_version })}
       </div>

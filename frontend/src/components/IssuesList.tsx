@@ -1,6 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import type { Issue, Severity } from '../api'
 import { issueFilter } from '../issueFilter'
+import {
+  GUIDE_STEPS,
+  SEVERITIES,
+  categoryCounts,
+  evidenceRows,
+  filterIssues,
+  issueCategory,
+  issueGuide,
+  severityCounts,
+  type Category,
+} from '../issueGuide'
 import { useSettings } from '../settings'
 
 interface Props {
@@ -9,6 +20,19 @@ interface Props {
   onSelect: (issue: Issue) => void
   /** Show the packets of an issue in the packet list using this display filter. */
   onShowPackets?: (filter: string) => void
+  /** Set from outside (the metric card) to show one severity; `id` makes each request new. */
+  severityRequest?: { severity: Severity | null; id: number } | null
+}
+
+type View = 'guided' | 'expert'
+const VIEW_KEY = 'pcap.issueView'
+
+function initialView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'expert' ? 'expert' : 'guided'
+  } catch {
+    return 'guided'
+  }
 }
 
 /** Issues carrying a TCP stream_id support drill-down to the conversation. */
@@ -17,9 +41,28 @@ export function issueStreamId(issue: Issue): number | null {
   return typeof value === 'number' ? value : null
 }
 
-export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets }: Props) {
+export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets, severityRequest }: Props) {
   const { t, lang } = useSettings()
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [severity, setSeverity] = useState<Severity | null>(null)
+  const [category, setCategory] = useState<Category | null>(null)
+  const [view, setView] = useState<View>(initialView)
+
+  useEffect(() => {
+    if (!severityRequest) return
+    setSeverity(severityRequest.severity)
+    setCategory(null)
+  }, [severityRequest])
+
+  const chooseView = (next: View) => {
+    setView(next)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      /* storage blocked: the choice lasts for this page only */
+    }
+  }
+
   const copyFilter = async (id: string, filter: string) => {
     try {
       await navigator.clipboard.writeText(filter)
@@ -29,46 +72,183 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
       /* clipboard blocked: nothing to do */
     }
   }
-  const severityLabel = (severity: Severity) => t(`issues.${severity}`)
+
+  const counts = severityCounts(issues)
+  const families = categoryCounts(issues)
+  const shown = filterIssues(issues, { severity, category })
+  const filtered = severity !== null || category !== null
+
+  // A click on the row opens the conversation, unless it landed on a control inside it.
+  const rowClick = (issue: Issue) => (event: MouseEvent<HTMLElement>) => {
+    if ((event.target as HTMLElement).closest('button, a, details, input, select')) return
+    onSelect(issue)
+  }
+
   return (
-    <div className="card">
-      <h2 className="card-title">{t('issues.title')}</h2>
-      {issues.length === 0 && (
-        <p style={{ color: 'var(--ink-secondary)' }}>{t('issues.none')}</p>
+    <div className="card issues-card">
+      <div className="issues-head">
+        <h2 className="card-title">{t('issues.title')}</h2>
+        {issues.length > 0 && (
+          <div className="segmented" role="group" aria-label={t('issues.view')}>
+            {(['guided', 'expert'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={view === option ? 'active' : undefined}
+                aria-pressed={view === option}
+                onClick={() => chooseView(option)}
+              >
+                {t(option === 'guided' ? 'issues.viewGuided' : 'issues.viewExpert')}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {issues.length === 0 && <p style={{ color: 'var(--ink-secondary)' }}>{t('issues.none')}</p>}
+      {issues.length > 0 && (
+        <>
+          <p className="card-sub">{t(view === 'guided' ? 'issues.viewGuidedHint' : 'issues.viewExpertHint')}</p>
+          <div className="issue-filters">
+            <div className="proto-chips" role="group" aria-label={t('issues.filterLabel')}>
+              <button
+                type="button"
+                className={`chip${severity === null ? ' active' : ''}`}
+                aria-pressed={severity === null}
+                onClick={() => setSeverity(null)}
+              >
+                {t('issues.all')} · {issues.length}
+              </button>
+              {SEVERITIES.filter((level) => counts[level] > 0).map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  className={`chip sev-${level}${severity === level ? ' active' : ''}`}
+                  aria-pressed={severity === level}
+                  onClick={() => setSeverity(severity === level ? null : level)}
+                >
+                  {t(`issues.${level}`)} · {counts[level]}
+                </button>
+              ))}
+            </div>
+            {families.length > 1 && (
+              <div className="proto-chips" role="group" aria-label={t('issues.categoryLabel')}>
+                <button
+                  type="button"
+                  className={`chip${category === null ? ' active' : ''}`}
+                  aria-pressed={category === null}
+                  onClick={() => setCategory(null)}
+                >
+                  {t('issues.allFamilies')}
+                </button>
+                {families.map(([family, count]) => (
+                  <button
+                    key={family}
+                    type="button"
+                    className={`chip${category === family ? ' active' : ''}`}
+                    aria-pressed={category === family}
+                    onClick={() => setCategory(category === family ? null : family)}
+                  >
+                    {t(`issues.category.${family}`)} · {count}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="issue-count" role="status" aria-live="polite">
+            {t('issues.showing', { shown: shown.length, total: issues.length })}
+            {filtered && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => {
+                  setSeverity(null)
+                  setCategory(null)
+                }}
+              >
+                {t('issues.clearFilters')}
+              </button>
+            )}
+          </p>
+          {shown.length === 0 && <p style={{ color: 'var(--ink-secondary)' }}>{t('issues.noMatch')}</p>}
+        </>
       )}
-      {issues.map((issue) => {
+      {shown.map((issue) => {
         const clickable = issueStreamId(issue) !== null
         const highlighted = highlightedIds?.has(issue.id) ?? false
         const filter = issueFilter(issue)
+        const guide = issueGuide(issue.type)
+        const family = issueCategory(issue.type)
+        const rows = evidenceRows(issue.evidence)
         return (
-          <div
+          <article
             key={issue.id}
             className={`issue${clickable ? ' clickable' : ''}${highlighted ? ' highlighted' : ''}`}
             title={clickable ? t('issues.viewConv') : undefined}
-            onClick={clickable ? () => onSelect(issue) : undefined}
+            onClick={clickable ? rowClick(issue) : undefined}
           >
-            <span className={`badge ${issue.severity}`}>{severityLabel(issue.severity)}</span>
+            <span className={`badge ${issue.severity}`}>{t(`issues.${issue.severity}`)}</span>
             <div className="issue-body">
-              <div className="title">
-                {(lang === 'en' && issue.title_en) || issue.title}
-              </div>
+              <h3 className="title">{(lang === 'en' && issue.title_en) || issue.title}</h3>
               <div className="detail">
+                <span className="issue-family">{t(`issues.category.${family}`)}</span>
                 {(lang === 'en' && issue.detail_en) || issue.detail}
               </div>
-              {filter && (
-                <div className="issue-actions" onClick={(event) => event.stopPropagation()}>
-                  {onShowPackets && (
-                    <button className="chip small" onClick={() => onShowPackets(filter)} title={filter}>
-                      {t('issues.showPackets')}
-                    </button>
-                  )}
-                  <button className="chip small" onClick={() => copyFilter(issue.id, filter)} title={filter}>
+              <div className="issue-actions">
+                {filter && onShowPackets && (
+                  <button type="button" className="chip small" onClick={() => onShowPackets(filter)} title={filter}>
+                    {t('issues.showPackets')}
+                  </button>
+                )}
+                {filter && (
+                  <button type="button" className="chip small" onClick={() => copyFilter(issue.id, filter)} title={filter}>
                     {copiedId === issue.id ? t('issues.copied') : t('issues.copyFilter')}
                   </button>
-                </div>
-              )}
+                )}
+                {clickable && (
+                  <button type="button" className="chip small" onClick={() => onSelect(issue)}>
+                    {t('issues.viewConv')}
+                  </button>
+                )}
+              </div>
+              <details className="issue-more" key={`steps-${view}`} open={view === 'guided'}>
+                <summary>{t('issues.stepsTitle')}</summary>
+                <p className="issue-why">{t(`issueGuide.${guide}.why`)}</p>
+                <ol className="issue-steps">
+                  {Array.from({ length: GUIDE_STEPS }, (_, index) => (
+                    <li key={index}>{t(`issueGuide.${guide}.steps.${index + 1}`)}</li>
+                  ))}
+                </ol>
+                <p className="issue-owner">
+                  <strong>{t('issues.ownerTitle')}:</strong> {t(`issueGuide.${guide}.owner`)}
+                </p>
+              </details>
+              <details className="issue-more" key={`tech-${view}`} open={view === 'expert'}>
+                <summary>{t('issues.technicalTitle')}</summary>
+                <dl className="evidence-grid mono">
+                  <div className="evidence-row">
+                    <dt>{t('issues.typeTitle')}</dt>
+                    <dd>{issue.type}</dd>
+                  </div>
+                  {issue.conversation && (
+                    <div className="evidence-row">
+                      <dt>{t('issues.conversationTitle')}</dt>
+                      <dd>{issue.conversation}</dd>
+                    </div>
+                  )}
+                  <div className="evidence-row">
+                    <dt>{t('issues.filterTitle')}</dt>
+                    <dd>{filter ?? <span className="muted">{t('issues.noFilter')}</span>}</dd>
+                  </div>
+                  {rows.map((row) => (
+                    <div className="evidence-row" key={row.key}>
+                      <dt>{row.key}</dt>
+                      <dd>{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
             </div>
-          </div>
+          </article>
         )
       })}
     </div>
