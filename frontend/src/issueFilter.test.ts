@@ -187,10 +187,14 @@ test('Wi-Fi issues filter by 802.11 frame kind', () => {
     ['wifi_disconnects', 'wlan && _ws.col.info matches "Deauthentication|Disassociate"'],
     ['wifi_deauth_flood', 'wlan && _ws.col.info matches "Deauthentication|Disassociate"'],
     ['wifi_join_refused', 'wlan && _ws.col.info matches "Association Response|Authentication"'],
+    ['wifi_low_data_rate', 'wlan'],
+    ['wifi_handshake_failure', 'eapol'],
+    ['wifi_slow_roaming', 'wlan && _ws.col.info matches "Reassociation|Authentication|Key|EAP"'],
+    ['wifi_channel_busy', 'wlan && _ws.col.info contains "Beacon"'],
   ]
   for (const [type, expected] of cases) {
     const filter = issueFilter(issue(type, { sender: '02:00:00:00:00:c2' }))
     assert.equal(filter, expected)
-    assert.ok(compileFilter(filter!, new Set(['wlan'])).ok, `${type}: ${filter}`)
+    assert.ok(compileFilter(filter!, new Set(['wlan', 'eapol'])).ok, `${type}: ${filter}`)
   }
 })

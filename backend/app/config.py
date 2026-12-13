@@ -384,3 +384,18 @@ WIFI_SIGNAL_WARN_DBM = float(os.environ.get("WIFI_SIGNAL_WARN_DBM", -70.0))  # a
 WIFI_SIGNAL_CRIT_DBM = float(os.environ.get("WIFI_SIGNAL_CRIT_DBM", -80.0))
 WIFI_DISCONNECT_WARN = _int_env("WIFI_DISCONNECT_WARN", 5)  # abnormal deauth/disassoc
 WIFI_DEAUTH_FLOOD_PER_S = _int_env("WIFI_DEAUTH_FLOOD_PER_S", 20)  # from one sender in one second
+# 4-way handshakes broken after message 2 (the AP rejects the client's MIC),
+# per access point and client, before a finding (detectors/wifi_handshake.py).
+WIFI_HANDSHAKE_FAIL_MIN = _int_env("WIFI_HANDSHAKE_FAIL_MIN", 2)
+# Roaming: from the reassociation request (or the 802.11r authentication just
+# before it) until the client can send data again (detectors/wifi_roaming.py).
+WIFI_ROAM_SLOW_MS = float(os.environ.get("WIFI_ROAM_SLOW_MS", 150.0))
+WIFI_ROAM_CRIT_MS = float(os.environ.get("WIFI_ROAM_CRIT_MS", 1000.0))
+WIFI_ROAM_TIMEOUT_S = float(os.environ.get("WIFI_ROAM_TIMEOUT_S", 5.0))  # unfinished after this
+# Airtime (detectors/wifi_airtime.py): median data rate per transmitter below
+# this, and channel utilisation announced by access points in their beacons
+# (QBSS Load element), averaged per access point.
+WIFI_LOW_RATE_MBPS = float(os.environ.get("WIFI_LOW_RATE_MBPS", 12.0))
+WIFI_CHANNEL_BUSY_WARN_PCT = float(os.environ.get("WIFI_CHANNEL_BUSY_WARN_PCT", 50.0))
+WIFI_CHANNEL_BUSY_CRIT_PCT = float(os.environ.get("WIFI_CHANNEL_BUSY_CRIT_PCT", 80.0))
+WIFI_MIN_BEACONS = _int_env("WIFI_MIN_BEACONS", 10)  # with QBSS Load, per access point
