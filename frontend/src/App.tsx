@@ -155,7 +155,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         onCompare={demo ? undefined : handleCompare}
         comparing={comparing}
       />
-      <SectionNav sections={sections} issues={result.issues} captureName={result.file.name} />
+      <SectionNav sections={sections} issues={result.issues} result={result} />
       {compareError && (
         <div className="upload-error" role="alert">
           {t('compare.failed', { error: compareError })}

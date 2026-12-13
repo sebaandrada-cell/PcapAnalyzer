@@ -1,6 +1,6 @@
 // CSV building for the export menu: the tables the dashboard shows, the problem
 // list and the TCP graph points. Pure module: `node --test src/exportData.test.ts`.
-import type { Issue } from './api.ts'
+import type { AnalysisResult, Issue } from './api.ts'
 import { issueFilter } from './issueFilter.ts'
 import { evidenceRows, issueCategory } from './issueGuide.ts'
 import { csvCell } from './packetView.ts'
@@ -58,4 +58,26 @@ export function exportFileName(section: string, capture: string, ext: 'csv' | 'p
 /** Text of a table cell as the user reads it: whitespace collapsed, trimmed. */
 export function cellText(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * CSV for the blocks drawn as charts or lists rather than tables, built from
+ * the same rows the block draws (top talkers: the six it lists).
+ */
+export function chartCsv(kind: string, result: AnalysisResult): string | null {
+  if (kind === 'talkers') {
+    return rowsToCsv([
+      ['Address', 'Packets', 'Bytes sent', 'Bytes received', 'Bytes total'],
+      ...result.conversations.top_talkers.slice(0, 6)
+        .map((row) => [row.address, row.packets, row.bytes_sent, row.bytes_received, row.bytes_total]),
+    ])
+  }
+  if (kind === 'protocols') {
+    return rowsToCsv([
+      ['Protocol', 'Packets', 'Bytes', 'Packets %', 'Bytes %'],
+      ...result.protocols.map((row) => [row.protocol, row.packets, row.bytes, row.packet_pct, row.bytes_pct]),
+    ])
+  }
+  if (kind === 'traffic') return recordsToCsv(result.time_series)
+  return null
 }

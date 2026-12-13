@@ -27,7 +27,7 @@ export default function TrafficChart({ series, duration }: Props) {
   const data = useMemo(() => series, [series])
 
   return (
-    <div className="card" style={{ marginBottom: 20 }}>
+    <div className="card" data-export="traffic" style={{ marginBottom: 20 }}>
       <h2 className="card-title">{t('chart.title')}</h2>
       <p className="chart-sub">{t('chart.sub')}</p>
       <div className="legend">

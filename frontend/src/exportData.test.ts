@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Issue } from './api.ts'
-import { cellText, exportFileName, issuesToCsv, recordsToCsv, rowsToCsv } from './exportData.ts'
+import type { AnalysisResult, Issue } from './api.ts'
+import { cellText, chartCsv, exportFileName, issuesToCsv, recordsToCsv, rowsToCsv } from './exportData.ts'
 import { translate } from './i18n.ts'
 
 test('rows become CSV with CRLF, quoting and formula neutralising', () => {
@@ -51,4 +51,18 @@ test('export texts exist in both languages', () => {
     assert.notEqual(en, key, `en ${key}`)
     assert.notEqual(es, en, key)
   }
+})
+
+test('charts and lists export the rows they draw', () => {
+  const result = {
+    conversations: { top_talkers: Array.from({ length: 8 }, (_, i) => ({
+      address: `10.0.0.${i}`, packets: i, bytes_sent: 1, bytes_received: 2, bytes_total: 3,
+    })) },
+    protocols: [{ protocol: 'TCP', packets: 5, bytes: 500, packet_pct: 50, bytes_pct: 60 }],
+    time_series: [{ t: 0, packets: 9, bytes: 900, retransmissions: 2 }],
+  } as unknown as AnalysisResult
+  assert.equal(chartCsv('talkers', result)!.trim().split('\r\n').length, 7)
+  assert.equal(chartCsv('protocols', result), 'Protocol,Packets,Bytes,Packets %,Bytes %\r\nTCP,5,500,50,60\r\n')
+  assert.equal(chartCsv('traffic', result), 't,packets,bytes,retransmissions\r\n0,9,900,2\r\n')
+  assert.equal(chartCsv('other', result), null)
 })

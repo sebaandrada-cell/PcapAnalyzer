@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Issue } from '../api'
+import type { AnalysisResult } from '../api'
 import { downloadPng, downloadText, NO_EXPORT_CLASS, tableRows } from '../exportDom'
-import { exportFileName, issuesToCsv, rowsToCsv } from '../exportData'
+import { chartCsv, exportFileName, issuesToCsv, rowsToCsv } from '../exportData'
 import { useSettings } from '../settings'
 
 interface Props {
-  issues: Issue[]
-  captureName: string
+  result: AnalysisResult
 }
 
 interface Entry {
@@ -15,6 +14,8 @@ interface Entry {
   element: HTMLElement
   tables: HTMLTableElement[]
   kind: 'issues' | 'packets' | 'generic'
+  /** Blocks drawn as charts or lists name their data here (data-export). */
+  dataKind: string | null
 }
 
 // Every block of the dashboard that can be exported, read from the page when
@@ -30,12 +31,14 @@ function collectEntries(summaryLabel: string): Entry[] {
     const label = element.classList.contains('metrics') ? summaryLabel : (heading?.innerText.trim() || `#${index + 1}`)
     const kind = element.classList.contains('issues-card') ? 'issues' : element.id === 'packet-list' ? 'packets' : 'generic'
     const tables = kind === 'generic' ? Array.from(element.querySelectorAll('table')) : []
-    entries.push({ key: `${index}`, label, element, tables, kind })
+    entries.push({ key: `${index}`, label, element, tables, kind, dataKind: element.dataset.export ?? null })
   })
   return entries
 }
 
-export default function ExportMenu({ issues, captureName }: Props) {
+export default function ExportMenu({ result }: Props) {
+  const issues = result.issues
+  const captureName = result.file.name
   const { t, lang } = useSettings()
   const [open, setOpen] = useState(false)
   const [entries, setEntries] = useState<Entry[]>([])
@@ -107,6 +110,16 @@ export default function ExportMenu({ issues, captureName }: Props) {
                 <span className="export-actions">
                   {entry.kind === 'issues' && issues.length > 0 && (
                     <button type="button" className="chip small" onClick={() => exportCsv(entry)}
+                      aria-label={t('exportMenu.csvOf', { section: entry.label })}>
+                      CSV
+                    </button>
+                  )}
+                  {entry.dataKind && (
+                    <button type="button" className="chip small"
+                      onClick={() => {
+                        const text = chartCsv(entry.dataKind!, result)
+                        if (text) downloadText(text, exportFileName(entry.label, captureName, 'csv'))
+                      }}
                       aria-label={t('exportMenu.csvOf', { section: entry.label })}>
                       CSV
                     </button>
