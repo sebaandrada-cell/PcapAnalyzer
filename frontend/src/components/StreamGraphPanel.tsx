@@ -3,6 +3,8 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { fetchStreamGraph, type StreamGraph } from '../api'
 import { formatBytes, formatDecimal, formatTick } from '../format'
 import { useSettings } from '../settings'
+import { downloadPng, downloadText, NO_EXPORT_CLASS } from '../exportDom'
+import { exportFileName, recordsToCsv } from '../exportData'
 import { chartRows, directionStats, formatBps, mainDirection } from '../streamGraph'
 
 const SENT_COLOR = 'var(--series-1)'
@@ -33,6 +35,8 @@ export default function StreamGraphPanel({ sessionId, stream }: { sessionId: str
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const abort = useRef<AbortController | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => () => abort.current?.abort(), [])
 
@@ -80,9 +84,30 @@ export default function StreamGraphPanel({ sessionId, stream }: { sessionId: str
     />
   )
 
+  const fileBase = `${t('tcpGraph.title')}-stream-${stream}`
+  const exportPng = () => {
+    if (!box.current) return
+    setExporting(true)
+    downloadPng(box.current, exportFileName(fileBase, '', 'png'))
+      .catch(() => undefined)
+      .finally(() => setExporting(false))
+  }
+
   return (
-    <div className="tcp-graph">
-      <div className="section-label">{t('tcpGraph.title')}</div>
+    <div className="tcp-graph" ref={box}>
+      <div className="tcp-graph-head">
+        <div className="section-label">{t('tcpGraph.title')}</div>
+        <span className={`export-quick ${NO_EXPORT_CLASS}`}>
+          <button type="button" className="chip small" onClick={() => downloadText(recordsToCsv(rows), exportFileName(fileBase, '', 'csv'))}
+            aria-label={t('exportMenu.csvOf', { section: t('tcpGraph.title') })}>
+            CSV
+          </button>
+          <button type="button" className="chip small" onClick={exportPng} disabled={exporting}
+            aria-label={t('exportMenu.pngOf', { section: t('tcpGraph.title') })}>
+            {exporting ? t('exportMenu.working') : 'PNG'}
+          </button>
+        </span>
+      </div>
       <p className={`tcp-graph-verdict verdict-${stats.verdict}`}>
         {t(`tcpGraph.verdict.${stats.verdict}`, {
           sender,

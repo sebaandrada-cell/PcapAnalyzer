@@ -3,15 +3,18 @@ import type { Issue } from '../api'
 import { severityCounts } from '../issueGuide'
 import { jumpToSection, type NavSection } from '../sectionNav'
 import { useSettings } from '../settings'
+import ExportMenu from './ExportMenu'
 
 interface Props {
   sections: NavSection[]
   issues: Issue[]
+  /** Capture file name, used to name exported files. */
+  captureName: string
 }
 
 // Sticky menu with the report sections. The entry of the section on screen is
 // marked with aria-current.
-export default function SectionNav({ sections, issues }: Props) {
+export default function SectionNav({ sections, issues, captureName }: Props) {
   const { t } = useSettings()
   const [current, setCurrent] = useState<string | null>(null)
   const counts = severityCounts(issues)
@@ -81,6 +84,7 @@ export default function SectionNav({ sections, issues }: Props) {
           )
         })}
       </ul>
+      <ExportMenu issues={issues} captureName={captureName} />
     </nav>
   )
 }

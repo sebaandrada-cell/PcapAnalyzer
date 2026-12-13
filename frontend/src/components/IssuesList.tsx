@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Issue, Severity } from '../api'
 import { issueFilter } from '../issueFilter'
 import {
@@ -13,6 +13,8 @@ import {
   type Category,
 } from '../issueGuide'
 import { useSettings } from '../settings'
+import { downloadPng, downloadText, NO_EXPORT_CLASS } from '../exportDom'
+import { exportFileName, issuesToCsv } from '../exportData'
 
 interface Props {
   issues: Issue[]
@@ -22,6 +24,8 @@ interface Props {
   onShowPackets?: (filter: string) => void
   /** Set from outside (the metric card) to show one severity; `id` makes each request new. */
   severityRequest?: { severity: Severity | null; id: number } | null
+  /** Capture file name, used to name exported files. */
+  captureName?: string
 }
 
 type View = 'guided' | 'expert'
@@ -41,12 +45,15 @@ export function issueStreamId(issue: Issue): number | null {
   return typeof value === 'number' ? value : null
 }
 
-export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets, severityRequest }: Props) {
+export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets, severityRequest, captureName = 'capture' }: Props) {
   const { t, lang } = useSettings()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [severity, setSeverity] = useState<Severity | null>(null)
   const [category, setCategory] = useState<Category | null>(null)
   const [view, setView] = useState<View>(initialView)
+  const card = useRef<HTMLDivElement>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!severityRequest) return
@@ -73,6 +80,19 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
     }
   }
 
+  // The CSV and the image follow the filters on screen, like the rest of the list.
+  const exportCsv = () => {
+    downloadText(issuesToCsv(shown, t, lang), exportFileName(t('issues.title'), captureName, 'csv'))
+  }
+  const exportPng = () => {
+    if (!card.current) return
+    setExporting(true)
+    setExportError(null)
+    downloadPng(card.current, exportFileName(t('issues.title'), captureName, 'png'))
+      .catch((err: Error) => setExportError(t('exportMenu.failed', { error: err.message })))
+      .finally(() => setExporting(false))
+  }
+
   const counts = severityCounts(issues)
   const families = categoryCounts(issues)
   const shown = filterIssues(issues, { severity, category })
@@ -85,11 +105,22 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
   }
 
   return (
-    <div className="card issues-card">
+    <div className="card issues-card" ref={card}>
       <div className="issues-head">
         <h2 className="card-title">{t('issues.title')}</h2>
         {issues.length > 0 && (
-          <div className="segmented" role="group" aria-label={t('issues.view')}>
+          <div className="issues-head-tools">
+          <span className={`export-quick ${NO_EXPORT_CLASS}`}>
+            <button type="button" className="chip small" onClick={exportCsv} title={t('exportMenu.issuesHint')}
+              aria-label={t('exportMenu.csvOf', { section: t('issues.title') })}>
+              CSV
+            </button>
+            <button type="button" className="chip small" onClick={exportPng} disabled={exporting}
+              aria-label={t('exportMenu.pngOf', { section: t('issues.title') })}>
+              {exporting ? t('exportMenu.working') : 'PNG'}
+            </button>
+          </span>
+          <div className={`segmented ${NO_EXPORT_CLASS}`} role="group" aria-label={t('issues.view')}>
             {(['guided', 'expert'] as const).map((option) => (
               <button
                 key={option}
@@ -102,8 +133,10 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
               </button>
             ))}
           </div>
+          </div>
         )}
       </div>
+      {exportError && <p className="export-error" role="alert">{exportError}</p>}
       {issues.length === 0 && <p style={{ color: 'var(--ink-secondary)' }}>{t('issues.none')}</p>}
       {issues.length > 0 && (
         <>
