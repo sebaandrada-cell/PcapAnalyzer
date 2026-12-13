@@ -111,6 +111,9 @@ run_checks() {
   fi
 
   echo "IA (demo) e informe PDF"
+  # Public, static: what the AI can read. Needs the /ai/ rule in nginx.conf.
+  c=$(http "$base/ai/visibility")
+  if [ "$c" = 200 ] && grep -q 'header_prefixes' "$BODY"; then ok "/ai/visibility → 200 (qué ve la IA)"; else ko "/ai/visibility → $c"; fi
   if [ -f "$WORK/analysis.json" ]; then
     python3 -c 'import json,sys; print(json.dumps({"analysis": json.load(open(sys.argv[1])), "lang": "es"}))' \
       "$WORK/analysis.json" > "$WORK/diag.json"
@@ -129,6 +132,9 @@ run_checks() {
       # Real display filters over the kept capture (packets beyond the list sample).
       c=$(http -X POST "$base/sessions/$sid/packets" -H "$auth" -H 'Content-Type: application/json' --data '{"filter":"tcp.flags.reset == 1","limit":50}')
       if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); rows=d["rows"]; sys.exit(0 if rows and all("RST" in r["tcp_flags"] for r in rows) else 1)' "$BODY"; then ok "/sessions/{id}/packets → filtro real de Wireshark sobre la captura"; else ko "/sessions/{id}/packets → $c"; fi
+      # TCP graph of one conversation (under /sessions, same proxy rule).
+      c=$(http -H "$auth" "$base/sessions/$sid/streams/0/graph")
+      if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get("stream") == 0 else 1)' "$BODY"; then ok "/sessions/{id}/streams/0/graph → gráfica TCP"; else ko "/sessions/{id}/streams/0/graph → $c"; fi
     else
       ko "sin sesión: se omiten /sessions/{id}/chat y /sessions/{id}/packets"
     fi

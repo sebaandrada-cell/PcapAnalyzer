@@ -72,6 +72,11 @@ Patrones que el motor debe detectar, con severidad:
     no. Falso positivo enviado a Google Safe Browsing el 2026-12-04).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- **1.6.0 en preparación** (rama `release/1.6.0`, PR #77 a #88): asistente
+  de captura, dónde está enchufada la captura (LLDP/CDP), inestabilidad de red
+  (STP, HSRP/VRRP, OSPF, bucles), red o servidor, Decode As, descifrado HTTPS
+  con SSLKEYLOGFILE, gráfica TCP, qué ve la IA, servidor MCP local, VoIP y
+  Wi-Fi. 48 detectores; `verify-bundle.sh` pasa a 24 comprobaciones.
 - Novedades de la 1.5.9: ejecutables descargados
   por HTTP con otro tipo (PR #72), comparar con una captura de referencia
   (PR #73), certificados TLS sospechosos (PR #74), SYN sin respuesta, RST

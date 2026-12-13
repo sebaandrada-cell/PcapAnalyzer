@@ -146,7 +146,7 @@ I kept scrolling through Wireshark packet by packet for routine troubleshooting,
 built PcapAnalyzer: drop in a .pcap/.pcapng (gzip too) and it tells you what is wrong,
 why, and what to check next.
 
-- 39 detectors, security included: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
+- 48 detectors, security included: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
   reordering, zero/full window, PMTUD black holes, IP fragmentation, ICMP errors,
   unanswered/slow DNS, HTTP errors and slow responses, DHCP failures, TLS handshake
   failures and obsolete TLS versions, VPN tunnel problems, duplicate IPs.

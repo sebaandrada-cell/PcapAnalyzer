@@ -13,7 +13,7 @@ It runs on your own machine, so captures never leave your network.
 
 ## What it does
 
-- **39 detectors** that run on every capture, each with a severity and a next step:
+- **48 detectors** that run on every capture, each with a severity and a next step:
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Path: PMTUD black holes, low MSS, IP fragmentation, ICMP errors, routing loops,
@@ -29,6 +29,12 @@ It runs on your own machine, so captures never leave your network.
   - Windows logons (Kerberos, SMB2, LDAP): wrong password, unknown user, locked,
     disabled or expired accounts, clock skew, unsupported encryption types, missing
     SPNs and LDAP signing required, read from the server's own error code.
+  - Network stability: spanning-tree topology changes, HSRP / VRRP failovers, OSPF
+    adjacencies being rebuilt or flapping, and routing loops.
+  - Voice (SIP / RTP): failed or unanswered calls, one-way audio, and RTP streams with
+    loss or jitter.
+  - Wi-Fi (monitor-mode captures): many retries or a weak signal per station, and
+    disconnections, rejected connections and deauthentication floods.
   - Tunnels: IPsec (IKE and ESP), WireGuard, OpenVPN, GRE, L2TP and Teredo that are
     one-way, never answer a handshake or keep renegotiating.
   - Security: port scans and sweeps, cleartext logins (FTP, POP3, IMAP, SMTP AUTH,
@@ -45,6 +51,12 @@ It runs on your own machine, so captures never leave your network.
   filters, stream detail, statistics) and cites the packets behind every claim. You
   can then ask follow-up questions. It uses your own Anthropic API key; without one, a
   demo mode runs the full flow with text generated from the analysis, at no cost.
+- **Network or server?** Each server's response time split into network round trip
+  and server time, and a TCP graph per conversation (throughput, bytes in flight,
+  receiver window) that shows what limits a transfer.
+- **Where the capture was taken:** switch and port from LLDP / CDP, gateway and DHCP.
+- **Decode As** for services on non-standard ports, and **HTTPS decryption** on your
+  machine with an `SSLKEYLOGFILE` sent with the upload.
 - **Compare with a reference capture** (before/after, or a working site against a failing one): new, worse, better and resolved findings by type, key metrics and protocol changes. Computed in the browser; nothing is stored.
 - **PDF report**, Spanish and English interface, light and dark theme.
 
