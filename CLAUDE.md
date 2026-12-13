@@ -60,21 +60,22 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.6.0** (commit `75a6e88`, fusionada en main con el PR #90), gratis
-  bajo Apache 2.0. Paquete `pcapanalyzer-1.6.0.tar.gz`, sha256
-  `7dcd3dff6ab9921d31efbc6cf8b57fb04b7e17584f5c6b2b5515009d7742868a`
-  (590510 bytes, construido en el Mac; descarga de GitHub verificada el
+- **Versión 1.7.0** (commit `9aaba98`, fusionada en main con el PR #95), gratis
+  bajo Apache 2.0. Paquete `pcapanalyzer-1.7.0.tar.gz`, sha256
+  `51039e97e2c5604da60d046708c9644df06643eeb37380700ff02658d061996f`
+  (625380 bytes, construido en el Mac; descarga de GitHub verificada el
   2026-12-13). Un build en Linux da otro sha256 del `.tar.gz` porque su gzip
   comprime distinto, pero el tar descomprimido es idéntico.
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.6.0
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.7.0
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub no).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
-- **1.7.0 en preparación** (PR #92 a #94): Wi-Fi ampliado (4-way handshake
+- Novedades de la 1.7.0 (PR #92 a #94): Wi-Fi ampliado (4-way handshake
   fallido, roaming lento, velocidad baja, canal saturado), menú de secciones y
   «Problemas detectados» clicable con vistas guiada y técnica, exportación CSV
   y PNG. 51 detectores; `verify-bundle.sh` sigue en 24 comprobaciones.
+- Versión 1.6.0 (commit `75a6e88`, sha256 `7dcd3dff…868a`).
 - Novedades de la 1.6.0 (PR #77 a #88): asistente
   de captura, dónde está enchufada la captura (LLDP/CDP), inestabilidad de red
   (STP, HSRP/VRRP, OSPF, bucles), red o servidor, Decode As, descifrado HTTPS
@@ -111,7 +112,7 @@ Patrones que el motor debe detectar, con severidad:
   la IA sin «permitir contenido» ya no ve queries de URL en la información
   experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
   retransmisiones exige además 5 retransmisiones (PR #46).
-- 48 detectores en la 1.6.0. La beta alojada en Render se retiró el 2026-11-28.
+- 51 detectores en la 1.7.0. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
 ### Pendiente
@@ -131,7 +132,7 @@ Patrones que el motor debe detectar, con severidad:
    `WIFI_*`) fijados con capturas sintéticas. Recalibrar con una llamada real
    de centralita y con una captura Wi-Fi real en modo monitor (macOS lo
    permite). tshark 4.6 da como un tercio menos de jitter que 4.2.
-   Ampliación Wi-Fi sin publicar (4-way handshake, roaming, velocidad baja,
+   Ampliación Wi-Fi (1.7.0: 4-way handshake, roaming, velocidad baja,
    canal saturado): umbrales `WIFI_HANDSHAKE_*`, `WIFI_ROAM_*`,
    `WIFI_LOW_RATE_MBPS` y `WIFI_CHANNEL_BUSY_*` también provisionales.
 7. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
