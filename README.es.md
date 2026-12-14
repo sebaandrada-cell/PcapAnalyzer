@@ -471,8 +471,11 @@ instalación paga solo su propio uso, con su propia clave.
   - `CACHE_TTL_MESSAGES` (`5m` o `1h`, por defecto `5m`): lo mismo para el historial
     de la conversación. No puede ser más largo que `CACHE_TTL_PREFIX`; si lo es, la
     app no arranca.
-- **Coste orientativo.** Con Claude Opus 5.5, cuenta con algo del orden de **$0,50 por
-  pregunta**. Es solo una estimación: depende mucho del tamaño de la captura y de
+- **Coste orientativo.** Con Claude Opus 5.5, cada pregunta de seguimiento cuesta
+  aproximadamente **0,10–0,50 €** y la investigación inicial hasta cerca de **1 €**. Es
+  una estimación hecha con la tabla de precios y un turno típico (herramientas y prompt
+  de sistema en caché, unas cuantas llamadas a herramientas), no una medición, pasada
+  de dólares a unos 0,9 € por dólar. Depende mucho del tamaño de la captura y de
   cuántas herramientas use la IA. El panel de investigación muestra el coste estimado
   de cada sesión a partir de los tokens realmente usados.
 - **Modelo más barato.** `LLM_MODEL` elige otro modelo, por ejemplo

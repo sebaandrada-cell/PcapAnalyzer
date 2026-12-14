@@ -135,10 +135,13 @@ own use, with its own key.
   - `CACHE_TTL_MESSAGES` (`5m` or `1h`, default `5m`): the same for the conversation
     history. It can't be longer than `CACHE_TTL_PREFIX`; the app refuses to start if
     it is.
-- **Rough cost.** With Claude Opus 5.5, expect something in the order of **$0.50 per
-  question**. This is only an estimate: it depends a lot on the size of the capture
-  and on how many tools the AI runs. The investigation panel shows the estimated cost
-  of each session from the tokens actually used.
+- **Rough cost.** With Claude Opus 5.5, a follow-up question costs roughly
+  **€0.10–0.50** and the initial investigation up to about **€1**. This is an
+  estimate from the price table and a typical turn (cached tools and system prompt, a
+  few tool calls), not a measurement, converted from dollars at about €0.9 per $1. It
+  depends a lot on the size of the capture and on how many tools the AI runs. The
+  investigation panel shows the estimated cost of each session from the tokens
+  actually used.
 - **Cheaper model.** `LLM_MODEL` selects another model, for example
   `LLM_MODEL=claude-sonnet-5-5`.
 - **Usage log (optional).** `LOG_USAGE=1` writes one JSON line per model call to the
