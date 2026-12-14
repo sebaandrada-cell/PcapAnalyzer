@@ -91,9 +91,9 @@ LLM_DEMO=0
 
 y reinicia (`Ctrl+C` y `./start.sh`). **Importante:** mientras `LLM_DEMO=1` el modo
 demo tiene prioridad sobre tu clave, así que hay que ponerlo a `0`. Coste orientativo
-con el modelo por defecto (`claude-opus-5-5`): la investigación inicial 0,20–0,80 € y
-cada pregunta 0,05–0,25 €, según la captura; la barra de sesión muestra el coste
-aproximado acumulado. Puedes usar un modelo más barato con `LLM_MODEL=claude-sonnet-5-5`.
+con el modelo por defecto (`claude-opus-5-5`): la investigación inicial hasta cerca de
+1 € y cada pregunta 0,10–0,50 €, según la captura (estimación a partir de los precios,
+no medida); la barra de sesión muestra el coste aproximado acumulado. Puedes usar un modelo más barato con `LLM_MODEL=claude-sonnet-5-5`.
 Hay topes duros por pregunta, por sesión y por día (ver tabla).
 
 ## Ajustes útiles (variables de entorno)
