@@ -654,6 +654,8 @@ export interface AiVisibility {
   content_fields: string[]
   query_hidden_fields: string[]
   hidden_info_protocols: string[]
+  /** Info values hidden whatever the protocol (Wi-Fi names: SSID, MESHID). */
+  hidden_info_values?: string[]
   masked_headers: string[]
   masked_parameters: string[]
   masked_schemes: string[]

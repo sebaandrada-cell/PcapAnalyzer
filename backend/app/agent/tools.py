@@ -18,7 +18,7 @@ from ..sessions import Session
 from . import stats_parse
 from .fields import (
     COMMENT_EXPERT_GROUP, HIDDEN_COMMENT, SENSITIVE_INFO_PROTOCOLS, URL_FIELDS,
-    check_fields, check_filter, strip_query,
+    check_fields, check_filter, hide_wlan_names, strip_query,
 )
 from .masking import mask_sensitive
 from .stream_metrics import StreamPacket, compute_stream_metrics, select_rows
@@ -125,12 +125,12 @@ def _redact_expert_summary(group: str, summary: str) -> str:
 
 
 def _redact_value(name: str, value: str, protocols: List[str]) -> str:
-    """Hide credentials and URL queries that header fields can still carry."""
+    """Hide credentials, URL queries and Wi-Fi names that header fields can still carry."""
     if name == "_ws.col.info":
         sensitive = next((p for p in protocols if p in SENSITIVE_INFO_PROTOCOLS), None)
         if sensitive and value:
             return "[hidden: %s command; enable packet content to see it]" % sensitive.upper()
-        return strip_query(value)
+        return hide_wlan_names(strip_query(value))
     if name in URL_FIELDS:
         return strip_query(value)
     return value

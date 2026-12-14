@@ -4,8 +4,8 @@ The server runs on the technician's own machine and reads captures from its
 disk in place: nothing is uploaded and nothing leaves the machine except what
 these tools return to the technician's AI assistant. That output follows the
 same privacy rules as the in-app investigation (app/agent/tools.py): without
-the content permission, packet contents, URL queries, packet comments and
-credentials stay hidden. The permission is a launch flag the person sets in
+the content permission, packet contents, URL queries, packet comments, Wi-Fi
+network names and credentials stay hidden. The permission is a launch flag the person sets in
 their MCP client's configuration (``--allow-content``); the model cannot grant
 it to itself.
 
@@ -83,8 +83,8 @@ class LocalCaptures:
         content_note = (
             " Packet contents are visible: the person started the server with --allow-content."
             if self.allow_content else
-            " Packet contents, URL queries, packet comments and credentials are hidden; only the "
-            "person can lift that, by starting the server with --allow-content."
+            " Packet contents, URL queries, packet comments, credentials and Wi-Fi network names are "
+            "hidden; only the person can lift that, by starting the server with --allow-content."
         )
         tools: List[Dict[str, Any]] = [{
             "name": "analyze_capture",

@@ -12,7 +12,7 @@ paquetes y la gráfica TCP de una conexión.
 - Lo que devuelven las herramientas sí lo ve tu asistente y, por tanto, su proveedor
   de IA: direcciones IP, nombres de host, consultas DNS, puertos y los avisos.
 - El contenido de los paquetes (payloads, cuerpos HTTP, queries de las URL,
-  comentarios de paquete y credenciales) queda oculto por defecto, con las mismas
+  comentarios de paquete, credenciales y nombres de red Wi-Fi) queda oculto por defecto, con las mismas
   reglas que la investigación con IA de la web. Solo se ve si arrancas el servidor
   con `--allow-content`. El asistente no puede activarlo por su cuenta.
 

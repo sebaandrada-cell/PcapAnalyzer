@@ -31,5 +31,10 @@ def test_no_auth_needed_and_nothing_capture_specific(client):
     body = client.get("/ai/visibility", headers={"Authorization": ""}).json()
     assert set(body) == {
         "header_prefixes", "filter_prefixes", "content_fields", "query_hidden_fields",
-        "hidden_info_protocols", "masked_headers", "masked_parameters", "masked_schemes",
+        "hidden_info_protocols", "hidden_info_values", "masked_headers", "masked_parameters", "masked_schemes",
     }
+
+
+def test_wifi_names_are_listed(client):
+    body = client.get("/ai/visibility").json()
+    assert body["hidden_info_values"] == list(fields.WLAN_NAME_KEYS)
