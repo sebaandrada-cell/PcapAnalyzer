@@ -82,7 +82,18 @@ authenticated reverse proxy: the API can use your AI account.
 
 ### Without Docker
 
-You need Python 3.9+, Node 20+ and **tshark** (installed with Wireshark).
+You need **tshark** (installed with Wireshark), [uv](https://docs.astral.sh/uv/) and,
+the first time only, Node 20+ to build the web app.
+
+```bash
+./start-local.sh
+```
+
+It builds the web app, creates `.venv-local` with Python 3.12, generates the same
+access token as `./start.sh` and serves everything on <http://localhost:8080>
+(`127.0.0.1` only). On macOS it also finds tshark inside `Wireshark.app`.
+
+For development (hot reload), run the backend and Vite separately:
 
 ```bash
 cd backend

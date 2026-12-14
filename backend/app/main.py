@@ -44,6 +44,7 @@ from .capture_files import (
 from .agent import fields as ai_fields, masking as ai_masking
 from .decode_as import DecodeAsError, parse_rules as parse_decode_as
 from .tls_keylog import KeylogError, inject_keys, parse_keylog
+from .static_frontend import mount_frontend
 from .tshark import (
     TsharkError,
     TsharkTimeoutError,
@@ -541,3 +542,7 @@ def report(
             "Content-Disposition": 'attachment; filename="%s-%s.pdf"' % (tr("informe", "report"), safe_name)
         },
     )
+
+
+# Last: its catch-all route must not shadow any API route above.
+mount_frontend(app, config.FRONTEND_DIST)

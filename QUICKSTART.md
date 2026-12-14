@@ -15,7 +15,8 @@ herramientas, y solo si activas la IA real.
 
 ## Requisitos
 
-- **Docker** y **Docker Compose** (Docker Desktop en Mac/Windows, o Docker Engine en Linux).
+- **Docker** y **Docker Compose** (Docker Desktop en Mac/Windows, o Docker Engine en Linux),
+  o bien uv y tshark para arrancar sin Docker (ver «Sin Docker, con uv»).
 - *(Opcional)* Una clave de API de Anthropic si quieres el diagnóstico con IA real.
   Consíguela en <https://platform.claude.com> → API keys. Sin clave, la app
   funciona igual con un **modo demo** que simula el diagnóstico.
@@ -62,6 +63,31 @@ Edita `.env` y pon en `API_TOKENS=` una cadena aleatoria de 32 o más caracteres
 ```bash
 docker compose up --build
 ```
+
+### Sin Docker, con uv
+
+Si no quieres instalar Docker, necesitas **tshark** (viene con Wireshark),
+[uv](https://docs.astral.sh/uv/) y, solo la primera vez, Node.js 20 o superior
+para construir la web. En macOS:
+
+```bash
+brew install --cask wireshark && brew install uv node
+```
+
+Después, desde la carpeta de PcapAnalyzer:
+
+```bash
+./start-local.sh
+```
+
+Hace lo mismo que `./start.sh` (token, modo demo, solo `127.0.0.1`) pero sin
+contenedores: construye la web, crea `.venv-local` con Python 3.12 y arranca el
+backend, que sirve también la web, en <http://localhost:8080>. En macOS
+encuentra solo el tshark de `Wireshark.app`. Para parar: `Ctrl+C`.
+
+Diferencia con Docker: el backend corre con tu usuario, sin el aislamiento del
+contenedor. Las capturas y las sesiones van a una carpeta temporal privada
+(`$TMPDIR/pcapanalyzer-<uid>`, permisos 700).
 
 ## Investigación con IA
 
@@ -147,7 +173,8 @@ your machine, and only if you enable the real AI.
 
 ## Requirements
 
-- **Docker** and **Docker Compose**.
+- **Docker** and **Docker Compose**, or uv and tshark to run without Docker
+  (see "Without Docker, with uv").
 - *(Optional)* An Anthropic API key for the real AI diagnosis (get one at
   <https://platform.claude.com>). Without a key, a **demo mode** simulates it.
 
@@ -189,6 +216,21 @@ password manager can generate one). Then:
 ```bash
 docker compose up --build
 ```
+
+### Without Docker, with uv
+
+You need **tshark** (comes with Wireshark), [uv](https://docs.astral.sh/uv/)
+and, the first time only, Node.js 20+ to build the web app. Then run:
+
+```bash
+./start-local.sh
+```
+
+Same as `./start.sh` (token, demo mode, `127.0.0.1` only) without containers:
+it builds the web app, creates `.venv-local` with Python 3.12 and starts the
+backend, which also serves the web app, on <http://localhost:8080>. The
+backend then runs as your user, without the container's isolation; captures
+and sessions go to a private temp folder (`$TMPDIR/pcapanalyzer-<uid>`).
 
 ## AI investigation
 

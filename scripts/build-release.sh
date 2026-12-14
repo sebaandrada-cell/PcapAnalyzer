@@ -59,13 +59,15 @@ found_env="$(find "$ROOT" -name '.env' -o -name '*.pem' -o -name '*.key' -o -nam
 [ -z "$found_env" ] || bad "archivos sensibles dentro del paquete: $found_env"
 
 # ── Must ship ────────────────────────────────────────────────────────────
-for p in start.sh .env.example docker-compose.yml README.md QUICKSTART.md LICENSE NOTICE \
+for p in start.sh start-local.sh .env.example docker-compose.yml README.md QUICKSTART.md LICENSE NOTICE \
          backend/Dockerfile backend/requirements.txt backend/app/main.py \
          frontend/Dockerfile frontend/nginx.conf frontend/package.json frontend/public/sample.pcap; do
   [ -e "$ROOT/$p" ] || bad "falta un archivo necesario: $p"
 done
 [ -x "$ROOT/start.sh" ] || bad "start.sh no es ejecutable en el paquete"
 bash -n "$ROOT/start.sh" 2>/dev/null || bad "start.sh tiene errores de sintaxis"
+[ -x "$ROOT/start-local.sh" ] || bad "start-local.sh no es ejecutable en el paquete"
+bash -n "$ROOT/start-local.sh" 2>/dev/null || bad "start-local.sh tiene errores de sintaxis"
 grep -q '^API_TOKENS=$' "$ROOT/.env.example" 2>/dev/null || bad ".env.example debe traer API_TOKENS vacío (sin token de ejemplo)"
 grep -q 'LLM_DEMO' "$ROOT/docker-compose.yml" 2>/dev/null || bad "docker-compose.yml no pasa LLM_DEMO (el modo demo no funcionaría)"
 
