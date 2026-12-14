@@ -117,7 +117,9 @@ Puedes ponerlas en el `.env` de la raíz:
 ## Preguntas frecuentes
 
 - **¿Mis capturas salen de mi equipo?** No. El análisis es local. Solo si activas
-  la IA real se envía un **resumen JSON** (nunca el pcap crudo) al modelo.
+  la IA real, el modelo recibe los metadatos que consultan sus herramientas (IPs,
+  MACs, puertos, nombres DNS, SNI de TLS, host y ruta HTTP), nunca el pcap crudo. El
+  contenido de los paquetes, solo si activas «Permitir contenido».
 - **¿Necesito saber usar la terminal?** Solo para el arranque. El resto es en el
   navegador.
 - **Idioma y tema**: hay un selector claro/oscuro y español/inglés arriba a la derecha.
