@@ -219,6 +219,7 @@ def ai_visibility() -> AiVisibility:
         content_fields=list(ai_fields.CONTENT_FIELDS),
         query_hidden_fields=list(ai_fields.URL_FIELDS),
         hidden_info_protocols=list(ai_fields.SENSITIVE_INFO_PROTOCOLS),
+        hidden_info_values=list(ai_fields.WLAN_NAME_KEYS),
         masked_headers=list(ai_masking.HEADERS),
         masked_parameters=list(ai_masking.PARAMS),
         masked_schemes=list(ai_masking.SCHEMES),

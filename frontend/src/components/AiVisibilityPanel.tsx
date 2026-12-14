@@ -3,7 +3,7 @@ import { fetchAiVisibility, type AiVisibility } from '../api'
 import { useSettings } from '../settings'
 
 const ALWAYS = ['summary', 'headers', 'names', 'paths', 'pseudonyms']
-const NEVER = ['streams', 'queries', 'secrets', 'commands', 'comments', 'people', 'oracle']
+const NEVER = ['streams', 'queries', 'secrets', 'commands', 'wifi', 'comments', 'people', 'oracle']
 const WITH_CONTENT = ['streams', 'fields', 'masked']
 
 function Codes({ items }: { items: string[] }) {
@@ -73,7 +73,7 @@ export default function AiVisibilityPanel({ contentAllowed, demo }: { contentAll
           <h3>{t('aiVisibility.exact.queries')}</h3>
           <Codes items={lists.query_hidden_fields} />
           <h3>{t('aiVisibility.exact.info')}</h3>
-          <Codes items={lists.hidden_info_protocols} />
+          <Codes items={[...lists.hidden_info_protocols, ...(lists.hidden_info_values ?? []).map((v) => `${v}=`)]} />
           <h3>{t('aiVisibility.exact.masked')}</h3>
           <Codes items={[...lists.masked_headers, ...lists.masked_parameters.map((p) => `${p}=`), ...lists.masked_schemes]} />
         </details>

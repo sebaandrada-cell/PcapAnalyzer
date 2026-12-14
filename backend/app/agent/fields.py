@@ -23,7 +23,8 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     # counters. Never From/To/Contact/Call-ID, which carry numbers and users.
     "sip.Method", "sip.Status-Code", "sip.Status-Line", "sip.CSeq.method", "sip.resend",
     "rtp.ssrc", "rtp.seq", "rtp.timestamp", "rtp.p_type", "rtp.marker", "rtcp.pt",
-    # 802.11 headers and radio data (monitor-mode captures); not the SSID.
+    # 802.11 headers and radio data (monitor-mode captures); not the SSID,
+    # which the Info column also repeats (see hide_wlan_names).
     "wlan.fc.", "wlan.ta", "wlan.ra", "wlan.sa", "wlan.da", "wlan.bssid",
     "wlan.fixed.reason_code", "wlan.fixed.status_code", "wlan_radio.",
     "wlan.fixed.auth.alg", "wlan.qbss.",
@@ -75,14 +76,54 @@ def strip_query(text: str) -> str:
     """Hide every URL query string in ``text``, keeping the path."""
     return _QUERY.sub("?[query hidden]", text)
 
+
+# Wi-Fi network names in the Info column of beacons, probes and
+# (re)association requests: ", SSID=..." and, for mesh networks, ", MESHID=...".
+# The SSID element itself (wlan.ssid) is content; its Info copy must be too.
+# Wireshark appends them last and an SSID may hold commas, quotes or "|", so
+# everything from the first name to the end of the line is hidden.
+WLAN_NAME_KEYS: Tuple[str, ...] = ("SSID", "MESHID")
+_WLAN_NAME = re.compile(r"\b(%s)=" % "|".join(WLAN_NAME_KEYS))
+# What Wireshark prints for a probe that asks for any network: no name in it.
+_WILDCARD_SSID = "Wildcard (Broadcast)"
+HIDDEN_WLAN_NAME = "[hidden: Wi-Fi network name; enable packet content to see it]"
+
+
+def hide_wlan_names(text: str) -> str:
+    """Hide the Wi-Fi network names (SSID, mesh ID) in an Info column value."""
+    match = _WLAN_NAME.search(text)
+    if not match:
+        return text
+    head, rest = text[:match.end()], text[match.end():]
+    if match.group(1) == "SSID" and rest.startswith(_WILDCARD_SSID):
+        tail = rest[len(_WILDCARD_SSID):]
+        if not tail:
+            return text
+        if tail.startswith(", MESHID="):
+            return head + _WILDCARD_SSID + ", MESHID=" + HIDDEN_WLAN_NAME
+    return head + HIDDEN_WLAN_NAME
+
+
 # Wireshark field names may contain hyphens (sip.Status-Code).
 _FIELD_NAME = re.compile(r"^[A-Za-z0-9_.][A-Za-z0-9_.-]*$")
+
+
+def _matches(name: str, entries: Tuple[str, ...]) -> bool:
+    """Whether ``name`` is one of ``entries`` or a field under one of them.
+
+    An entry ending in "." covers its whole protocol or subtree. Any other is
+    a field name, matched whole or with its subfields: "wlan.ta" covers
+    "wlan.ta" but not "wlan.tag.data" (raw information elements), "data"
+    covers "data.data" but not "dataxyz".
+    """
+    return any(name.startswith(e) if e.endswith(".") else (name == e or name.startswith(e + "."))
+               for e in entries)
 
 
 def _is_content(name: str) -> bool:
     if (name == "_ws.col" or name.startswith("_ws.col.")) and name not in HEADER_COLUMNS:
         return True
-    return any(name == c or name.startswith(c if c.endswith(".") else c + ".") for c in CONTENT_FIELDS)
+    return _matches(name, CONTENT_FIELDS)
 
 
 def check_fields(fields: List[str], content_allowed: bool) -> List[str]:
@@ -94,7 +135,7 @@ def check_fields(fields: List[str], content_allowed: bool) -> List[str]:
         elif _is_content(name):
             if not content_allowed:
                 rejected.append(name)
-        elif not name.startswith(ALLOWED_PREFIXES):
+        elif not _matches(name, ALLOWED_PREFIXES):
             rejected.append(name)
     return rejected
 
@@ -132,7 +173,7 @@ def check_filter(display_filter: str, content_allowed: bool) -> "str | None":
     for name in _DOTTED.findall(text):
         if _is_content(name) or name.startswith(_FILTER_BLOCKED):
             return "field %s needs packet content" % name
-        if not name.startswith(ALLOWED_PREFIXES + FILTER_EXTRA_PREFIXES):
+        if not _matches(name, ALLOWED_PREFIXES + FILTER_EXTRA_PREFIXES):
             return "field %s is not a header field" % name
     for name, _ in _BARE_COMPARED.findall(text):
         if name.lower() not in _KEYWORDS:
