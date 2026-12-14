@@ -88,6 +88,8 @@ export default function InvestigationPanel({
                 output_tokens: u.output_tokens ?? 0,
                 cache_read_tokens: u.cache_read_tokens ?? 0,
                 cache_write_tokens: u.cache_write_tokens ?? 0,
+                cache_write_5m_tokens: u.cache_write_5m_tokens ?? 0,
+                cache_write_1h_tokens: u.cache_write_1h_tokens ?? 0,
               },
             }),
           onDone: (d) => {
