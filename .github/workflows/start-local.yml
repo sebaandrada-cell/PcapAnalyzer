@@ -1,0 +1,56 @@
+# Runs ./start-local.sh (install without Docker: uv + tshark + the web app
+# served by the backend) and the same HTTP checks as the Docker bundle.
+name: Start without Docker
+
+on:
+  push:
+    branches: [main]
+    paths: ['start-local.sh', 'backend/**', 'frontend/**', 'scripts/verify-bundle.sh', '.github/workflows/start-local.yml']
+  pull_request:
+    paths: ['start-local.sh', 'backend/**', 'frontend/**', 'scripts/verify-bundle.sh', '.github/workflows/start-local.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: start-local-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  start-local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install tshark and uv
+        run: |
+          echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark
+          pipx install uv
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Start with ./start-local.sh
+        run: |
+          ./start-local.sh > start-local.log 2>&1 &
+          for i in $(seq 1 100); do
+            curl -fs http://127.0.0.1:8080/health >/dev/null && exit 0
+            sleep 3
+          done
+          cat start-local.log
+          exit 1
+
+      - name: HTTP checks (same as the Docker bundle)
+        run: |
+          TOKEN="$(sed -n 's/^API_TOKENS=//p' .env)"
+          scripts/verify-bundle.sh --checks-only http://127.0.0.1:8080 "$TOKEN" frontend/public/sample.pcap
+
+      - name: Server log
+        if: always()
+        run: grep -v '^   [0-9a-f]\{64\}$' start-local.log || true

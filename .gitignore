@@ -20,3 +20,4 @@ supabase/.temp/
 
 # SDD scratch workspace (ledger, briefs)
 .superpowers/
+.venv-local/

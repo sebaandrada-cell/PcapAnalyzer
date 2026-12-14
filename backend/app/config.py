@@ -83,6 +83,10 @@ if AGENT_TASK_BUDGET_TOKENS < 20_000:
 # Interactive API docs expose the full schema to scanners; off unless asked.
 DOCS_ENABLED = os.environ.get("DOCS_ENABLED", "").lower() in ("1", "true", "yes")
 
+# Built web app (frontend/dist) served by the backend itself, for installs
+# without Docker (start-local.sh). Empty: API only, nginx serves the web.
+FRONTEND_DIST = os.environ.get("FRONTEND_DIST", "").strip()
+
 # Shared SaaS infrastructure. Supabase mode is enabled explicitly and requires
 # Auth, Postgres, and a private Storage bucket.
 AUTH_MODE = os.environ.get("AUTH_MODE", "token").strip().lower()
