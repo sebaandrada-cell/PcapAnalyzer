@@ -204,8 +204,8 @@ pueden hacer preguntas de seguimiento por `POST /sessions/{id}/chat` (SSE).
 - Sin clave (`LLM_DEMO=1`) el informe inicial es texto determinista con la evidencia de los
   detectores y el chat indica cómo activar la IA.
 - Coste: lo paga la clave del propietario. Estimación con `claude-opus-5-5` (4 $/M entrada,
-  20 $/M salida, caché 0,20 $/M): investigación inicial 0,20-0,80 €, pregunta de seguimiento
-  0,05-0,25 €. Pendiente de confirmar con mediciones reales; el evento `usage` del chat
+  20 $/M salida, caché 0,20 $/M): investigación inicial hasta cerca de 1 €, pregunta de seguimiento
+  0,10-0,50 €. Pendiente de confirmar con mediciones reales; el evento `usage` del chat
   devuelve los tokens exactos de cada pregunta.
 
 ### Modo MCP: desde el asistente IA del técnico

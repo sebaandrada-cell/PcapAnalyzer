@@ -439,7 +439,7 @@
       <div class="amount"><span class="cur">€</span><span class="num">0</span><span class="per" data-k="price.per">para uso personal y en tu empresa</span></div>
       <p class="price-sub" data-k="price.sub">Descarga completa · self-hosted · sin suscripción ni registro</p>
       <ul class="plist">
-        <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li1">Código completo + Docker Compose (arranque en un comando)</span></li>
+        <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li1">Código completo + Docker Compose o sin Docker (arranque en un comando)</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li2">Motor de 51 detectores + investigación con IA</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li3">Vistas estilo Wireshark, informe PDF, interfaz ES/EN claro-oscuro</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li4">Modo demo incluido — pruébalo sin clave de API</span></li>
@@ -456,8 +456,8 @@
   <div class="wrap">
     <div class="section-head"><p class="eyebrow" data-k="faq.eyebrow">Dudas rápidas</p><h2 data-k="faq.h2">Antes de instalarla.</h2></div>
     <div class="faq">
-      <details open><summary data-k="faq.q1">¿Necesito una clave de API para usarlo?</summary><p data-k="faq.a1">No es obligatoria. Sin clave, la app funciona con un modo demo que simula el diagnóstico a partir del propio análisis. Si quieres la IA real, pones tu propia clave de Anthropic (el coste va a tu cuenta: unos 0,20–0,80&nbsp;€ por investigación inicial y 0,05–0,25&nbsp;€ por pregunta, con topes configurables).</p></details>
-      <details><summary data-k="faq.q2">¿Qué necesito para ejecutarlo?</summary><p data-k="faq.a2">Docker y Docker Compose. Un solo comando (<span style="font-family:var(--mono)">./start.sh</span>; en Windows, desde Git Bash o WSL) lo levanta todo y te da tu token de acceso. Abres <span style="font-family:var(--mono)">localhost:8080</span>, lo pegas y listo. Incluye una guía de inicio paso a paso.</p></details>
+      <details open><summary data-k="faq.q1">¿Necesito una clave de API para usarlo?</summary><p data-k="faq.a1">No es obligatoria. Sin clave, la app funciona con un modo demo que simula el diagnóstico a partir del propio análisis. Si quieres la IA real, pones tu propia clave de Anthropic (el coste va a tu cuenta: hasta cerca de 1&nbsp;€ por investigación inicial y 0,10–0,50&nbsp;€ por pregunta, según la captura, con topes configurables).</p></details>
+      <details><summary data-k="faq.q2">¿Qué necesito para ejecutarlo?</summary><p data-k="faq.a2">Docker y Docker Compose. Un solo comando (<span style="font-family:var(--mono)">./start.sh</span>; en Windows, desde Git Bash o WSL) lo levanta todo y te da tu token de acceso. Abres <span style="font-family:var(--mono)">localhost:8080</span>, lo pegas y listo. ¿Sin Docker? Con tshark (viene con Wireshark) y uv, <span style="font-family:var(--mono)">./start-local.sh</span> hace lo mismo sin contenedores. Incluye una guía de inicio paso a paso.</p></details>
       <details><summary data-k="faq.q3">¿Mis capturas son privadas?</summary><p data-k="faq.a3">Sí. Todo el análisis ocurre en tu máquina. La captura se guarda cifrada solo mientras dura la sesión de investigación (60 minutos sin actividad, o hasta que pulses «Borrar captura ahora») y después se elimina. Solo si activas la IA se envían a Anthropic los resultados de sus herramientas: metadatos de los paquetes y, únicamente si tú lo permites en esa sesión, el contenido de los flujos. El pcap nunca sale de tu equipo.</p></details>
       <details><summary data-k="faq.q4">¿Recibo actualizaciones?</summary><p data-k="faq.a4">Sí, y gratis. La descarga incluye el código completo bajo licencia Apache 2.0: puedes ejecutarlo y adaptarlo. Las mejoras futuras se publican como nuevas versiones.</p></details>
     </div>
@@ -604,7 +604,7 @@
       "price.plan": "Apache 2.0 license",
       "price.per": "for personal and company use",
       "price.sub": "Full download · self-hosted · no subscription or sign-up",
-      "price.li1": "Full source + Docker Compose (one-command start)",
+      "price.li1": "Full source + Docker Compose or no Docker (one-command start)",
       "price.li2": "51-detector engine + AI investigation",
       "price.li3": "Wireshark-style views, PDF report, ES/EN light-dark UI",
       "price.li4": "Demo mode included — try it without an API key",
@@ -616,9 +616,9 @@
       "faq.eyebrow": "Quick questions",
       "faq.h2": "Before you install it.",
       "faq.q1": "Do I need an API key to use it?",
-      "faq.a1": "Not required. Without a key, the app runs a demo mode that simulates the diagnosis from the analysis itself. For the real AI, you add your own Anthropic key (the cost goes to your account: about €0.20–0.80 per initial investigation and €0.05–0.25 per question, with configurable caps).",
+      "faq.a1": "Not required. Without a key, the app runs a demo mode that simulates the diagnosis from the analysis itself. For the real AI, you add your own Anthropic key (the cost goes to your account: up to about €1 per initial investigation and €0.10–0.50 per question, depending on the capture, with configurable caps).",
       "faq.q2": "What do I need to run it?",
-      "faq.a2": 'Docker and Docker Compose. A single command (<span style="font-family:var(--mono)">./start.sh</span>; on Windows, from Git Bash or WSL) brings everything up and gives you your access token. Open <span style="font-family:var(--mono)">localhost:8080</span>, paste it and you are done. A step-by-step guide is included.',
+      "faq.a2": 'Docker and Docker Compose. A single command (<span style="font-family:var(--mono)">./start.sh</span>; on Windows, from Git Bash or WSL) brings everything up and gives you your access token. Open <span style="font-family:var(--mono)">localhost:8080</span>, paste it and you are done. No Docker? With tshark (it comes with Wireshark) and uv, <span style="font-family:var(--mono)">./start-local.sh</span> does the same without containers. A step-by-step guide is included.',
       "faq.q3": "Are my captures private?",
       "faq.a3": "Yes. All analysis happens on your machine. The capture is kept encrypted only while the investigation session lasts (60 idle minutes, or until you press “Delete capture now”) and is then removed. Only if you enable AI are its tool results sent to Anthropic: packet metadata and, only if you allow it for that session, stream content. The pcap never leaves your machine.",
       "faq.q4": "Do I get updates?",

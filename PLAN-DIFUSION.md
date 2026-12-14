@@ -1,7 +1,7 @@
 # Plan de difusión — PcapAnalyzer (v3 · 14-dic-2026)
 
-**Producto:** PcapAnalyzer 1.7.0 · self-hosted · gratis (0 €) y de código abierto (Apache 2.0)
-**Código y descarga:** https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.7.0
+**Producto:** PcapAnalyzer 1.7.1 · self-hosted · gratis (0 €) y de código abierto (Apache 2.0)
+**Código y descarga:** https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.7.1
 (enlace preferente: Chrome marca la descarga de Gumroad como «peligrosa» y la de GitHub no)
 **Ficha en Gumroad (0 €):** https://sebaandrada6.gumroad.com/l/hspgx
 **Landing (ES/EN):** https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv

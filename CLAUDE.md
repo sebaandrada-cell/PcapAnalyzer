@@ -71,6 +71,12 @@ Patrones que el motor debe detectar, con severidad:
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub no).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- **1.7.1 en preparación** (PR #97 a #101): arranque sin Docker con
+  `./start-local.sh` (tshark + uv; el backend sirve la web), caché del agente
+  con TTL configurable y registro de uso (`LOG_USAGE`), coste estimado por
+  pregunta unificado (0,10–0,50 €, hasta ~1 € la investigación inicial) y los
+  nombres de red Wi-Fi (SSID) ocultos a la IA sin «Permitir contenido».
+  51 detectores, sin cambios en el motor.
 - Novedades de la 1.7.0 (PR #92 a #94): Wi-Fi ampliado (4-way handshake
   fallido, roaming lento, velocidad baja, canal saturado), menú de secciones y
   «Problemas detectados» clicable con vistas guiada y técnica, exportación CSV
