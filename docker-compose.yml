@@ -11,6 +11,11 @@ services:
       # Demo mode: simulated AI answers, no key and no cost. It takes priority
       # over a real key, so set LLM_DEMO=0 once ANTHROPIC_API_KEY is filled in.
       - LLM_DEMO=${LLM_DEMO:-}
+      # Prompt-cache TTLs ("5m" or "1h"; the prefix can't be shorter than the
+      # messages) and the optional token-usage log (counters only, no content).
+      - CACHE_TTL_PREFIX=${CACHE_TTL_PREFIX:-1h}
+      - CACHE_TTL_MESSAGES=${CACHE_TTL_MESSAGES:-5m}
+      - LOG_USAGE=${LOG_USAGE:-}
       - AUTH_MODE=${AUTH_MODE:-token}
       - SUPABASE_URL=${SUPABASE_URL:-}
       - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}

@@ -443,6 +443,45 @@ Seguridad: nunca se loguean payloads, el archivo subido se borra tras el anális
 
 Ideas post-MVP: descifrado TLS con claves del usuario, invitaciones y gestión de miembros en el modo Supabase, análisis wifi (capturas 802.11 en modo monitor).
 
+## Costes y API key
+
+PcapAnalyzer es gratis. La parte de IA no: cada llamada al modelo se paga con la API
+key de Anthropic de quien despliega la app, y el autor no recibe nada.
+
+PcapAnalyzer se distribuye **sin ninguna API key**: el script de publicación se niega a
+empaquetar una y la demo web pública no tiene backend, así que nunca llama al modelo.
+Usar PcapAnalyzer no gasta nunca los tokens ni los créditos de API del autor; cada
+instalación paga solo su propio uso, con su propia clave.
+
+- **Configurar la clave.** Créala en la [consola de Claude](https://platform.claude.com/)
+  y ponla en `.env` (con `./start.sh`) o en `backend/.env` (sin Docker):
+  `ANTHROPIC_API_KEY=sk-ant-...` y `LLM_DEMO=0`. Después reinicia la app.
+- **Fija un límite de gasto** para tu organización en la consola de Claude. Así una
+  investigación larga o un error nunca te costarán más de lo que estés dispuesto a pagar.
+- **Pruébala gratis primero.** `LLM_DEMO=1` da respuestas de IA simuladas, sin clave
+  y sin coste (`./start.sh` lo activa si no hay clave).
+- **Prompt caching.** Cada llamada repite las definiciones de herramientas, el prompt
+  de sistema y la conversación hasta ese momento. La app los marca para el caché de
+  Anthropic, de modo que en la llamada siguiente esos tokens se leen del caché a una
+  fracción del precio de entrada (0,05x con Claude Opus 5.5). Escribir en el caché
+  cuesta algo más que la entrada normal (1,25x para 5 minutos, 2x para 1 hora).
+  - `CACHE_TTL_PREFIX` (`5m` o `1h`, por defecto `1h`): cuánto tiempo siguen en caché
+    las herramientas y el prompt de sistema. Una hora aguanta las pausas mientras lees
+    los resultados.
+  - `CACHE_TTL_MESSAGES` (`5m` o `1h`, por defecto `5m`): lo mismo para el historial
+    de la conversación. No puede ser más largo que `CACHE_TTL_PREFIX`; si lo es, la
+    app no arranca.
+- **Coste orientativo.** Con Claude Opus 5.5, cuenta con algo del orden de **$0,50 por
+  pregunta**. Es solo una estimación: depende mucho del tamaño de la captura y de
+  cuántas herramientas use la IA. El panel de investigación muestra el coste estimado
+  de cada sesión a partir de los tokens realmente usados.
+- **Modelo más barato.** `LLM_MODEL` elige otro modelo, por ejemplo
+  `LLM_MODEL=claude-sonnet-5-5`.
+- **Log de uso (opcional).** `LOG_USAGE=1` escribe en el log del backend una línea
+  JSON por llamada al modelo, solo con recuentos de tokens. Nunca registra preguntas,
+  respuestas, resultados de herramientas ni nada de la captura, y el log se queda en
+  tu máquina.
+
 ## Privacidad y uso responsable
 
 - La captura se analiza en tu máquina. Mientras dura una investigación con IA se guarda

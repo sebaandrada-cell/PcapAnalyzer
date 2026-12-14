@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
 from dotenv import load_dotenv
 
@@ -160,6 +160,34 @@ LLM_MAX_TOKENS = _int_env("LLM_MAX_TOKENS", 4096)
 LLM_TIMEOUT_S = _int_env("LLM_TIMEOUT_S", 120)
 # Demo mode: deterministic fake AI responses, no API calls or credentials.
 LLM_DEMO = os.environ.get("LLM_DEMO", "").lower() in ("1", "true", "yes")
+
+# Prompt-cache TTLs of the investigation agent (app/agent/runner.py).
+# PREFIX covers the tool definitions and the system prompt, MESSAGES the
+# breakpoint on the last user message. The API renders tools -> system ->
+# messages and rejects a 1-hour entry placed after a 5-minute one, so the
+# prefix TTL can never be shorter than the messages TTL.
+CACHE_TTLS = ("5m", "1h")
+
+
+def parse_cache_ttls(prefix: str, messages: str) -> Tuple[str, str]:
+    """Validate the two cache TTLs; raise ValueError with a clear message otherwise."""
+    prefix, messages = prefix.strip().lower(), messages.strip().lower()
+    for name, value in (("CACHE_TTL_PREFIX", prefix), ("CACHE_TTL_MESSAGES", messages)):
+        if value not in CACHE_TTLS:
+            raise ValueError('%s must be "5m" or "1h" (got %r).' % (name, value))
+    if CACHE_TTLS.index(prefix) < CACHE_TTLS.index(messages):
+        raise ValueError(
+            "CACHE_TTL_PREFIX (%s) cannot be shorter than CACHE_TTL_MESSAGES (%s): "
+            "the API rejects a 1h cache entry after a 5m one." % (prefix, messages)
+        )
+    return prefix, messages
+
+
+CACHE_TTL_PREFIX, CACHE_TTL_MESSAGES = parse_cache_ttls(
+    os.environ.get("CACHE_TTL_PREFIX", "1h"), os.environ.get("CACHE_TTL_MESSAGES", "5m")
+)
+# One JSON log line per model call with token counts only (never content).
+LOG_USAGE = os.environ.get("LOG_USAGE", "").lower() in ("1", "true", "yes")
 
 # Async analysis queue (Fase 4): in-process worker pool for large captures.
 ANALYZE_WORKERS = _int_env("ANALYZE_WORKERS", 2)

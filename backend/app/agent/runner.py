@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,7 +27,15 @@ _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 _TASK_BUDGET_BETA = "task-budgets-2026-03-13"
 _COMPACT_BETA = "compact-2026-01-12"
 _MAX_TOKENS = 16000
-_CACHE = {"type": "ephemeral"}
+
+logger = logging.getLogger("pcapanalyzer.agent")
+
+
+def _cache_control(ttl: str) -> Dict[str, str]:
+    """cache_control for a breakpoint; the 5m default is sent without ttl, as before."""
+    if ttl == "1h":
+        return {"type": "ephemeral", "ttl": "1h"}
+    return {"type": "ephemeral"}
 
 
 @dataclass
@@ -72,11 +81,55 @@ def _estimate_tokens(messages: List[dict]) -> int:
     return len(json.dumps(messages, ensure_ascii=False, default=str)) // 4
 
 
-def _add_usage(totals: Dict[str, int], usage: Any) -> None:
-    totals["input_tokens"] += getattr(usage, "input_tokens", 0) or 0
-    totals["output_tokens"] += getattr(usage, "output_tokens", 0) or 0
-    totals["cache_read_tokens"] += getattr(usage, "cache_read_input_tokens", 0) or 0
-    totals["cache_write_tokens"] += getattr(usage, "cache_creation_input_tokens", 0) or 0
+def _call_usage(usage: Any) -> Dict[str, int]:
+    """Token counts of one model call, with cache writes split by TTL.
+
+    cache_write_tokens is the API total; the 5m/1h split comes from
+    usage.cache_creation and may be missing (older responses), in which case
+    both parts stay 0 and the frontend prices the total at the 5-minute rate.
+    """
+    creation = getattr(usage, "cache_creation", None)
+    return {
+        "input_tokens": getattr(usage, "input_tokens", 0) or 0,
+        "output_tokens": getattr(usage, "output_tokens", 0) or 0,
+        "cache_read_tokens": getattr(usage, "cache_read_input_tokens", 0) or 0,
+        "cache_write_tokens": getattr(usage, "cache_creation_input_tokens", 0) or 0,
+        "cache_write_5m_tokens": getattr(creation, "ephemeral_5m_input_tokens", 0) or 0,
+        "cache_write_1h_tokens": getattr(creation, "ephemeral_1h_input_tokens", 0) or 0,
+    }
+
+
+def _empty_totals() -> Dict[str, int]:
+    return {
+        "input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0,
+        "cache_write_5m_tokens": 0, "cache_write_1h_tokens": 0,
+    }
+
+
+def _log_model_call(
+    session_id: str, question: int, iteration: int, model: str,
+    since_previous: Optional[float], usage: Dict[str, int],
+) -> None:
+    """One JSON line per model call when LOG_USAGE is on.
+
+    Counters and identifiers only: never message text, questions, tool results
+    or anything taken from the capture (it may hold third-party network data).
+    """
+    if not config.LOG_USAGE:
+        return
+    logger.info("agent_usage %s", json.dumps({
+        "session_id": session_id,
+        "question": question,
+        "iteration": iteration,
+        "model": model,
+        "seconds_since_previous_question": None if since_previous is None else round(since_previous, 1),
+        "input_tokens": usage["input_tokens"],
+        "output_tokens": usage["output_tokens"],
+        "cache_read_input_tokens": usage["cache_read_tokens"],
+        "cache_creation_input_tokens": usage["cache_write_tokens"],
+        "ephemeral_5m_input_tokens": usage["cache_write_5m_tokens"],
+        "ephemeral_1h_input_tokens": usage["cache_write_1h_tokens"],
+    }, sort_keys=True))
 
 
 def _run_tools(
@@ -134,7 +187,7 @@ def _with_cache_breakpoint(history: List[dict]) -> List[dict]:
             content = list(content)
         if content:
             content[-1] = dict(content[-1])
-            content[-1]["cache_control"] = _CACHE
+            content[-1]["cache_control"] = _cache_control(config.CACHE_TTL_MESSAGES)
         message["content"] = content
         messages[index] = message
         break
@@ -194,13 +247,21 @@ def run_turn(
         if client is None:
             raise AIUnavailableError(availability()["hint"])
 
+    # For the usage log: start-to-start gap between questions, which is what
+    # decides whether a 5-minute cache entry is still alive.
+    question_number = session.usage.questions + 1
+    question_started = time.time()
+    since_previous = (
+        question_started - session.last_question_at if session.last_question_at is not None else None
+    )
+
     text = investigate_request(lang) if user_text == INVESTIGATE_SENTINEL else user_text
     history: List[dict] = list(session.messages) + [{"role": "user", "content": text}]
-    system = [{"type": "text", "text": agent_system(lang), "cache_control": _CACHE}]
+    system = [{"type": "text", "text": agent_system(lang), "cache_control": _cache_control(config.CACHE_TTL_PREFIX)}]
     tools = copy.deepcopy(TOOL_DEFINITIONS)
-    tools[-1]["cache_control"] = _CACHE
+    tools[-1]["cache_control"] = _cache_control(config.CACHE_TTL_PREFIX)
 
-    totals = {"input_tokens": 0, "output_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0}
+    totals = _empty_totals()
     tool_calls = 0
     model_calls = 0
     limited = False
@@ -248,7 +309,13 @@ def run_turn(
         except Exception as exc:  # translate SDK errors into messages the user can act on
             raise _map_api_error(exc) from exc
         model_calls += 1
-        _add_usage(totals, final.usage)
+        call_usage = _call_usage(final.usage)
+        for key, value in call_usage.items():
+            totals[key] += value
+        _log_model_call(
+            session.id, question_number, model_calls, str(getattr(final, "model", "") or ""),
+            since_previous, call_usage,
+        )
         history.append({"role": "assistant", "content": [_block_to_dict(b) for b in final.content]})
         stop_reason = final.stop_reason
 
@@ -281,7 +348,10 @@ def run_turn(
     session.usage.output_tokens += totals["output_tokens"]
     session.usage.cache_read_tokens += totals["cache_read_tokens"]
     session.usage.cache_write_tokens += totals["cache_write_tokens"]
+    session.usage.cache_write_5m_tokens += totals["cache_write_5m_tokens"]
+    session.usage.cache_write_1h_tokens += totals["cache_write_1h_tokens"]
     session.usage.questions += 1
+    session.last_question_at = question_started
     usage_event = dict(totals)
     usage_event["session_total_tokens"] = session.usage.input_tokens + session.usage.output_tokens
     emit(TurnEvent("usage", usage_event))

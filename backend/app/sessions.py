@@ -35,7 +35,9 @@ class SessionUsage:
     input_tokens: int = 0
     output_tokens: int = 0
     cache_read_tokens: int = 0
-    cache_write_tokens: int = 0
+    cache_write_tokens: int = 0  # total; the two fields below split it by TTL
+    cache_write_5m_tokens: int = 0
+    cache_write_1h_tokens: int = 0
     questions: int = 0
 
 
@@ -51,6 +53,7 @@ class Session:
     content_allowed: bool = False
     messages: List[dict] = field(default_factory=list)
     usage: SessionUsage = field(default_factory=SessionUsage)
+    last_question_at: Optional[float] = None  # wall clock of the last completed question
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _enc_path: str = field(default="", repr=False)
     _key: bytes = field(default=b"", repr=False)

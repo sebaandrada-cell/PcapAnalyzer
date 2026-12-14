@@ -111,8 +111,10 @@ def test_run_turn_executes_tools_and_persists_complete_turn(session):
     first = client.calls[0]
     assert first["model"] == config.LLM_MODEL and first["fallbacks"] == "default"
     assert first["output_config"]["effort"] == config.AGENT_EFFORT
-    assert first["system"][0]["cache_control"] == {"type": "ephemeral"}
-    assert first["tools"][-1]["cache_control"] == {"type": "ephemeral"}
+    # Defaults: 1h on the stable prefix (tools, system), 5m on the conversation tail.
+    assert first["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    assert first["tools"][-1]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    assert first["messages"][-1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
     assert "context_management" not in first
 
 
@@ -262,3 +264,174 @@ def test_session_gone_mid_turn_is_reported_distinctly(session, monkeypatch):
     ends = [e for e in events if e.type == "tool_end"]
     assert len(ends) == 1 and ends[0].data["is_error"] is True
     assert session.messages == []
+
+
+# ---- cache TTLs ---------------------------------------------------------------------
+def test_cache_ttl_defaults_are_valid():
+    assert config.parse_cache_ttls("1h", "5m") == ("1h", "5m")
+    assert (config.CACHE_TTL_PREFIX, config.CACHE_TTL_MESSAGES) == ("1h", "5m") or \
+        "CACHE_TTL_PREFIX" in __import__("os").environ  # a developer override is not a failure
+
+
+def test_cache_ttl_5m_everywhere(session, monkeypatch):
+    monkeypatch.setattr(config, "CACHE_TTL_PREFIX", "5m")
+    monkeypatch.setattr(config, "CACHE_TTL_MESSAGES", "5m")
+    client = make_client([_msg([_text("ok")])])
+    runner.run_turn(session, "hola", "es", "/usr/bin/tshark", lambda e: None, client=client)
+    call = client.calls[0]
+    assert call["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert call["tools"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert call["messages"][-1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
+
+
+def test_cache_ttl_1h_everywhere(session, monkeypatch):
+    monkeypatch.setattr(config, "CACHE_TTL_MESSAGES", "1h")
+    client = make_client([_msg([_text("ok")])])
+    runner.run_turn(session, "hola", "es", "/usr/bin/tshark", lambda e: None, client=client)
+    assert client.calls[0]["messages"][-1]["content"][-1]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+
+
+@pytest.mark.parametrize("prefix, messages", [("1h", "5m"), ("5m", "5m"), ("1h", "1h"), (" 1H ", "5M")])
+def test_cache_ttl_accepted(prefix, messages):
+    assert config.parse_cache_ttls(prefix, messages) in {("1h", "5m"), ("5m", "5m"), ("1h", "1h")}
+
+
+@pytest.mark.parametrize("prefix, messages, fragment", [
+    ("5m", "1h", "cannot be shorter"),     # 1h after 5m: the API answers 400
+    ("2h", "5m", "CACHE_TTL_PREFIX"),
+    ("1h", "300", "CACHE_TTL_MESSAGES"),
+    ("", "5m", "CACHE_TTL_PREFIX"),
+])
+def test_cache_ttl_rejected(prefix, messages, fragment):
+    with pytest.raises(ValueError, match=fragment):
+        config.parse_cache_ttls(prefix, messages)
+
+
+# ---- usage with the 5m/1h cache-write split -------------------------------------------
+def _cached_usage(i, o, read, w5, w1, with_breakdown=True):
+    usage = SimpleNamespace(input_tokens=i, output_tokens=o, cache_read_input_tokens=read,
+                            cache_creation_input_tokens=w5 + w1)
+    usage.cache_creation = (SimpleNamespace(ephemeral_5m_input_tokens=w5, ephemeral_1h_input_tokens=w1)
+                            if with_breakdown else None)
+    return usage
+
+
+def test_usage_split_by_ttl_reaches_session_and_sse(session):
+    first = _msg([_tool("a", "protocol_reference", {"topic": "tls"})], stop="tool_use")
+    first.usage = _cached_usage(10, 5, 0, 300, 4000)
+    second = _msg([_text("ok")])
+    second.usage = _cached_usage(20, 7, 4300, 120, 0)
+    events = []
+    runner.run_turn(session, "hola", "es", "/usr/bin/tshark", events.append,
+                    client=make_client([first, second]))
+    usage = [e.data for e in events if e.type == "usage"][0]
+    assert usage["cache_write_tokens"] == 4420
+    assert usage["cache_write_5m_tokens"] == 420 and usage["cache_write_1h_tokens"] == 4000
+    assert usage["cache_read_tokens"] == 4300
+    assert session.usage.cache_write_5m_tokens == 420 and session.usage.cache_write_1h_tokens == 4000
+    assert session.usage.cache_write_tokens == 4420
+
+
+def test_usage_without_breakdown_counts_as_zero(session):
+    msg = _msg([_text("ok")])
+    msg.usage = _cached_usage(10, 5, 0, 0, 0)
+    msg.usage.cache_creation_input_tokens = 900
+    msg.usage.cache_creation = None
+    events = []
+    runner.run_turn(session, "hola", "es", "/usr/bin/tshark", events.append, client=make_client([msg]))
+    usage = [e.data for e in events if e.type == "usage"][0]
+    assert usage["cache_write_tokens"] == 900
+    assert usage["cache_write_5m_tokens"] == 0 and usage["cache_write_1h_tokens"] == 0
+
+
+# ---- optional usage log ---------------------------------------------------------------
+SECRET_QUESTION = "¿por qué 10.66.77.88 habla con secreto.example?"
+
+
+def _usage_lines(caplog):
+    import json
+
+    return [json.loads(r.getMessage().split(" ", 1)[1]) for r in caplog.records
+            if r.name == "pcapanalyzer.agent" and r.getMessage().startswith("agent_usage ")]
+
+
+def test_usage_log_is_off_by_default(session, caplog, monkeypatch):
+    monkeypatch.setattr(config, "LOG_USAGE", False)
+    caplog.set_level("INFO", logger="pcapanalyzer.agent")
+    runner.run_turn(session, "hola", "es", "/usr/bin/tshark", lambda e: None,
+                    client=make_client([_msg([_text("ok")])]))
+    assert _usage_lines(caplog) == []
+
+
+def test_usage_log_one_json_line_per_call_without_content(session, caplog, monkeypatch):
+    monkeypatch.setattr(config, "LOG_USAGE", True)
+    caplog.set_level("INFO", logger="pcapanalyzer.agent")
+    first = _msg([_tool("a", "protocol_reference", {"topic": "tls"})], stop="tool_use")
+    first.usage = _cached_usage(10, 5, 0, 300, 4000)
+    runner.run_turn(session, SECRET_QUESTION, "es", "/usr/bin/tshark", lambda e: None,
+                    client=make_client([first, _msg([_text("respuesta con 10.66.77.88")])]))
+    runner.run_turn(session, "otra", "es", "/usr/bin/tshark", lambda e: None,
+                    client=make_client([_msg([_text("ok")])]))
+    lines = _usage_lines(caplog)
+    assert [(line["question"], line["iteration"]) for line in lines] == [(1, 1), (1, 2), (2, 1)]
+    assert lines[0]["seconds_since_previous_question"] is None
+    assert lines[2]["seconds_since_previous_question"] >= 0
+    assert lines[0]["session_id"] == session.id and lines[0]["model"] == "claude-opus-5-5"
+    assert lines[0]["ephemeral_5m_input_tokens"] == 300 and lines[0]["ephemeral_1h_input_tokens"] == 4000
+    assert lines[0]["cache_creation_input_tokens"] == 4300
+    assert set(lines[0]) == {
+        "session_id", "question", "iteration", "model", "seconds_since_previous_question",
+        "input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens",
+        "ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens",
+    }
+    logged = caplog.text
+    for forbidden in ("10.66.77.88", "secreto.example", "respuesta", "protocol_reference", "tls"):
+        assert forbidden not in logged
+
+
+# ---- thinking blocks go back to the API exactly as received ---------------------------
+def test_thinking_blocks_are_replayed_unchanged(session):
+    """Thinking blocks (signature included) are stored and re-sent byte for byte.
+
+    Uses the real SDK response types, so _block_to_dict is exercised the same
+    way as with the live API, including a field this SDK version does not know.
+    """
+    import copy as _copy
+    import json
+
+    from anthropic.types.beta import BetaMessage
+
+    thinking = {"type": "thinking", "thinking": "",
+                "signature": "EuYBCkQYAiJA+/sig==", "future_field": {"kept": True}}
+    redacted = {"type": "redacted_thinking", "data": "EmwKAhgBEgy3opaque"}
+    tool_use = {"type": "tool_use", "id": "toolu_1", "name": "protocol_reference", "input": {"topic": "tls"}}
+    usage = {"input_tokens": 10, "output_tokens": 5}
+
+    def api_message(content, stop):
+        return BetaMessage.model_validate({
+            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+            "content": _copy.deepcopy(content), "stop_reason": stop, "stop_sequence": None, "usage": usage,
+        })
+
+    first_content = [thinking, redacted, tool_use]
+    final_thinking = {"type": "thinking", "thinking": "", "signature": "Ep4CsecondSig=="}
+    client = make_client([
+        api_message(first_content, "tool_use"),
+        api_message([final_thinking, {"type": "text", "text": "fin"}], "end_turn"),
+        api_message([{"type": "text", "text": "ok"}], "end_turn"),
+    ])
+    runner.run_turn(session, "hola", "es", "/usr/bin/tshark", lambda e: None, client=client)
+
+    # Stored exactly as received, in the same order (thinking first).
+    assert session.messages[1] == {"role": "assistant", "content": first_content}
+    assert session.messages[3]["content"][0] == final_thinking
+    # Re-sent unchanged within the turn (the cache breakpoint never touches assistant turns).
+    assert client.calls[1]["messages"][1] == {"role": "assistant", "content": first_content}
+
+    # Next question: the whole earlier history is a byte-identical prefix.
+    runner.run_turn(session, "otra", "es", "/usr/bin/tshark", lambda e: None, client=client)
+    sent = client.calls[2]["messages"]
+    for index in (1, 3):
+        assert json.dumps(sent[index], sort_keys=True) == json.dumps(session.messages[index], sort_keys=True)
+    assert sent[1]["content"][0]["signature"] == "EuYBCkQYAiJA+/sig=="
+    assert sent[3]["content"][0] == final_thinking

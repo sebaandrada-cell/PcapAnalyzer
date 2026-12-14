@@ -2,7 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { initialState, reduce, type PanelState } from './investigationState.ts'
 
-const usage = (i: number, o: number) => ({ input_tokens: i, output_tokens: o, cache_read_tokens: 0, cache_write_tokens: 0 })
+const usage = (i: number, o: number) => ({
+  input_tokens: i,
+  output_tokens: o,
+  cache_read_tokens: 0,
+  cache_write_tokens: 0,
+  cache_write_5m_tokens: 0,
+  cache_write_1h_tokens: 0,
+})
 
 function run(state: PanelState, actions: Parameters<typeof reduce>[1][]): PanelState {
   return actions.reduce(reduce, state)

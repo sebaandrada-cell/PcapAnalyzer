@@ -108,6 +108,43 @@ Claude Code or any MCP client can run the detectors on a capture that stays on y
 disk. Packet contents stay hidden unless you start it with `--allow-content`. Needs
 Python 3.10+; setup in [docs/mcp.md](docs/mcp.md) (Spanish).
 
+## Costs and API key
+
+PcapAnalyzer is free. The AI part is not: each model call is paid with the Anthropic
+API key of whoever runs the app, and the author receives nothing.
+
+PcapAnalyzer ships with **no API key**: the release script refuses to package one, and
+the public web demo has no backend, so it never calls the model. Using PcapAnalyzer
+never spends the author's tokens or API credits; each installation pays only for its
+own use, with its own key.
+
+- **Set up the key.** Create one in the [Claude Console](https://platform.claude.com/)
+  and put it in `.env` (with `./start.sh`) or `backend/.env` (without Docker):
+  `ANTHROPIC_API_KEY=sk-ant-...` and `LLM_DEMO=0`. Then restart the app.
+- **Set a spend limit** for your organization in the Claude Console, so a long
+  investigation or a mistake can never cost more than you are willing to pay.
+- **Try it for free first.** `LLM_DEMO=1` gives simulated AI answers with no key and
+  no cost (`./start.sh` turns it on when there is no key).
+- **Prompt caching.** Every call repeats the tool definitions, the system prompt and
+  the conversation so far. The app marks them for Anthropic's prompt cache, so on the
+  next call those tokens are read from the cache at a fraction of the input price
+  (0.05x on Claude Opus 5.5). Writing to the cache costs a bit more than normal input
+  (1.25x for 5 minutes, 2x for 1 hour).
+  - `CACHE_TTL_PREFIX` (`5m` or `1h`, default `1h`): how long the tools and system
+    prompt stay cached. One hour survives the pauses while you read the results.
+  - `CACHE_TTL_MESSAGES` (`5m` or `1h`, default `5m`): the same for the conversation
+    history. It can't be longer than `CACHE_TTL_PREFIX`; the app refuses to start if
+    it is.
+- **Rough cost.** With Claude Opus 5.5, expect something in the order of **$0.50 per
+  question**. This is only an estimate: it depends a lot on the size of the capture
+  and on how many tools the AI runs. The investigation panel shows the estimated cost
+  of each session from the tokens actually used.
+- **Cheaper model.** `LLM_MODEL` selects another model, for example
+  `LLM_MODEL=claude-sonnet-5-5`.
+- **Usage log (optional).** `LOG_USAGE=1` writes one JSON line per model call to the
+  backend log, with token counts only. It never records questions, answers, tool
+  results or anything from the capture, and the log stays on your machine.
+
 ## Privacy
 
 - The capture is analysed on your machine. While an AI investigation lasts it is kept
