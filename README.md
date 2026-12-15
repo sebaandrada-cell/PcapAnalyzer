@@ -60,6 +60,7 @@ It runs on your own machine, so captures never leave your network.
 - **Decode As** for services on non-standard ports, and **HTTPS decryption** on your
   machine with an `SSLKEYLOGFILE` sent with the upload.
 - **Firewall output explained:** paste FortiGate `diagnose debug flow`, Palo Alto `show counter global` / `test security-policy-match` or Cisco ASA/FTD `packet-tracer` / `show asp drop` and get the verdict (dropped or allowed), the rule or check behind it and what to change. It also gives the commands to collect that output for a given IP and port. Read in the browser; the text is not sent anywhere.
+- **Commands per vendor for each finding:** FortiGate, Palo Alto, Cisco ASA / IOS, Aruba CX, Windows and Linux, in three blocks (check, apply, undo), with the IP, port, MSS or MAC taken from the capture once validated. Templates to review, never applied by the app.
 - **Compare with a reference capture** (before/after, or a working site against a failing one): new, worse, better and resolved findings by type, key metrics and protocol changes. Computed in the browser; nothing is stored.
 - **PDF report**, Spanish and English interface, light and dark theme.
 

@@ -2198,3 +2198,16 @@ h3.compare-section {
   font-weight: 600;
   font-size: 13px;
 }
+
+/* Vendor commands per issue (IssueCommands.tsx). */
+.cmd-block {
+  margin: 8px 0;
+}
+.cmd-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
