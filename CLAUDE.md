@@ -56,27 +56,28 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-13.
+Última actualización: 2026-12-15.
 
 ### Publicado
 
-- **Versión 1.7.0** (commit `9aaba98`, fusionada en main con el PR #95), gratis
-  bajo Apache 2.0. Paquete `pcapanalyzer-1.7.0.tar.gz`, sha256
-  `51039e97e2c5604da60d046708c9644df06643eeb37380700ff02658d061996f`
-  (625380 bytes, construido en el Mac; descarga de GitHub verificada el
-  2026-12-13). Un build en Linux da otro sha256 del `.tar.gz` porque su gzip
+- **Versión 1.7.1** (commit `1843f08`, fusionada en main con el PR #102), gratis
+  bajo Apache 2.0. Paquete `pcapanalyzer-1.7.1.tar.gz`, sha256
+  `296bd9ad751650a623c07325095173eaa239e39ee6edfd85c089b47779494084`
+  (640473 bytes, construido en el Mac; descarga de GitHub verificada el
+  2026-12-15). Un build en Linux da otro sha256 del `.tar.gz` porque su gzip
   comprime distinto, pero el tar descomprimido es idéntico.
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.7.0
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.7.1
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub no).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
-- **1.7.1 en preparación** (PR #97 a #101): arranque sin Docker con
+- Novedades de la 1.7.1 (PR #97 a #101): arranque sin Docker con
   `./start-local.sh` (tshark + uv; el backend sirve la web), caché del agente
   con TTL configurable y registro de uso (`LOG_USAGE`), coste estimado por
   pregunta unificado (0,10–0,50 €, hasta ~1 € la investigación inicial) y los
   nombres de red Wi-Fi (SSID) ocultos a la IA sin «Permitir contenido».
   51 detectores, sin cambios en el motor.
+- Versión 1.7.0 (commit `9aaba98`, sha256 `51039e97…996f`).
 - Novedades de la 1.7.0 (PR #92 a #94): Wi-Fi ampliado (4-way handshake
   fallido, roaming lento, velocidad baja, canal saturado), menú de secciones y
   «Problemas detectados» clicable con vistas guiada y técnica, exportación CSV
@@ -118,7 +119,7 @@ Patrones que el motor debe detectar, con severidad:
   la IA sin «permitir contenido» ya no ve queries de URL en la información
   experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
   retransmisiones exige además 5 retransmisiones (PR #46).
-- 51 detectores en la 1.7.0. La beta alojada en Render se retiró el 2026-11-28.
+- 51 detectores en la 1.7.1. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
 ### Pendiente
