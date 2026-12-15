@@ -13,6 +13,7 @@ import {
   type Category,
 } from '../issueGuide'
 import { useSettings } from '../settings'
+import IssueCommands from './IssueCommands'
 import { downloadPng, downloadText, NO_EXPORT_CLASS } from '../exportDom'
 import { exportFileName, issuesToCsv } from '../exportData'
 
@@ -255,6 +256,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
                   <strong>{t('issues.ownerTitle')}:</strong> {t(`issueGuide.${guide}.owner`)}
                 </p>
               </details>
+              <IssueCommands issue={issue} open={false} />
               <details className="issue-more" key={`tech-${view}`} open={view === 'expert'}>
                 <summary>{t('issues.technicalTitle')}</summary>
                 <dl className="evidence-grid mono">
