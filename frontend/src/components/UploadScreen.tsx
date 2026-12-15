@@ -3,6 +3,7 @@ import { API_BASE } from '../api'
 import { useSettings } from '../settings'
 import CaptureGuide from './CaptureGuide'
 import DecodeAsRules from './DecodeAsRules'
+import FirewallOutput from './FirewallOutput'
 import TlsKeylogPicker from './TlsKeylogPicker'
 import { collectRules, EMPTY_DRAFT, type DecodeRuleDraft } from '../decodeAs'
 
@@ -114,6 +115,8 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
       <DecodeAsRules drafts={drafts} problems={problems} disabled={analyzing} onChange={setDrafts} />
 
       <CaptureGuide />
+
+      <FirewallOutput />
     </div>
   )
 }

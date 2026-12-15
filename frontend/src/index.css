@@ -2089,3 +2089,112 @@ h3.compare-section {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Firewall CLI output explainer (FirewallOutput.tsx). */
+.fw-dashboard .capture-guide {
+  margin-top: 16px;
+}
+.fw-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  padding: 8px;
+  resize: vertical;
+}
+.fw-result {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fw-detected {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+.fw-trace {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fw-trace-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fw-trace-title {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.fw-verdict {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  border-radius: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--grid);
+}
+.fw-verdict.dropped {
+  color: var(--status-critical);
+  border-color: var(--status-critical);
+}
+.fw-verdict.allowed {
+  color: var(--status-ok, var(--ink));
+}
+.fw-repeats,
+.fw-via {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.fw-finding {
+  border-left: 3px solid var(--grid);
+  padding: 4px 0 4px 10px;
+  font-size: 13px;
+}
+.fw-finding p {
+  margin: 4px 0;
+}
+.fw-finding.sev-critical {
+  border-left-color: var(--status-critical);
+}
+.fw-finding.sev-warning {
+  border-left-color: var(--status-warning, var(--grid));
+}
+.fw-finding-title {
+  font-weight: 600;
+}
+.fw-line,
+.fw-commands {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  background: var(--page);
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.fw-steps {
+  font-size: 12px;
+  padding-left: 20px;
+  margin: 6px 0;
+}
+.fw-howto {
+  margin-top: 12px;
+}
+.fw-howto summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}

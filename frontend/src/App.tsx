@@ -15,6 +15,7 @@ import ServiceResponseTimes from './components/ServiceResponseTimes'
 import TlsSessions from './components/TlsSessions'
 import CaptureQuality from './components/CaptureQuality'
 import ExpertInfo from './components/ExpertInfo'
+import FirewallOutput from './components/FirewallOutput'
 import PacketList from './components/PacketList'
 import { nameMap } from './packetView'
 import IssuesList, { issueStreamId } from './components/IssuesList'
@@ -234,6 +235,9 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           severityRequest={severityRequest}
           captureName={result.file.name}
         />
+      </div>
+      <div className="fw-dashboard">
+        <FirewallOutput />
       </div>
       <div className="footer-note">
         {t('footer.note', { version: result.meta.engine_version })}
