@@ -15,6 +15,7 @@ import ServiceResponseTimes from './components/ServiceResponseTimes'
 import TlsSessions from './components/TlsSessions'
 import CaptureQuality from './components/CaptureQuality'
 import ExpertInfo from './components/ExpertInfo'
+import FirewallLogs from './components/FirewallLogs'
 import FirewallOutput from './components/FirewallOutput'
 import PacketList from './components/PacketList'
 import { nameMap } from './packetView'
@@ -237,6 +238,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         />
       </div>
       <div className="fw-dashboard">
+        <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
         <FirewallOutput />
       </div>
       <div className="footer-note">

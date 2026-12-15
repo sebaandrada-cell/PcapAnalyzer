@@ -2211,3 +2211,11 @@ h3.compare-section {
   font-weight: 600;
   margin-bottom: 4px;
 }
+.fw-matches {
+  font-size: 12px;
+  padding-left: 18px;
+  margin: 4px 0;
+}
+.fw-matches li {
+  margin-bottom: 4px;
+}
