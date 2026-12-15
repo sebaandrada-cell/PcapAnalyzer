@@ -34,7 +34,8 @@ from .agent.router import router as agent_router
 from .jobs import JobCapacityError, job_store
 from .llm.client import availability as ai_availability
 from .llm.router import router as ai_router
-from .models import AiVisibility, AnalysisResult
+from .models import AiVisibility, AnalysisResult, TwoPointResult
+from .analysis.two_points import compare_points
 from .sessions import session_info, session_store
 from .report import build_report
 from .supabase_jobs import shared_job_store
@@ -117,7 +118,7 @@ async def authenticate_api_requests(
     """Reject unauthenticated uploads before FastAPI parses multipart bodies."""
     path = request.url.path
     protected = (
-        path in {"/analyze", "/analyze/async", "/report", "/diagnose", "/query"}
+        path in {"/analyze", "/analyze/async", "/compare-points", "/report", "/diagnose", "/query"}
         or path.startswith("/jobs/")
     )
     if protected and request.method in {"GET", "POST"}:
@@ -166,7 +167,7 @@ async def throttle_and_cap_body(
     path = request.url.path
     try:
         ip_limiter.check("all:" + ip, config.IP_MAX_REQUESTS_PER_MINUTE)
-        if path in {"/analyze", "/analyze/async"}:
+        if path in {"/analyze", "/analyze/async", "/compare-points"}:
             ip_limiter.check("up:" + ip, config.IP_MAX_UPLOADS_PER_MINUTE)
     except HTTPException as exc:
         return JSONResponse(
@@ -178,6 +179,9 @@ async def throttle_and_cap_body(
     limit = (
         (config.MAX_UPLOAD_MB + 1) * 1024 * 1024
         if path in {"/analyze", "/analyze/async"}
+        # Two captures in one request.
+        else (2 * config.MAX_UPLOAD_MB + 1) * 1024 * 1024
+        if path == "/compare-points"
         else 4 * 1024 * 1024
     )
     declared = request.headers.get("content-length")
@@ -521,6 +525,50 @@ def job_status(
     elif job.status == "error":
         payload["error"] = job.error
     return payload
+
+
+@app.post("/compare-points", response_model=TwoPointResult)
+def compare_two_points(
+    point_a: UploadFile = File(...),
+    point_b: UploadFile = File(...),
+    principal: Principal = Depends(require_api_token_no_rate_limit),
+) -> TwoPointResult:
+    """Two captures of the same traffic at two points: where packets are lost."""
+    if principal.auth_mode == "supabase":
+        raise HTTPException(
+            status_code=501,
+            detail=tr(
+                "Comparar dos puntos de captura solo está disponible en la versión que se instala en tu equipo.",
+                "Comparing two capture points is only available in the version you install on your machine.",
+            ),
+        )
+    tshark_path = find_tshark()
+    if tshark_path is None:
+        raise HTTPException(status_code=503, detail=install_instructions())
+    paths: List[str] = []
+    slot = False
+    try:
+        paths.append(_save_upload(point_a))
+        paths.append(_save_upload(point_b))
+        analysis_concurrency.acquire(principal.tenant_id)
+        slot = True
+        return compare_points(
+            tshark_path, paths[0], paths[1],
+            point_a.filename or "a.pcap", point_b.filename or "b.pcap",
+        )
+    except TsharkTimeoutError as exc:
+        raise HTTPException(status_code=504, detail=str(exc))
+    except TsharkError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=tr("tshark no pudo procesar el archivo: %s", "tshark could not process the file: %s") % exc,
+        )
+    finally:
+        for path in paths:
+            if os.path.exists(path):
+                os.unlink(path)
+        if slot:
+            analysis_concurrency.release(principal.tenant_id)
 
 
 class ReportRequest(BaseModel):

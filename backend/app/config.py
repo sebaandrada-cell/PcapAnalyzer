@@ -431,3 +431,13 @@ WIFI_LOW_RATE_MBPS = float(os.environ.get("WIFI_LOW_RATE_MBPS", 12.0))
 WIFI_CHANNEL_BUSY_WARN_PCT = float(os.environ.get("WIFI_CHANNEL_BUSY_WARN_PCT", 50.0))
 WIFI_CHANNEL_BUSY_CRIT_PCT = float(os.environ.get("WIFI_CHANNEL_BUSY_CRIT_PCT", 80.0))
 WIFI_MIN_BEACONS = _int_env("WIFI_MIN_BEACONS", 10)  # with QBSS Load, per access point
+
+# --- Two capture points (POST /compare-points) ---
+# Packets read from each capture (TCP and UDP only).
+TWO_POINTS_MAX_PACKETS = _int_env("TWO_POINTS_MAX_PACKETS", 500_000)
+# Largest one-way delay accepted between the two points once the clock offset is known.
+TWO_POINTS_MAX_DELAY_S = float(os.environ.get("TWO_POINTS_MAX_DELAY_S", 2.0))
+# Seconds trimmed at each end of the shared time window (captures start and stop at different moments).
+TWO_POINTS_MARGIN_S = float(os.environ.get("TWO_POINTS_MARGIN_S", 1.0))
+# Conversations listed in each table of the result.
+TWO_POINTS_MAX_FLOWS = _int_env("TWO_POINTS_MAX_FLOWS", 50)

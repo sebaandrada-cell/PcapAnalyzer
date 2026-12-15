@@ -17,6 +17,7 @@ import CaptureQuality from './components/CaptureQuality'
 import ExpertInfo from './components/ExpertInfo'
 import FirewallLogs from './components/FirewallLogs'
 import FirewallOutput from './components/FirewallOutput'
+import TwoPoints from './components/TwoPoints'
 import PacketList from './components/PacketList'
 import { nameMap } from './packetView'
 import IssuesList, { issueStreamId } from './components/IssuesList'
@@ -53,6 +54,8 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const [reportText, setReportText] = useState<string | null>(null)
   const [filterRequest, setFilterRequest] = useState<{ text: string; id: number } | null>(null)
   const [reference, setReference] = useState<AnalysisResult | null>(null)
+  // The analysed capture, kept for the two-point comparison (point A).
+  const [captureFile, setCaptureFile] = useState<File | null>(null)
   const [comparing, setComparing] = useState(false)
   const [compareError, setCompareError] = useState<string | null>(null)
   const names = useMemo(() => nameMap(result?.resolved_names), [result])
@@ -85,7 +88,10 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     // Large captures go through the async queue instead of blocking /analyze.
     const analyze = file.size > ASYNC_THRESHOLD_BYTES ? analyzePcapAsync : analyzePcap
     analyze(file, decodeAs, tlsKeylog)
-      .then(setResult)
+      .then((analysis) => {
+        setResult(analysis)
+        setCaptureFile(file)
+      })
       .catch((err: Error) => setError(err.message))
       .finally(() => setAnalyzing(false))
   }, [])
@@ -126,6 +132,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setFilterRequest(null)
     setReference(null)
     setCompareError(null)
+    setCaptureFile(null)
   }, [result, demo])
 
   const handleIssueSelect = useCallback((issue: Issue) => {
@@ -238,6 +245,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         />
       </div>
       <div className="fw-dashboard">
+        <TwoPoints currentFile={demo ? null : captureFile} />
         <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
         <FirewallOutput />
       </div>

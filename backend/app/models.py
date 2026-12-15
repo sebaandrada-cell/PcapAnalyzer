@@ -447,3 +447,67 @@ class AnalysisResult(BaseModel):
 
     # None when sessions are disabled or the analysis ran in another process.
     session: Optional[SessionInfo] = None
+
+
+class TwoPointCapture(BaseModel):
+    """One of the two captures compared by /compare-points."""
+
+    name: str
+    packets: int
+    start_epoch: Optional[float] = None
+    end_epoch: Optional[float] = None
+
+
+class TwoPointDirection(BaseModel):
+    """Packets of one direction: seen at the first point, and how many reached the second."""
+
+    sent: int
+    received: int
+    lost: int
+    # Median one-way delay of the stretch between the points (clock offset removed).
+    delay_ms: Optional[float] = None
+
+
+class TwoPointFlow(BaseModel):
+    """A conversation seen at both points."""
+
+    label: str
+    a_to_b: Optional[TwoPointDirection] = None
+    b_to_a: Optional[TwoPointDirection] = None
+    lost: int = 0
+    # Routers between the points (TTL lost from A to B).
+    hops: Optional[int] = None
+    # nat, mss, wscale_removed, dscp, seq_rewritten
+    changes: List[str] = Field(default_factory=list)
+    # How the conversation looks at the other point when NAT changes it.
+    translated: Optional[str] = None
+
+
+class TwoPointOnlyFlow(BaseModel):
+    """A conversation seen at one point only, inside the time both captures cover."""
+
+    label: str
+    packets: int
+    # TCP with only connection attempts (SYN): typical of a block between the points.
+    syn_only: bool = False
+
+
+class TwoPointResult(BaseModel):
+    """Where packets get lost between two capture points (POST /compare-points)."""
+
+    point_a: TwoPointCapture
+    point_b: TwoPointCapture
+    matched_packets: int = 0
+    # Point B clock minus point A clock, in seconds.
+    clock_offset_s: Optional[float] = None
+    # both_directions, one_direction or none (nothing matched).
+    offset_method: str = "none"
+    overlap_s: float = 0.0
+    delay_ms: Optional[float] = None
+    lost_a_to_b: int = 0
+    lost_b_to_a: int = 0
+    flows: List[TwoPointFlow] = Field(default_factory=list)
+    only_a: List[TwoPointOnlyFlow] = Field(default_factory=list)
+    only_b: List[TwoPointOnlyFlow] = Field(default_factory=list)
+    # True when a capture had more packets than TWO_POINTS_MAX_PACKETS.
+    truncated: bool = False
