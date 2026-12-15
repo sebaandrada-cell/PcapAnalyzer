@@ -383,6 +383,67 @@ export async function analyzePcap(
   return parseOrThrow<AnalysisResult>(response)
 }
 
+export interface TwoPointCapture {
+  name: string
+  packets: number
+  start_epoch: number | null
+  end_epoch: number | null
+}
+
+export interface TwoPointDirection {
+  sent: number
+  received: number
+  lost: number
+  delay_ms: number | null
+}
+
+export type TwoPointChange = 'nat' | 'mss' | 'wscale_removed' | 'dscp' | 'seq_rewritten'
+
+export interface TwoPointFlow {
+  label: string
+  a_to_b: TwoPointDirection | null
+  b_to_a: TwoPointDirection | null
+  lost: number
+  hops: number | null
+  changes: TwoPointChange[]
+  translated: string | null
+}
+
+export interface TwoPointOnlyFlow {
+  label: string
+  packets: number
+  syn_only: boolean
+}
+
+export interface TwoPointResult {
+  point_a: TwoPointCapture
+  point_b: TwoPointCapture
+  matched_packets: number
+  clock_offset_s: number | null
+  offset_method: 'both_directions' | 'one_direction' | 'none'
+  overlap_s: number
+  delay_ms: number | null
+  lost_a_to_b: number
+  lost_b_to_a: number
+  flows: TwoPointFlow[]
+  only_a: TwoPointOnlyFlow[]
+  only_b: TwoPointOnlyFlow[]
+  truncated: boolean
+}
+
+/** Two captures of the same traffic at two points (A and B): where packets are lost. */
+export async function comparePoints(pointA: File, pointB: File): Promise<TwoPointResult> {
+  const form = new FormData()
+  form.append('point_a', pointA)
+  form.append('point_b', pointB)
+  const response = await fetch(`${API_BASE}/compare-points`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: form,
+  })
+  return parseOrThrow<TwoPointResult>(response)
+}
+
 interface JobStatus {
   job_id: string
   status: 'queued' | 'running' | 'done' | 'error'

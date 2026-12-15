@@ -2219,3 +2219,19 @@ h3.compare-section {
 .fw-matches li {
   margin-bottom: 4px;
 }
+.two-points-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.two-points-table th,
+.two-points-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--grid);
+  vertical-align: top;
+}
+.two-points-lost {
+  color: var(--status-critical);
+  font-weight: 600;
+}
