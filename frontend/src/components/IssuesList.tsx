@@ -14,6 +14,7 @@ import {
 } from '../issueGuide'
 import { useSettings } from '../settings'
 import IssueCommands from './IssueCommands'
+import { directMatches, sortForSymptom, symptomRelevance, type Symptom } from '../symptoms'
 import { downloadPng, downloadText, NO_EXPORT_CLASS } from '../exportDom'
 import { exportFileName, issuesToCsv } from '../exportData'
 
@@ -27,6 +28,9 @@ interface Props {
   severityRequest?: { severity: Severity | null; id: number } | null
   /** Capture file name, used to name exported files. */
   captureName?: string
+  /** Symptom picked on the upload screen: the list is ordered by it. */
+  symptom?: Symptom | null
+  onClearSymptom?: () => void
 }
 
 type View = 'guided' | 'expert'
@@ -46,7 +50,7 @@ export function issueStreamId(issue: Issue): number | null {
   return typeof value === 'number' ? value : null
 }
 
-export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets, severityRequest, captureName = 'capture' }: Props) {
+export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets, severityRequest, captureName = 'capture', symptom = null, onClearSymptom }: Props) {
   const { t, lang } = useSettings()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [severity, setSeverity] = useState<Severity | null>(null)
@@ -96,7 +100,8 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
 
   const counts = severityCounts(issues)
   const families = categoryCounts(issues)
-  const shown = filterIssues(issues, { severity, category })
+  const filteredIssues = filterIssues(issues, { severity, category })
+  const shown = symptom ? sortForSymptom(filteredIssues, symptom) : filteredIssues
   const filtered = severity !== null || category !== null
 
   // A click on the row opens the conversation, unless it landed on a control inside it.
@@ -203,6 +208,19 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
               </button>
             )}
           </p>
+          {symptom && (
+            <p className="symptom-sorted" role="status">
+              {t('symptoms.sorted', { symptom: t(`symptoms.${symptom}.label`) })}
+              {onClearSymptom && (
+                <button type="button" className="link" onClick={onClearSymptom}>
+                  {t('symptoms.unsort')}
+                </button>
+              )}
+              {directMatches(issues, symptom) === 0 && (
+                <span className="symptom-none">{t('symptoms.noDirect', { symptom: t(`symptoms.${symptom}.label`) })}</span>
+              )}
+            </p>
+          )}
           {shown.length === 0 && <p style={{ color: 'var(--ink-secondary)' }}>{t('issues.noMatch')}</p>}
         </>
       )}
@@ -225,6 +243,9 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
               <h3 className="title">{(lang === 'en' && issue.title_en) || issue.title}</h3>
               <div className="detail">
                 <span className="issue-family">{t(`issues.category.${family}`)}</span>
+                {symptom && symptomRelevance(symptom, issue.type) === 2 && (
+                  <span className="issue-family symptom-match">{t('symptoms.match')}</span>
+                )}
                 {(lang === 'en' && issue.detail_en) || issue.detail}
               </div>
               <div className="issue-actions">

@@ -7,6 +7,8 @@ import FirewallLogs from './FirewallLogs'
 import ConfigReview from './ConfigReview'
 import FirewallOutput from './FirewallOutput'
 import TlsKeylogPicker from './TlsKeylogPicker'
+import SymptomPicker from './SymptomPicker'
+import type { Symptom } from '../symptoms'
 import { collectRules, EMPTY_DRAFT, type DecodeRuleDraft } from '../decodeAs'
 
 interface HealthTshark {
@@ -24,9 +26,11 @@ interface Props {
   analyzing: boolean
   error: string | null
   onFile: (file: File, decodeAs: string[], tlsKeylog: File | null) => void
+  symptom?: Symptom | null
+  onSymptom?: (symptom: Symptom | null) => void
 }
 
-export default function UploadScreen({ analyzing, error, onFile }: Props) {
+export default function UploadScreen({ analyzing, error, onFile, symptom = null, onSymptom }: Props) {
   const { t } = useSettings()
   const inputRef = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
@@ -75,6 +79,8 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
       <h1>PcapAnalyzer</h1>
       <p className="sub">{t('upload.subtitle')}</p>
 
+      {onSymptom && <SymptomPicker symptom={symptom} disabled={analyzing} onChange={onSymptom} />}
+
       <div
         className={`dropzone${drag ? ' drag' : ''}`}
         onClick={() => inputRef.current?.click()}
@@ -118,7 +124,7 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
 
       <CaptureGuide />
 
-      <FirewallOutput />
+      <FirewallOutput onAnalyze={analyzing ? undefined : (file) => onFile(file, rules, keylog)} />
 
       <FirewallLogs />
 

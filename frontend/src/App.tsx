@@ -32,6 +32,8 @@ import { SECTION_TARGET, jumpToSection, navSections } from './sectionNav'
 import TopTalkers from './components/TopTalkers'
 import TrafficChart from './components/TrafficChart'
 import UploadScreen from './components/UploadScreen'
+import TicketText from './components/TicketText'
+import { loadSymptom, saveSymptom, type Symptom } from './symptoms'
 import SupabaseAuthGate from './components/SupabaseAuthGate'
 import { DEMO_ONLY, loadDemo, useDemoRoute, type DemoData } from './demo'
 import { useSettings } from './settings'
@@ -61,6 +63,11 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const [compareError, setCompareError] = useState<string | null>(null)
   const names = useMemo(() => nameMap(result?.resolved_names), [result])
   const [severityRequest, setSeverityRequest] = useState<{ severity: Severity | null; id: number } | null>(null)
+  const [symptom, setSymptomState] = useState<Symptom | null>(loadSymptom)
+  const setSymptom = useCallback((next: Symptom | null) => {
+    setSymptomState(next)
+    saveSymptom(next)
+  }, [])
   const sections = useMemo(() => (result ? navSections(result, reference !== null) : []), [result, reference])
 
   // From the "Problems detected" card: filter the list and take the user there.
@@ -148,7 +155,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     return (
       <>
         <SettingsBar />
-        <UploadScreen analyzing={analyzing} error={error} onFile={handleFile} />
+        <UploadScreen analyzing={analyzing} error={error} onFile={handleFile} symptom={symptom} onSymptom={setSymptom} />
       </>
     )
   }
@@ -243,7 +250,10 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           onShowPackets={showPackets}
           severityRequest={severityRequest}
           captureName={result.file.name}
+          symptom={symptom}
+          onClearSymptom={() => setSymptom(null)}
         />
+        <TicketText result={result} symptom={symptom} />
       </div>
       <div className="fw-dashboard">
         <TwoPoints currentFile={demo ? null : captureFile} />
