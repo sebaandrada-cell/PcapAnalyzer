@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -31,7 +32,7 @@ def test_summary_text_and_exit_code(sample_pcap, capsys):
     # Most severe first.
     first = next(line for line in out.splitlines() if line.startswith("- ["))
     assert first.startswith("- [CRÍTICO]")
-    assert "tshark 4." in out
+    assert re.search(r"tshark \d+\.\d+", out)
 
 
 @needs_tshark
