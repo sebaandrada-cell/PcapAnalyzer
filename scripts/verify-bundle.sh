@@ -109,6 +109,13 @@ run_checks() {
   else
     ko "/analyze/async → $c (debería ser 202)"
   fi
+  # Two capture points: own nginx location (twice the upload limit).
+  c=$(http -X POST "$base/compare-points" -H "$auth" -F "point_a=@$sample" -F "point_b=@$sample")
+  if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["point_a"]["packets"] > 0 and d["matched_packets"] == d["point_a"]["packets"] else 1)' "$BODY"; then
+    ok "/compare-points → 200 (dos puntos de captura)"
+  else
+    ko "/compare-points → $c"
+  fi
 
   echo "IA (demo) e informe PDF"
   # Public, static: what the AI can read. Needs the /ai/ rule in nginx.conf.
