@@ -22,6 +22,7 @@ NO_RESPONSE_TYPES = frozenset({
     "tunnel_one_way", "tunnel_handshake_no_response",
     "radius_no_response", "eapol_start_unanswered", "tcp_syn_unanswered",
     "sip_no_response", "rtp_one_way",
+    "quic_blocked", "ntp_unanswered", "saas_media_blocked", "ipv6_fallback",
 })
 
 _ONE_WAY_CAVEAT = (

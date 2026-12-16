@@ -29,6 +29,7 @@ from .voip import RtpStream, VoipState, collect_rtp_streams, track as track_voip
 from .wifi import WifiState, track as track_wifi
 from .response_split import ResponseSplitState, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
+from .services import ServicesState, note_redirect, track as track_services
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
 from ..models import (
     TlsDecryption,
@@ -439,6 +440,7 @@ class CaptureState:
     topology: TopologyState = field(default_factory=TopologyState)  # LLDP/CDP, gateway
     stability: StabilityState = field(default_factory=StabilityState)  # STP/HSRP/VRRP/OSPF/loops
     response_split: ResponseSplitState = field(default_factory=ResponseSplitState)
+    services: ServicesState = field(default_factory=ServicesState)  # NTP, HTTP redirects
     # Wireshark-style packet list (first PACKET_LIST_MAX packets)
     packet_rows: List[PacketRow] = field(default_factory=list)
     # HTTP requests + per-stream queue of requests awaiting their response
@@ -1035,6 +1037,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     track_stability(state.stability, layers, chain, src, ts)
     track_response_split(state.response_split, layers, chain, src)
     track_voip(state.voip, layers, chain, src, dst, ts, state.auth.pseudonym)
+    track_services(state.services, layers, chain, src, dst, ts)
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")
@@ -1194,6 +1197,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             answered = pending.pop(0) if pending else None
             if answered is not None:
                 answered.status = int(response_code)
+                note_redirect(state.services, answered, answered.status,
+                              fget(layers, "http.location"), ts, _sanitize)
             http_time = fget(layers, "http.time")
             if http_time is not None:
                 try:

@@ -19,7 +19,7 @@ wireapp/
 │   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
 │   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
 │   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
-│   │   └── detectors/        # 51 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   │   └── detectors/        # 58 módulos, uno por patrón (lista en __init__.py: DETECTORS)
 │   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
@@ -372,6 +372,20 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `wifi_channel_busy` | Ocupación del canal que el propio AP anuncia en sus balizas (elemento QBSS Load) desde `WIFI_CHANNEL_BUSY_WARN_PCT` (50 %) de media, con al menos `WIFI_MIN_BEACONS` (10) balizas; dice cuántos otros AP se oyen en el mismo canal. No se lee el SSID | `warning`; `critical` desde `WIFI_CHANNEL_BUSY_CRIT_PCT` (80 %) |
 | `tls_legacy_version` | El servidor negocia SSL 3.0, TLS 1.0 o TLS 1.1 (versión del ServerHello), por servidor | `warning` |
 | `tls_suspicious_certificate` | Certificado del servidor (solo TLS 1.2 o anterior; en 1.3 va cifrado) caducado o aún no válido, con un nombre que no coincide con el SNI, con la organización por defecto de OpenSSL («Internet Widgits Pty Ltd») o autofirmado; solo autofirmado es `info`. Nunca se lee el certificado del cliente | `info` / `warning` |
+| `quic_blocked` | ≥ `QUIC_MIN_UNANSWERED` (3) datagramas UDP 443 sin respuesta hacia un servidor (QUIC/HTTP3 bloqueado). Si el cliente abre TCP 443 al mismo servidor en `QUIC_FALLBACK_WINDOW_S` (30 s), cae a TCP y funciona | `info` (con TCP) / `warning` (sin TCP) |
+| `asymmetric_route` | Conversaciones TCP de ciertos equipos que solo pasan en un sentido por el punto de captura (≥ `ASYM_MIN_CONVS`, 2, por equipo) mientras el resto se ve completo: ruta de vuelta distinta, que un firewall con estado descarta (FortiGate sin `asymroute`, Palo Alto «TCP non-SYN first packet»). Si casi toda la captura es de un sentido, lo dice la calidad de la captura | `warning` |
+| `http_proxy_auth` | Respuestas 407 del proxy explícito | `warning` |
+| `http_proxy_connect_failed` | Túneles CONNECT que el proxy rechaza (4xx/5xx) o no contesta en 5 s | `warning` |
+| `proxy_pac_missing` | Petición de `wpad.dat` o `*.pac` con error o sin respuesta | `warning` |
+| `wpad_not_found` | Consultas DNS a `wpad` con NXDOMAIN o sin respuesta | `info` |
+| `captive_portal` | Redirecciones HTTP a una página de inicio de sesión de firewall (FortiGate `fgtauth`, Palo Alto 6080-6082), de las comprobaciones de conectividad del sistema operativo, o de ≥ `CAPTIVE_MIN_HOSTS` (2) sitios a una misma dirección interna. Se guarda el host de destino, nunca la query | `warning` |
+| `ntp_unanswered` | ≥ `NTP_MIN_UNANSWERED` (2) consultas NTP sin respuesta | `warning` |
+| `ntp_refused` | El servidor NTP contesta Kiss-o'-Death (DENY, RSTR, RATE) o stratum 16 | `warning` |
+| `ntp_clock_offset` | Desfase del reloj calculado con las respuestas NTP y la hora de la captura (vale si se capturó en el cliente) ≥ `NTP_OFFSET_WARN_S` (1 s) | `warning`; `critical` desde `NTP_OFFSET_CRIT_S` (300 s, Kerberos) |
+| `ipv6_fallback` | Un nombre con AAAA, SYN por IPv6 sin respuesta y conexión posterior por IPv4 al mismo nombre y puerto | `info`; `warning` si el retraso ≥ `IPV6_FALLBACK_WARN_S` (1 s) |
+| `saas_media_blocked` | Medios de Teams (UDP 3478-3481 hacia 52.112.0.0/14 o 52.122.0.0/15) o Zoom (UDP 8801-8810) sin respuesta (≥ `SAAS_MEDIA_MIN_UNANSWERED`, 3) | `warning` |
+| `saas_ssl_inspection` | Microsoft 365, Teams, Zoom o Webex con un certificado emitido por un firewall o proxy que inspecciona (Fortinet, Palo Alto, Zscaler…) | `warning` |
+| `saas_via_proxy` | CONNECT a Microsoft 365, Zoom o Webex por un proxy explícito | `info` |
 
 ### Calidad de la captura (`capture_quality`)
 

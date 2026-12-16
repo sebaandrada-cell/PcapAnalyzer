@@ -72,6 +72,26 @@ test('types without a recipe, and non-IKE handshakes, give nothing', () => {
   assert.equal(issueCommands(issue('insecure_protocol', { protocol: 'SMBv1' }))!.recipe, 'smb1')
 })
 
+test('services: QUIC, asymmetric route, NTP, IPv6 and SSL exemption take validated values only', () => {
+  const quic = issueCommands(issue('quic_blocked', { servers: ['142.250.1.20'] }))!
+  assert.ok(quic.byVendor.panos!.verify[0].includes('destination 142.250.1.20 destination-port 443 protocol 17'))
+  const asym = issueCommands(issue('asymmetric_route', { hosts: ['10.9.9.9'] }))!
+  assert.ok(asym.byVendor.fortios!.apply.includes('    set asymroute enable'))
+  assert.ok(asym.byVendor.panos!.undo.includes('delete deviceconfig setting tcp asymmetric-path'))
+  assert.ok(asym.byVendor.linux!.verify.includes('ip route get 10.9.9.9'))
+  const time = issueCommands(issue('ntp_clock_offset', { server: '10.0.0.123' }))!
+  assert.ok(time.byVendor.windows!.verify.includes('w32tm /stripchart /computer:10.0.0.123 /samples:3 /dataonly'))
+  const v6 = issueCommands(issue('ipv6_fallback', { names: ['app.example.com'] }))!
+  assert.ok(v6.byVendor.linux!.verify.includes('dig AAAA app.example.com'))
+  const exempt = issueCommands(issue('saas_ssl_inspection', { server_names: ['teams.microsoft.com'] }))!
+  assert.ok(exempt.byVendor.fortios!.apply.includes('        set wildcard-fqdn "*.microsoft.com"'))
+  const hostile = issueCommands(issue('saas_ssl_inspection', { server_names: ['x"; execute reboot'] }))!
+  assert.ok(all(hostile).every((line) => !line.includes('reboot')))
+  assert.ok(exempt.byVendor.fortios!.apply.length > 0)
+  const bad = issueCommands(issue('asymmetric_route', { hosts: ['1.2.3.4; rm -rf /'] }))!
+  assert.ok(all(bad).every((line) => !line.includes('rm -rf')))
+})
+
 test('every recipe and vendor has texts in both languages', () => {
   for (const lang of ['es', 'en'] as const) {
     for (const key of [...RECIPE_KEYS.map((r) => `issueCommands.recipe.${r}`), ...CMD_VENDORS.map((v) => `issueCommands.vendor.${v}`)]) {

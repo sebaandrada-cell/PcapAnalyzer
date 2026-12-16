@@ -7,13 +7,14 @@ import type { Issue, Severity } from './api.ts'
 export const SEVERITIES: readonly Severity[] = ['critical', 'warning', 'info']
 
 export const CATEGORIES = [
-  'tcp', 'dns', 'tls', 'http', 'dhcp', 'ip', 'vpn', 'auth', 'lan', 'security', 'voip', 'wifi', 'other',
+  'tcp', 'dns', 'tls', 'http', 'dhcp', 'ip', 'vpn', 'auth', 'lan', 'security', 'voip', 'wifi', 'services', 'other',
 ] as const
 export type Category = (typeof CATEGORIES)[number]
 
 export const GUIDES = [
   'tcpBlocked', 'tcpLoss', 'tcpReceiver', 'tcpLatency', 'dns', 'tlsHandshake', 'tlsCert', 'http', 'dhcp', 'rogue',
-  'icmp', 'mtu', 'vpn', 'radius', 'windows', 'l2Addressing', 'l2Topology', 'security', 'voip', 'wifi', 'generic',
+  'icmp', 'mtu', 'vpn', 'radius', 'windows', 'l2Addressing', 'l2Topology', 'security', 'voip', 'wifi',
+  'services', 'routing', 'time', 'generic',
 ] as const
 export type Guide = (typeof GUIDES)[number]
 
@@ -36,6 +37,12 @@ const EXACT_CATEGORY: Record<string, Category> = {
   cleartext_credentials: 'security',
   insecure_protocol: 'security',
   disguised_executable_download: 'security',
+  quic_blocked: 'services',
+  wpad_not_found: 'services',
+  proxy_pac_missing: 'services',
+  captive_portal: 'http',
+  ipv6_fallback: 'ip',
+  asymmetric_route: 'ip',
 }
 
 // Checked in order: the first prefix that matches wins.
@@ -44,7 +51,7 @@ const PREFIX_CATEGORY: readonly [string, Category][] = [
   ['icmp_', 'ip'], ['ip_', 'ip'], ['ike_', 'vpn'], ['tunnel_', 'vpn'],
   ['radius_', 'auth'], ['eap', 'auth'], ['windows_', 'auth'],
   ['arp_', 'lan'], ['stp_', 'lan'], ['fhrp_', 'lan'], ['ospf_', 'lan'],
-  ['sip_', 'voip'], ['rtp_', 'voip'], ['wifi_', 'wifi'],
+  ['sip_', 'voip'], ['rtp_', 'voip'], ['wifi_', 'wifi'], ['saas_', 'services'], ['ntp_', 'services'],
 ]
 
 /** Protocol family of an issue type, used by the filter chips. */
@@ -81,11 +88,20 @@ const EXACT_GUIDE: Record<string, Guide> = {
   // Overlapping fragments are an evasion technique or a broken stack, not an MTU issue.
   ip_fragment_overlap: 'security',
   routing_loop: 'l2Topology',
+  quic_blocked: 'services',
+  http_proxy_auth: 'services',
+  http_proxy_connect_failed: 'services',
+  proxy_pac_missing: 'services',
+  wpad_not_found: 'services',
+  captive_portal: 'services',
+  ipv6_fallback: 'services',
+  asymmetric_route: 'routing',
 }
 
 const CATEGORY_GUIDE: Record<Category, Guide> = {
   tcp: 'generic', dns: 'dns', tls: 'tlsHandshake', http: 'http', dhcp: 'dhcp', ip: 'mtu', vpn: 'vpn',
-  auth: 'radius', lan: 'l2Topology', security: 'security', voip: 'voip', wifi: 'wifi', other: 'generic',
+  auth: 'radius', lan: 'l2Topology', security: 'security', voip: 'voip', wifi: 'wifi', services: 'services',
+  other: 'generic',
 }
 
 /** Which troubleshooting guide fits an issue type. */
@@ -95,6 +111,7 @@ export function issueGuide(type: string): Guide {
   if (type.startsWith('icmp_')) return 'icmp'
   if (type.startsWith('windows_')) return 'windows'
   if (type.startsWith('arp_')) return 'l2Addressing'
+  if (type.startsWith('ntp_')) return 'time'
   return CATEGORY_GUIDE[issueCategory(type)]
 }
 

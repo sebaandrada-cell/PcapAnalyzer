@@ -4,7 +4,7 @@ rejecting, a host that is down or a route that goes nowhere.
 The counterpart of tcp_syn_rst (which needs the RST). Attempts to the same
 destination and port are one finding. A conversation counts once its SYN was
 retried or the capture went on for a while after it; port scanners are left
-to the port-scan detector."""
+to the port-scan detector, and IPv6 attempts later made over IPv4 to ipv6_fallback."""
 from __future__ import annotations
 
 from typing import Dict, List, Tuple
@@ -12,6 +12,7 @@ from typing import Dict, List, Tuple
 from .. import config
 from ..models import Issue
 from ._scanners import scanning_sources
+from .ipv6_fallback import fallback_cases
 from ._util import conv_label
 
 
@@ -28,9 +29,11 @@ def detect(state) -> List[Issue]:
     if state.last_ts is None:
         return []
     scanners = scanning_sources(state)
+    # IPv6 attempts the client then made over IPv4 are ipv6_fallback's finding.
+    fell_back = {conv.stream_id for _, conv, _ in fallback_cases(state)}
     groups: Dict[Tuple[str, int], list] = {}
     for conv in sorted(state.tcp_convs.values(), key=lambda c: c.stream_id):
-        if conv.src in scanners or not _unanswered(conv, state.last_ts):
+        if conv.src in scanners or conv.stream_id in fell_back or not _unanswered(conv, state.last_ts):
             continue
         groups.setdefault((conv.dst, conv.dst_port), []).append(conv)
 
