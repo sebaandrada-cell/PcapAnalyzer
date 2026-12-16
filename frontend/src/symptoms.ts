@@ -27,7 +27,8 @@ const WEIGHTS: Record<Symptom, Weights> = {
     categories: { tcp: 1, ip: 1, wifi: 1, dns: 1, http: 1 },
     types: {
       dns_slow: 2, http_slow: 2, wifi_low_data_rate: 2, wifi_channel_busy: 2, wifi_retries: 2,
-      ip_fragmentation_high: 1, tcp_syn_unanswered: 1,
+      ip_fragmentation_high: 1, tcp_syn_unanswered: 1, ipv6_fallback: 2, quic_blocked: 1,
+      saas_ssl_inspection: 1, saas_via_proxy: 1, saas_media_blocked: 1, asymmetric_route: 1,
     },
   },
   noConnect: {
@@ -36,19 +37,26 @@ const WEIGHTS: Record<Symptom, Weights> = {
       windows: 1, http: 1, icmp: 1, mtu: 1, tcpLatency: 1,
     },
     categories: { tcp: 1, dns: 2, tls: 2, dhcp: 2, lan: 1, auth: 1, http: 1 },
-    types: { dns_slow: 1, http_slow: 0, tls_legacy_version: 1, tcp_resets: 1 },
+    types: {
+      dns_slow: 1, http_slow: 0, tls_legacy_version: 1, tcp_resets: 1, http_proxy_auth: 2,
+      http_proxy_connect_failed: 2, proxy_pac_missing: 2, captive_portal: 2, asymmetric_route: 2,
+      quic_blocked: 1, ipv6_fallback: 1, ntp_clock_offset: 1, saas_ssl_inspection: 1,
+    },
   },
   vpn: {
-    guides: { vpn: 2, mtu: 2, icmp: 1, tcpLoss: 1, tcpBlocked: 1 },
+    guides: { vpn: 2, mtu: 2, icmp: 1, tcpLoss: 1, tcpBlocked: 1, routing: 1 },
     categories: { vpn: 2, ip: 1 },
+    types: { ntp_clock_offset: 1 },
   },
   voip: {
     guides: { voip: 2, tcpLoss: 1, mtu: 1, wifi: 1 },
     categories: { voip: 2, wifi: 1, ip: 1 },
+    types: { saas_media_blocked: 2, saas_ssl_inspection: 1, saas_via_proxy: 1 },
   },
   wifi: {
     guides: { wifi: 2, radius: 2, dhcp: 1, l2Addressing: 1, rogue: 1, tcpLoss: 1 },
     categories: { wifi: 2, auth: 2, dhcp: 1, lan: 1 },
+    types: { captive_portal: 2 },
   },
 }
 

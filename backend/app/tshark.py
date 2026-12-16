@@ -221,6 +221,14 @@ FIELDS: List[str] = [
     # Only the Key Information bits of EAPOL-Key frames: never the nonces or
     # the MIC, which would let anyone try to crack the WPA passphrase offline.
     "wlan_rsna_eapol.keydes.key_info",
+    # NTP and HTTP redirects (analysis/services.py). Only the Location header,
+    # whose query string is dropped on arrival.
+    "ntp.flags.mode",
+    "ntp.stratum",
+    "ntp.refid",
+    "ntp.rec",
+    "ntp.xmt",
+    "http.location",
 ]
 # What one row of the packet list needs (analysis.engine.build_packet_row).
 ROW_FIELDS: List[str] = [

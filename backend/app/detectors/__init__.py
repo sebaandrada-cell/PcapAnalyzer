@@ -10,6 +10,13 @@ from typing import List
 from ..models import Issue
 from . import (
     arp_spoofing,
+    asymmetric_route,
+    captive_portal,
+    ipv6_fallback,
+    ntp_problems,
+    proxy_problems,
+    quic_blocked,
+    saas_problems,
     cleartext_credentials,
     disguised_downloads,
     insecure_protocols,
@@ -116,6 +123,13 @@ DETECTORS = [
     insecure_protocols,
     arp_spoofing,
     ip_fragment_overlap,
+    quic_blocked,
+    asymmetric_route,
+    proxy_problems,
+    captive_portal,
+    ntp_problems,
+    ipv6_fallback,
+    saas_problems,
 ]
 
 

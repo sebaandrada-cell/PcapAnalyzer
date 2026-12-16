@@ -441,3 +441,25 @@ TWO_POINTS_MAX_DELAY_S = float(os.environ.get("TWO_POINTS_MAX_DELAY_S", 2.0))
 TWO_POINTS_MARGIN_S = float(os.environ.get("TWO_POINTS_MARGIN_S", 1.0))
 # Conversations listed in each table of the result.
 TWO_POINTS_MAX_FLOWS = _int_env("TWO_POINTS_MAX_FLOWS", 50)
+
+# --- Services seen from the capture (analysis/services.py, detectors/quic_blocked.py,
+# asymmetric_route.py, proxy_problems.py, captive_portal.py, ntp_problems.py,
+# ipv6_fallback.py, saas_problems.py). Provisional: set from synthetic captures. ---
+MAX_NTP_PAIRS = _int_env("MAX_NTP_PAIRS", 200)
+MAX_HTTP_REDIRECTS = _int_env("MAX_HTTP_REDIRECTS", 2000)
+# QUIC (UDP 443): datagrams sent with no answer before it counts as blocked.
+QUIC_MIN_UNANSWERED = _int_env("QUIC_MIN_UNANSWERED", 3)
+# TCP to the same server within this many seconds after the unanswered QUIC = fallback.
+QUIC_FALLBACK_WINDOW_S = float(os.environ.get("QUIC_FALLBACK_WINDOW_S", 30.0))
+# Asymmetric routing: conversations seen in one direction only, per remote host.
+ASYM_MIN_CONVS = _int_env("ASYM_MIN_CONVS", 2)
+# NTP: requests with no reply, and clock offset that breaks Kerberos (5 min) or TLS.
+NTP_MIN_UNANSWERED = _int_env("NTP_MIN_UNANSWERED", 2)
+NTP_OFFSET_WARN_S = float(os.environ.get("NTP_OFFSET_WARN_S", 1.0))
+NTP_OFFSET_CRIT_S = float(os.environ.get("NTP_OFFSET_CRIT_S", 300.0))
+# IPv6 that fails before IPv4 is tried: delay (seconds) before it is a warning.
+IPV6_FALLBACK_WARN_S = float(os.environ.get("IPV6_FALLBACK_WARN_S", 1.0))
+# Captive portal: distinct hosts redirected to the same place.
+CAPTIVE_MIN_HOSTS = _int_env("CAPTIVE_MIN_HOSTS", 2)
+# Teams / Zoom media over UDP: datagrams with no answer before it counts as blocked.
+SAAS_MEDIA_MIN_UNANSWERED = _int_env("SAAS_MEDIA_MIN_UNANSWERED", 3)

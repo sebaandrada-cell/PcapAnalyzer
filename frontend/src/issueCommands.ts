@@ -552,6 +552,179 @@ function insecure(issue: Issue): IssueCommands | null {
   return null
 }
 
+const first = (value: unknown): unknown => (Array.isArray(value) ? value[0] : value)
+
+function quic(issue: Issue): IssueCommands {
+  const server = host(first(issue.evidence['servers'])) ?? '<server-ip>'
+  return {
+    recipe: 'quic',
+    byVendor: {
+      fortios: {
+        verify: [
+          'diagnose sys session filter clear',
+          `diagnose sys session filter dst ${server}`,
+          'diagnose sys session filter proto 17',
+          'diagnose sys session filter dport 443',
+          'diagnose sys session list',
+          'diagnose debug reset',
+          `diagnose debug flow filter addr ${server}`,
+          'diagnose debug flow filter proto 17',
+          'diagnose debug flow trace start 20',
+          'diagnose debug enable',
+          '# reproduce',
+          'diagnose debug disable',
+        ],
+        apply: [],
+        undo: [],
+      },
+      panos: {
+        verify: [
+          `show session all filter destination ${server} destination-port 443 protocol 17`,
+          'show counter global filter delta yes severity drop',
+          `test security-policy-match from <zone-in> to <zone-out> source <source-ip> destination ${server} destination-port 443 protocol 17 application quic`,
+        ],
+        apply: [],
+        undo: [],
+      },
+    },
+  }
+}
+
+function asymRoute(issue: Issue): IssueCommands {
+  const peer = host(first(issue.evidence['hosts'])) ?? '<ip>'
+  return {
+    recipe: 'asymRoute',
+    byVendor: {
+      fortios: {
+        verify: [
+          `get router info routing-table details ${peer}`,
+          'diagnose debug reset',
+          `diagnose debug flow filter addr ${peer}`,
+          'diagnose debug flow trace start 20',
+          'diagnose debug enable',
+          '# reproduce: look for "no session matched"',
+          'diagnose debug disable',
+          'get system settings | grep asymroute',
+        ],
+        apply: ['# temporary, while the routing is fixed: stateful inspection is off for the VDOM', 'config system settings', '    set asymroute enable', 'end'],
+        undo: ['config system settings', '    set asymroute disable', 'end'],
+      },
+      panos: {
+        verify: [
+          `show routing fib | match ${peer}`,
+          'show counter global filter delta yes | match non_syn',
+        ],
+        apply: [
+          '# temporary, while the routing is fixed',
+          'configure',
+          'set deviceconfig setting session tcp-reject-non-syn no',
+          'set deviceconfig setting tcp asymmetric-path bypass',
+          'commit',
+        ],
+        undo: [
+          'configure',
+          'delete deviceconfig setting session tcp-reject-non-syn',
+          'delete deviceconfig setting tcp asymmetric-path',
+          'commit',
+        ],
+      },
+      linux: { verify: [`ip route get ${peer}`, `traceroute -n ${peer}`], apply: [], undo: [] },
+      windows: { verify: [`Find-NetRoute -RemoteIPAddress ${peer}`, `tracert -d ${peer}`], apply: [], undo: [] },
+    },
+  }
+}
+
+function ntp(issue: Issue): IssueCommands {
+  const server = host(issue.evidence['server']) ?? '<ntp-server>'
+  return {
+    recipe: 'ntp',
+    byVendor: {
+      windows: {
+        verify: ['w32tm /query /status', `w32tm /stripchart /computer:${server} /samples:3 /dataonly`],
+        apply: ['w32tm /resync /force'],
+        undo: [],
+      },
+      linux: {
+        verify: ['chronyc tracking', 'chronyc sources -v', `chronyc ntpdata ${server}`],
+        apply: ['sudo chronyc makestep'],
+        undo: [],
+      },
+      fortios: {
+        verify: ['diagnose sys ntp status', 'get system status | grep -i time'],
+        apply: [],
+        undo: [],
+      },
+      panos: {
+        verify: ['show ntp', 'show clock'],
+        apply: [],
+        undo: [],
+      },
+    },
+  }
+}
+
+function ipv6Fallback(issue: Issue): IssueCommands {
+  const name = cleanName(first(issue.evidence['names'])) ?? '<name>'
+  return {
+    recipe: 'ipv6',
+    byVendor: {
+      windows: {
+        verify: [
+          `Resolve-DnsName ${name} -Type AAAA`,
+          `Test-NetConnection -ComputerName ${name} -Port 443`,
+          'Get-NetRoute -AddressFamily IPv6 -DestinationPrefix ::/0',
+        ],
+        apply: ['# prefer IPv4 over IPv6 (Microsoft value 0x20); needs a reboot',
+          'reg add HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters /v DisabledComponents /t REG_DWORD /d 0x20 /f'],
+        undo: ['reg delete HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters /v DisabledComponents /f'],
+      },
+      linux: {
+        verify: [`dig AAAA ${name}`, `curl -6 -sS -o /dev/null -w '%{http_code}\\n' https://${name}/`, 'ip -6 route show default'],
+        apply: ["echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf"],
+        undo: ["sudo sed -i '/^precedence ::ffff:0:0\\/96 100$/d' /etc/gai.conf"],
+      },
+    },
+  }
+}
+
+function sslExempt(issue: Issue): IssueCommands {
+  const names = Array.isArray(issue.evidence['server_names']) ? issue.evidence['server_names'] : []
+  const name = cleanName(names[0]) ?? '<domain>'
+  const wildcard = name.startsWith('<') ? '*.<domain>' : `*.${name.split('.').slice(-2).join('.')}`
+  const object = name.startsWith('<') ? 'w-saas' : `w-${name.split('.').slice(-2).join('.')}`
+  return {
+    recipe: 'sslExempt',
+    byVendor: {
+      fortios: {
+        verify: ['show firewall ssl-ssh-profile <profile>'],
+        apply: [
+          'config firewall wildcard-fqdn custom',
+          `    edit "${object}"`,
+          `        set wildcard-fqdn "${wildcard}"`,
+          '    next',
+          'end',
+          'config firewall ssl-ssh-profile',
+          '    edit "<profile>"',
+          '        config ssl-exempt',
+          '            edit 0',
+          '                set type wildcard-fqdn',
+          `                set wildcard-fqdn "${object}"`,
+          '            next',
+          '        end',
+          '    next',
+          'end',
+        ],
+        undo: ['config firewall ssl-ssh-profile', '    edit "<profile>"', '        config ssl-exempt', '            delete <id>', '        end', '    next', 'end'],
+      },
+      panos: {
+        verify: ['show running decryption-policy', `test decryption-policy-match from <zone-in> to <zone-out> source <source-ip> destination <ip> category any`],
+        apply: [],
+        undo: [],
+      },
+    },
+  }
+}
+
 const RECIPES: Record<string, (issue: Issue) => IssueCommands | null> = {
   tcp_syn_rst: blocked,
   tcp_syn_unanswered: blocked,
@@ -582,12 +755,19 @@ const RECIPES: Record<string, (issue: Issue) => IssueCommands | null> = {
   stp_topology_change: stp,
   ip_duplicate: duplicateIp,
   insecure_protocol: insecure,
+  quic_blocked: quic,
+  asymmetric_route: asymRoute,
+  ntp_unanswered: ntp,
+  ntp_refused: ntp,
+  ntp_clock_offset: ntp,
+  ipv6_fallback: ipv6Fallback,
+  saas_ssl_inspection: sslExempt,
 }
 
 /** Every recipe key, for the i18n test. */
 export const RECIPE_KEYS = [
   'blocked', 'mss', 'dhcpSnooping', 'raGuard', 'receiver', 'dns', 'tls', 'sipAlg', 'ike', 'stp', 'duplicateIp',
-  'telnet', 'smb1',
+  'telnet', 'smb1', 'quic', 'asymRoute', 'ntp', 'ipv6', 'sslExempt',
 ] as const
 
 /** Commands for an issue, or null when there is no recipe for its type. */
