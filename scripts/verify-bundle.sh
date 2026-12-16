@@ -141,6 +141,17 @@ run_checks() {
   else
     ko "sin análisis previo: se omiten /diagnose y /report"
   fi
+
+  echo "Dos puntos de captura / two capture points"
+  # Own nginx location (twice the upload limit). The uploads above use the
+  # per-IP quota (IP_MAX_UPLOADS_PER_MINUTE, 6): wait for the window to clear.
+  sleep 61
+  c=$(http -X POST "$base/compare-points" -H "$auth" -F "point_a=@$sample" -F "point_b=@$sample")
+  if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["point_a"]["packets"] > 0 and d["matched_packets"] == d["point_a"]["packets"] else 1)' "$BODY"; then
+    ok "/compare-points → 200 (dos puntos de captura)"
+  else
+    ko "/compare-points → $c"
+  fi
 }
 
 summary() {

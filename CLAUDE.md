@@ -71,6 +71,15 @@ Patrones que el motor debe detectar, con severidad:
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub no).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
+- **1.8.0 en preparación** (PR #104 a #114): herramientas de firewall
+  (salidas pegadas de FortiGate, Palo Alto y Cisco ASA; sniffer de FortiGate a
+  .pcap; comandos comprobar/aplicar/deshacer por aviso; log del firewall
+  cruzado con la captura; dos puntos de captura con `POST /compare-points`;
+  revisión de configuración FGT/PAN y generador de configuraciones), día a día
+  del técnico (síntoma, texto para ticket/proveedor, CLI, expedientes y línea
+  base), veredicto/mapa/modo presentación y 7 módulos nuevos (QUIC, ruta
+  asimétrica, proxy/WPAD, portal cautivo, NTP, IPv6 fallback, Teams/Zoom/M365).
+  58 detectores; `verify-bundle.sh` pasa a 25 comprobaciones (+`/compare-points`).
 - Novedades de la 1.7.1 (PR #97 a #101): arranque sin Docker con
   `./start-local.sh` (tshark + uv; el backend sirve la web), caché del agente
   con TTL configurable y registro de uso (`LOG_USAGE`), coste estimado por
