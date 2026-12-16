@@ -2247,3 +2247,90 @@ h3.compare-section {
   background: var(--accent-wash);
   color: var(--accent);
 }
+
+/* Start from the symptom (upload screen) */
+.symptom-picker {
+  margin: 0 0 18px;
+  text-align: left;
+}
+.symptom-title {
+  margin: 0 0 2px;
+  font-size: 15px;
+}
+.symptom-hint {
+  margin: 0 0 8px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+.symptom-picker .chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.symptom-tips {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-wash);
+  border-radius: 0 6px 6px 0;
+  font-size: 13px;
+}
+.symptom-tips dt {
+  font-weight: 600;
+}
+.symptom-tips dd {
+  margin: 0;
+}
+.symptom-sorted {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.symptom-sorted .link {
+  margin-left: 6px;
+}
+.symptom-none {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+}
+.issue-family.symptom-match {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+/* Text for the ticket */
+.ticket-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+}
+.ticket-mask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.ticket-actions {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.ticket-text {
+  margin: 0;
+  max-height: 420px;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--wash);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
