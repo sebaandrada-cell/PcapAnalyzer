@@ -8,6 +8,7 @@ import {
   type Finding,
   type Trace,
 } from '../firewallOutput'
+import { toPcap, type SnifferParse } from '../fortiSniffer'
 import { useSettings } from '../settings'
 
 type T = (key: string, params?: Record<string, string | number>) => string
@@ -133,13 +134,57 @@ function HowTo() {
   )
 }
 
+function SnifferCard({ sniffer, onAnalyze }: { sniffer: SnifferParse; onAnalyze?: (file: File) => void }) {
+  const { t } = useSettings()
+  const [url, setUrl] = useState<string | null>(null)
+  if (sniffer.packets.length === 0) return <p className="capture-guide-invalid">{t('fwOutput.sniffer.none')}</p>
+  const file = () => {
+    // Relative timestamps are placed at "now" so the capture does not start in 1970.
+    const bytes = toPcap(sniffer.packets, Math.floor(Date.now() / 1000))
+    return new File([bytes], 'fortigate-sniffer.pcap', { type: 'application/vnd.tcpdump.pcap' })
+  }
+  const download = () => {
+    if (url) URL.revokeObjectURL(url)
+    const next = URL.createObjectURL(file())
+    setUrl(next)
+    const link = document.createElement('a')
+    link.href = next
+    link.download = 'fortigate-sniffer.pcap'
+    link.click()
+  }
+  const relative = !sniffer.packets[0].absolute
+  return (
+    <div className="fw-trace">
+      <div className="fw-finding-title">{t('fwOutput.sniffer.title', { count: sniffer.packets.length })}</div>
+      <p>
+        {t('fwOutput.sniffer.what', {
+          interfaces: sniffer.interfaces.length ? sniffer.interfaces.join(', ') : t('fwOutput.sniffer.noIface'),
+        })}
+      </p>
+      {sniffer.broken > 0 && <p className="fw-via">{t('fwOutput.sniffer.broken', { count: sniffer.broken })}</p>}
+      {sniffer.packets.some((p) => p.addedEthernet) && <p className="fw-via">{t('fwOutput.sniffer.addedEthernet')}</p>}
+      {relative && <p className="fw-via">{t('fwOutput.sniffer.relative')}</p>}
+      <div className="decode-as-row">
+        {onAnalyze && (
+          <button type="button" className="chip small active" onClick={() => onAnalyze(file())}>
+            {t('fwOutput.sniffer.analyze')}
+          </button>
+        )}
+        <button type="button" className="chip small" onClick={download}>
+          {t('fwOutput.sniffer.download')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /** Paste box for firewall CLI output, explained in the browser (nothing is uploaded). */
-export default function FirewallOutput() {
+export default function FirewallOutput({ onAnalyze }: { onAnalyze?: (file: File) => void }) {
   const { t } = useSettings()
   const [text, setText] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const parsed = useMemo(() => (text.trim() ? parseFirewallOutput(text) : null), [text])
-  const empty = parsed !== null && parsed.kind !== null && parsed.traces.length === 0 && parsed.findings.length === 0
+  const empty = parsed !== null && parsed.kind !== null && !parsed.sniffer && parsed.traces.length === 0 && parsed.findings.length === 0
 
   return (
     <details className="capture-guide fw-output" id="fw-output">
@@ -181,10 +226,15 @@ export default function FirewallOutput() {
           {parsed.kind === null ? (
             <p className="capture-guide-invalid">{t('fwOutput.unknown')}</p>
           ) : (
-            <p className="fw-detected">{t('fwOutput.detected', { kind: t(`fwOutput.kind.${parsed.kind}`) })}</p>
+            <p className="fw-detected">
+              {t('fwOutput.detected', {
+                kind: [parsed.kind, ...parsed.also].map((kind) => t(`fwOutput.kind.${kind}`)).join(' · '),
+              })}
+            </p>
           )}
           {text.length > MAX_OUTPUT_CHARS && <p className="capture-guide-intro">{t('fwOutput.truncated')}</p>}
           {empty && <p className="capture-guide-intro">{t('fwOutput.nothing')}</p>}
+          {parsed.sniffer && <SnifferCard sniffer={parsed.sniffer} onAnalyze={onAnalyze} />}
           {parsed.traces.map((trace) => (
             <TraceCard key={trace.id} trace={trace} />
           ))}
