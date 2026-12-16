@@ -86,3 +86,54 @@ QUERY_OUTPUT_SCHEMA = {
     "required": ["filter", "explanation", "matched_tcp_streams", "matched_issue_ids"],
     "additionalProperties": False,
 }
+
+
+# Firewall config generator: free text -> form fields (frontend/src/configGen.ts).
+# The model only fills fields; the browser validates every value and builds the
+# commands from fixed templates, so nothing the model writes reaches a command line.
+CONFIG_TEMPLATE_FIELDS = {
+    "publish": ["name", "extIface", "extZone", "extIp", "proto", "extPort", "intIp", "intPort",
+                "intIface", "intZone", "src"],
+    "vpn": ["name", "wanIface", "peerIp", "localNets", "remoteNets", "lanIface", "lanZone",
+            "vpnZone", "tunnelId", "vr", "cipher", "dh"],
+    "rule": ["name", "fromIface", "toIface", "fromZone", "toZone", "src", "dst", "proto", "port",
+             "action"],
+    "mss": ["iface", "mss"],
+    "dhcpRelay": ["iface", "servers"],
+    "vlan": ["name", "parent", "vlanId", "ip", "zone", "vr"],
+}
+
+CONFIG_INTENT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "template": {"type": "string", "enum": sorted(CONFIG_TEMPLATE_FIELDS) + ["none"]},
+        "values": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"field": {"type": "string"}, "value": {"type": "string"}},
+                "required": ["field", "value"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["template", "values"],
+    "additionalProperties": False,
+}
+
+
+def config_intent_system(vendor: str) -> str:
+    fields = "\n".join("- %s: %s" % (name, ", ".join(keys))
+                       for name, keys in CONFIG_TEMPLATE_FIELDS.items())
+    return (
+        "You turn a network technician's request into the fields of a form that generates "
+        "%s configuration. Pick one template and fill only the fields the request states or "
+        "clearly implies; leave the rest out. Never invent addresses, ports or names. Use "
+        "interface and zone names from the device list when the request matches one. Never "
+        "include passwords or keys. If the request is not one of the templates, answer "
+        "template \"none\".\n\nTemplates and fields:\n%s\n\nFormats: IPs dotted (10.0.0.5), "
+        "networks CIDR (10.0.0.0/24), lists comma-separated, proto tcp|udp (rule: also any), "
+        "action accept|deny, cipher aes256-sha256|aes128-sha256|aes256gcm, dh 14|19|20|21, "
+        "vlan ip with prefix (10.10.20.1/24)."
+        % ("FortiOS (FortiGate)" if vendor == "fortios" else "PAN-OS (Palo Alto)", fields)
+    )
