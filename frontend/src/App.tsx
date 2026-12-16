@@ -15,6 +15,7 @@ import ServiceResponseTimes from './components/ServiceResponseTimes'
 import TlsSessions from './components/TlsSessions'
 import CaptureQuality from './components/CaptureQuality'
 import ExpertInfo from './components/ExpertInfo'
+import ConfigReview from './components/ConfigReview'
 import FirewallLogs from './components/FirewallLogs'
 import FirewallOutput from './components/FirewallOutput'
 import TwoPoints from './components/TwoPoints'
@@ -248,6 +249,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         <TwoPoints currentFile={demo ? null : captureFile} />
         <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
         <FirewallOutput />
+        <ConfigReview result={result} />
       </div>
       <div className="footer-note">
         {t('footer.note', { version: result.meta.engine_version })}

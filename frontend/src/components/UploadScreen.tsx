@@ -4,6 +4,7 @@ import { useSettings } from '../settings'
 import CaptureGuide from './CaptureGuide'
 import DecodeAsRules from './DecodeAsRules'
 import FirewallLogs from './FirewallLogs'
+import ConfigReview from './ConfigReview'
 import FirewallOutput from './FirewallOutput'
 import TlsKeylogPicker from './TlsKeylogPicker'
 import { collectRules, EMPTY_DRAFT, type DecodeRuleDraft } from '../decodeAs'
@@ -120,6 +121,8 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
       <FirewallOutput />
 
       <FirewallLogs />
+
+      <ConfigReview />
     </div>
   )
 }
