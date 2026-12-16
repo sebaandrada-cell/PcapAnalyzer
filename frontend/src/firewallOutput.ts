@@ -4,10 +4,19 @@
 // `show asp drop`. Everything runs in the browser: the pasted text never
 // leaves the page. Pure module: `node --test src/firewallOutput.test.ts`.
 //
+// Also: FortiGate `diagnose sniffer packet` hex (converted to pcap, see
+// fortiSniffer.ts), Palo Alto `show session id`, and host commands (see hostOutput.ts).
+//
 // Findings carry an i18n key (`fwOutput.finding.<code>`) plus parameters taken
 // from the text; the UI renders them as text nodes, never as HTML.
 
+import { looksLikeSniffer, parseSniffer, type SnifferParse } from './fortiSniffer.ts'
+import { detectHostKinds, parseHostOutput, type HostKind } from './hostOutput.ts'
+
 export type OutputKind =
+  | HostKind
+  | 'fortigate_sniffer'
+  | 'paloalto_session'
   | 'fortigate_flow'
   | 'paloalto_counters'
   | 'paloalto_policy_match'
@@ -47,6 +56,10 @@ export interface ParsedOutput {
   traces: Trace[]
   /** Findings that do not belong to a single packet (counters, drop tables, policy lookups). */
   findings: Finding[]
+  /** Other host outputs found in the same paste (ipconfig and route print together, for example). */
+  also: OutputKind[]
+  /** Packets read from a FortiGate sniffer paste. */
+  sniffer?: SnifferParse
 }
 
 /** Larger pastes are cut: the outputs this reads are a few hundred lines. */
@@ -61,6 +74,8 @@ const clipLine = (line: string): string => {
 
 /** Which CLI output the text looks like, or null. */
 export function detectKind(text: string): OutputKind | null {
+  if (looksLikeSniffer(text)) return 'fortigate_sniffer'
+  if (/^\s*c2s flow:/m.test(text) && /^\s*s2c flow:/m.test(text)) return 'paloalto_session'
   if (/trace_id=\d+.*msg="/.test(text)) return 'fortigate_flow'
   if (/^Phase:\s*\d+/m.test(text) && /^Result:/m.test(text)) return 'asa_packet_tracer'
   if (/^(Frame|Flow) drop:/m.test(text)) return 'asa_asp_drop'
@@ -69,26 +84,97 @@ export function detectKind(text: string): OutputKind | null {
   if (/^\s*"?[^"\n]+;\s*index:\s*\d+"?\s*\{/m.test(text) || /\baction\s+(allow|deny|drop|reset-\w+);/.test(text)) {
     return 'paloalto_policy_match'
   }
-  return null
+  return detectHostKinds(text)[0] ?? null
 }
 
 export function parseFirewallOutput(input: string): ParsedOutput {
   const text = input.length > MAX_OUTPUT_CHARS ? input.slice(0, MAX_OUTPUT_CHARS) : input
   const kind = detectKind(text)
+  const none = { traces: [] as Trace[], findings: [] as Finding[], also: [] as OutputKind[] }
   switch (kind) {
+    case null:
+      return { kind: null, ...none }
+    case 'fortigate_sniffer':
+      return { kind, ...none, sniffer: parseSniffer(text) }
+    case 'paloalto_session':
+      return { kind, ...none, findings: parsePaloAltoSession(text) }
     case 'fortigate_flow':
-      return { kind, traces: parseFortigateFlow(text), findings: [] }
+      return { kind, ...none, traces: parseFortigateFlow(text) }
     case 'asa_packet_tracer':
-      return { kind, traces: [parseAsaPacketTracer(text)], findings: [] }
+      return { kind, ...none, traces: [parseAsaPacketTracer(text)] }
     case 'asa_asp_drop':
-      return { kind, traces: [], findings: parseAsaAspDrop(text) }
+      return { kind, ...none, findings: parseAsaAspDrop(text) }
     case 'paloalto_counters':
-      return { kind, traces: [], findings: parsePaloAltoCounters(text) }
+      return { kind, ...none, findings: parsePaloAltoCounters(text) }
     case 'paloalto_policy_match':
-      return { kind, traces: [], findings: parsePaloAltoPolicyMatch(text) }
-    default:
-      return { kind: null, traces: [], findings: [] }
+      return { kind, ...none, findings: parsePaloAltoPolicyMatch(text) }
+    default: {
+      const kinds = detectHostKinds(text)
+      return { kind, ...none, findings: parseHostOutput(text, kinds), also: kinds.slice(1) }
+    }
   }
+}
+
+// ---------------------------------------------------------------- Palo Alto show session id
+
+/** `show session id <n>`: who talks to whom, which rule, NAT, and whether anything came back. */
+export function parsePaloAltoSession(text: string): Finding[] {
+  const lines = text.split(/\r?\n/)
+  const flows: Record<string, Record<string, string>> = {}
+  const info: Record<string, { value: string; line: string }> = {}
+  let flow: string | null = null
+  for (const line of lines) {
+    const head = line.match(/^\s*(c2s|s2c) flow:/)
+    if (head) {
+      flow = head[1]
+      flows[flow] = {}
+      continue
+    }
+    const kv = line.match(/^\s*([a-z0-9 /()-]+?)\s*:\s*(.+?)\s*$/i)
+    if (!kv) continue
+    const key = kv[1].trim().toLowerCase()
+    if (flow && /^(?: {12,}|\t\t)/.test(line)) {
+      // "sport: 51234   dport: 445" and "state: ACTIVE   type: FLOW" share a line.
+      for (const pair of line.trim().split(/\s{2,}(?=[a-z ]+:)/i)) {
+        const m = pair.match(/^([a-z ]+?)\s*:\s*(.*)$/i)
+        if (m) flows[flow][m[1].trim().toLowerCase()] = m[2].trim().slice(0, 100)
+      }
+      continue
+    }
+    flow = null
+    info[key] = { value: kv[2].slice(0, 120), line }
+  }
+  const c2s = flows.c2s ?? {}
+  const s2c = flows.s2c ?? {}
+  const strip = (v: string | undefined) => (v ?? '?').replace(/\s*\[.*\]$/, '')
+  const src = strip(c2s.source)
+  const dst = strip(c2s.dst)
+  const zoneOf = (v: string | undefined) => v?.match(/\[(.+)\]/)?.[1] ?? '?'
+  const nat = strip(s2c.dst) !== src || strip(s2c.source) !== dst || (s2c.dport ?? c2s.sport) !== c2s.sport
+  const params = {
+    src, dst, sport: c2s.sport ?? '?', dport: c2s.dport ?? '?', proto: PROTO_NAMES[c2s.proto ?? ''] ?? c2s.proto ?? '?',
+    fromZone: zoneOf(c2s.source), toZone: zoneOf(s2c.source),
+    rule: info.rule?.value ?? '?', app: info.application?.value ?? '?',
+    ingress: info['ingress interface']?.value ?? '?', egress: info['egress interface']?.value ?? '?',
+    natText: nat ? `${strip(s2c.dst)}:${s2c.dport ?? '?'}` : '',
+    end: info['end-reason']?.value ?? '',
+  }
+  const firstLine = lines.find((l) => /^\s*Session\s+\d+/.test(l)) ?? lines.find((l) => l.trim()) ?? ''
+  const findings: Finding[] = [{ code: nat ? 'panSessionSummaryNat' : 'panSessionSummary', severity: 'info', params, line: clipLine(firstLine) }]
+  const bytesBack = info['total byte count(s2c)']
+  const bytesOut = info['total byte count(c2s)']
+  if (bytesBack && Number(bytesBack.value) === 0 && bytesOut && Number(bytesOut.value) > 0) {
+    findings.push({ code: 'panSessionNoReply', severity: 'critical', params, line: clipLine(bytesBack.line) })
+  }
+  if (/^(incomplete|insufficient-data)$/i.test(params.app)) {
+    findings.push({ code: 'panSessionIncomplete', severity: 'warning', params, line: clipLine(info.application.line) })
+  }
+  const end = params.end.toLowerCase()
+  if (end === 'policy-deny') findings.push({ code: 'panSessionDeny', severity: 'critical', params, line: clipLine(info['end-reason'].line) })
+  else if (end.startsWith('tcp-rst-from')) {
+    findings.push({ code: 'panSessionReset', severity: 'warning', params: { ...params, side: end.endsWith('server') ? 'server' : 'client' }, line: clipLine(info['end-reason'].line) })
+  } else if (end === 'threat') findings.push({ code: 'panSessionThreat', severity: 'warning', params, line: clipLine(info['end-reason'].line) })
+  return findings
 }
 
 // ---------------------------------------------------------------- FortiGate
@@ -384,6 +470,7 @@ export function parseAsaAspDrop(text: string): Finding[] {
 
 /** Every finding code a parser can emit; the i18n test checks each has texts. */
 export const FINDING_CODES = [
+  'panSessionSummary', 'panSessionSummaryNat', 'panSessionNoReply', 'panSessionIncomplete', 'panSessionDeny', 'panSessionReset', 'panSessionThreat',
   'fgtImplicitDeny', 'fgtPolicyDeny', 'fgtRpf', 'fgtLocalIn', 'fgtIpsecSelector', 'fgtQuota', 'fgtEndpoint',
   'fgtNoSession', 'fgtAllowed', 'fgtPbr', 'fgtOtherDrop',
   'panPolicyDeny', 'panNoRoute', 'panNonSyn', 'panHostService', 'panDos', 'panMtu', 'panOtherDrop',

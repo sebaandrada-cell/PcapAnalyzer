@@ -118,7 +118,7 @@ export default function UploadScreen({ analyzing, error, onFile }: Props) {
 
       <CaptureGuide />
 
-      <FirewallOutput />
+      <FirewallOutput onAnalyze={analyzing ? undefined : (file) => onFile(file, rules, keylog)} />
 
       <FirewallLogs />
 
