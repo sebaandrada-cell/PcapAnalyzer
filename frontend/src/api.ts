@@ -727,3 +727,33 @@ export async function fetchAiVisibility(signal?: AbortSignal): Promise<AiVisibil
   const response = await fetch(`${API_BASE}/ai/visibility`, { signal })
   return parseOrThrow<AiVisibility>(response)
 }
+
+export interface ConfigIntentAnswer {
+  template: string | null
+  values: Record<string, string>
+  model: string
+}
+
+/** Free text to the config generator's form (AI). Throws when the AI is not available. */
+export async function fetchConfigIntent(
+  text: string,
+  vendor: 'fortios' | 'panos',
+  names: { interfaces: string[]; zones: string[]; addresses: string[] },
+  signal?: AbortSignal,
+): Promise<ConfigIntentAnswer> {
+  const response = await fetch(`${API_BASE}/ai/config-intent`, {
+    method: 'POST',
+    headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: text.slice(0, 1000),
+      vendor,
+      names: {
+        interfaces: names.interfaces.slice(0, 300),
+        zones: names.zones.slice(0, 300),
+        addresses: names.addresses.slice(0, 300),
+      },
+    }),
+    signal,
+  })
+  return parseOrThrow<ConfigIntentAnswer>(response)
+}

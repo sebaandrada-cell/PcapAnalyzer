@@ -185,3 +185,39 @@ class TestEndpoints:
         data = client.get("/health").json()
         assert data["ai"]["available"] is False
         assert data["ai"]["hint"]
+
+
+class TestConfigIntent:
+    def test_keeps_only_known_fields_of_the_chosen_template(self, client, monkeypatch):
+        payload = json.dumps({"template": "publish", "values": [
+            {"field": "extIp", "value": "203.0.113.10"},
+            {"field": "intIp", "value": "10.0.0.5"},
+            {"field": "psk", "value": "secret"},
+            {"field": "extPort", "value": "x" * 300},
+        ]})
+        fake = fake_client(payload)
+        monkeypatch.setattr(service, "_require_client", lambda: fake)
+        response = client.post("/ai/config-intent", json={
+            "text": "publica 10.0.0.5:443 en 203.0.113.10", "vendor": "fortios",
+            "names": {"interfaces": ["wan1", "internal"]},
+        })
+        assert response.status_code == 200
+        body = response.json()
+        assert body["template"] == "publish"
+        assert body["values"] == {"extIp": "203.0.113.10", "intIp": "10.0.0.5"}
+        sent = fake.messages.last_kwargs
+        assert "FortiOS" in sent["system"]
+        assert "wan1" in sent["messages"][0]["content"]
+
+    def test_none_template_gives_no_fields(self, client, monkeypatch):
+        fake = fake_client(json.dumps({"template": "none", "values": [{"field": "name", "value": "x"}]}))
+        monkeypatch.setattr(service, "_require_client", lambda: fake)
+        response = client.post("/ai/config-intent", json={"text": "hola qué tal", "vendor": "panos"})
+        assert response.json()["template"] is None
+        assert response.json()["values"] == {}
+
+    def test_503_without_credentials_and_validation(self, client, monkeypatch):
+        monkeypatch.setattr(llm_client, "get_client", lambda: None)
+        response = client.post("/ai/config-intent", json={"text": "vlan 20", "vendor": "fortios"})
+        assert response.status_code == 503
+        assert client.post("/ai/config-intent", json={"text": "vlan 20", "vendor": "cisco"}).status_code == 422

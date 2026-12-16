@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import type { AnalysisResult } from '../api'
 import { MAX_CONFIG_CHARS, parseConfig, reviewConfig, type ConfigFinding, type ParsedConfig } from '../configReview'
 import { useSettings } from '../settings'
+import ConfigGenerator from './ConfigGenerator'
 
 interface Props {
   /** The analysed capture, to tie the review to its findings. Absent on the upload screen. */
@@ -170,6 +171,7 @@ export default function ConfigReview({ result }: Props) {
           {(parsedOther?.truncated || otherTooBig) && <p className="capture-guide-intro">{t('configReview.truncated')}</p>}
         </details>
       )}
+      <ConfigGenerator model={parsed?.model ?? null} />
     </details>
   )
 }

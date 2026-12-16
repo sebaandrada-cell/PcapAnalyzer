@@ -7,7 +7,14 @@ from typing import Any, Dict
 from .. import config
 from ..models import AnalysisResult
 from .context import build_llm_context
-from .prompts import QUERY_OUTPUT_SCHEMA, diagnosis_system, query_system
+from .prompts import (
+    CONFIG_INTENT_SCHEMA,
+    CONFIG_TEMPLATE_FIELDS,
+    QUERY_OUTPUT_SCHEMA,
+    config_intent_system,
+    diagnosis_system,
+    query_system,
+)
 from ..i18n import tr
 
 
@@ -142,5 +149,34 @@ def translate_query(question: str, analysis: AnalysisResult, lang: str = "es") -
             | (issue_streams & valid_streams)
         ),
         "matched_issue_ids": matched_issue_ids,
+        "model": response.model,
+    }
+
+
+def config_intent(text: str, vendor: str, names: Dict[str, Any]) -> Dict[str, Any]:
+    """Free text to the config generator's form fields (never commands)."""
+    if config.LLM_DEMO:
+        raise AIUnavailableError(tr("Sin IA en el modo demo: se usa la lectura local.",
+                                    "No AI in demo mode: the local reader is used."))
+    client = _require_client()
+    user_content = "Request:\n%s\n\nDevice names (from the uploaded config, may be empty):\n%s" % (
+        text, json.dumps(names, ensure_ascii=False))
+    raw, response = _call(client, system=config_intent_system(vendor), user_content=user_content,
+                          output_schema=CONFIG_INTENT_SCHEMA)
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        raise AIServiceError(tr("El modelo devolvió una respuesta no parseable.",
+                                "The model returned a response that could not be parsed."))
+    template = data.get("template")
+    allowed = set(CONFIG_TEMPLATE_FIELDS.get(template, ()))
+    values = {}
+    for item in data.get("values", []):
+        key, value = item.get("field"), item.get("value")
+        if key in allowed and isinstance(value, str) and len(value) <= 200:
+            values[key] = value.strip()
+    return {
+        "template": template if allowed else None,
+        "values": values,
         "model": response.model,
     }

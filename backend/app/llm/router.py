@@ -1,7 +1,7 @@
 """HTTP endpoints for the AI layer (Fase 3)."""
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -14,7 +14,7 @@ except ImportError:  # pragma: no cover
 from ..models import AnalysisResult
 from ..auth import Principal, require_api_token_no_rate_limit
 from ..guards import llm_budget
-from .service import AIServiceError, AIUnavailableError, diagnose, translate_query
+from .service import AIServiceError, AIUnavailableError, config_intent, diagnose, translate_query
 
 def _charge_llm_budget(
     principal: Principal = Depends(require_api_token_no_rate_limit),
@@ -53,6 +53,31 @@ class QueryResponse(BaseModel):
     model: str
 
 
+_NAME = Field(default_factory=list, max_length=300)
+
+
+class ConfigNames(BaseModel):
+    interfaces: List[str] = _NAME
+    zones: List[str] = _NAME
+    addresses: List[str] = _NAME
+
+
+class ConfigIntentRequest(BaseModel):
+    text: str = Field(min_length=3, max_length=1000)
+    vendor: Literal["fortios", "panos"]
+    names: ConfigNames = Field(default_factory=ConfigNames)
+
+
+class ConfigIntentResponse(BaseModel):
+    template: Optional[str]
+    values: Dict[str, str]
+    model: str
+
+
+def _short_names(names: List[str]) -> List[str]:
+    return [n[:64] for n in names if isinstance(n, str)][:300]
+
+
 def _handle(callable_, *args):
     try:
         return callable_(*args)
@@ -72,3 +97,13 @@ def query_endpoint(request: QueryRequest) -> QueryResponse:
     return QueryResponse(
         **_handle(translate_query, request.question, request.analysis, request.lang)
     )
+
+
+@router.post("/ai/config-intent", response_model=ConfigIntentResponse)
+def config_intent_endpoint(request: ConfigIntentRequest) -> ConfigIntentResponse:
+    names = {
+        "interfaces": _short_names(request.names.interfaces),
+        "zones": _short_names(request.names.zones),
+        "addresses": _short_names(request.names.addresses),
+    }
+    return ConfigIntentResponse(**_handle(config_intent, request.text, request.vendor, names))

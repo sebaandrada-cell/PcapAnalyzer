@@ -2669,3 +2669,56 @@ body.presenting .issue-more {
     overflow-x: auto;
   }
 }
+
+/* Config generator (idea 6) */
+.config-gen-request {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.config-gen-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px 14px;
+  margin: 12px 0;
+}
+.config-gen-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+.config-gen-field label {
+  color: var(--ink-secondary);
+}
+.config-gen-field input,
+.config-gen-field select {
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  min-width: 0;
+}
+.config-gen-field.invalid input {
+  border-color: var(--status-critical);
+}
+.config-gen-error {
+  color: var(--status-critical);
+  font-size: 12px;
+}
+.config-gen-warning {
+  color: var(--warning-fg);
+  font-size: 12px;
+}
+.config-gen .chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
