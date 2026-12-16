@@ -13,9 +13,12 @@ interface Props {
   /** Analyze another capture as the reference to compare this one with. */
   onCompare?: (file: File) => void
   comparing?: boolean
+  /** Presentation mode: a clean view for a meeting or a shared screen. */
+  presenting?: boolean
+  onTogglePresent?: () => void
 }
 
-export default function Header({ result, diagnosis, onReset, demo = false, onCompare, comparing = false }: Props) {
+export default function Header({ result, diagnosis, onReset, demo = false, onCompare, comparing = false, presenting = false, onTogglePresent }: Props) {
   const { t } = useSettings()
   const { file, summary, meta } = result
   const [exporting, setExporting] = useState(false)
@@ -45,8 +48,13 @@ export default function Header({ result, diagnosis, onReset, demo = false, onCom
         </div>
       </div>
       <div className="actions">
+        {onTogglePresent && (
+          <button onClick={onTogglePresent} aria-pressed={presenting} title={t('present.hint')}>
+            {t(presenting ? 'present.exit' : 'present.enter')}
+          </button>
+        )}
         {/* In the public demo the banner above already carries the purchase link. */}
-        {!demo && (
+        {!demo && !presenting && (
           <>
             <button onClick={onReset}>{t('header.analyzeAnother')}</button>
             {onCompare && (

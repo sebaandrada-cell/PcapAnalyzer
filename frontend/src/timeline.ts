@@ -68,7 +68,7 @@ export function entryFlow(entry: LogEntry): string | null {
 }
 
 /** Where a capture finding sits in time: its TCP stream, or a conversation with the same endpoints. */
-function issueTime(issue: Issue, result: AnalysisResult): { t: number; streamId: number | null } | null {
+export function issueTime(issue: Issue, result: AnalysisResult): { t: number; streamId: number | null } | null {
   const stream = streamOf(issue)
   if (stream !== null) {
     const conv = result.conversations.tcp.find((c) => c.stream_id === stream)

@@ -34,6 +34,9 @@ import TrafficChart from './components/TrafficChart'
 import UploadScreen from './components/UploadScreen'
 import TicketText from './components/TicketText'
 import CasePanel from './components/CasePanel'
+import VerdictCard from './components/VerdictCard'
+import NetworkMapCard from './components/NetworkMapCard'
+import { issueMarks } from './chartMarks'
 import TimelinePanel from './components/TimelinePanel'
 import type { LogEntry } from './firewallLogs'
 import { loadSymptom, saveSymptom, type Symptom } from './symptoms'
@@ -74,6 +77,13 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const [logEntries, setLogEntries] = useState<LogEntry[]>([])
   // True while the dashboard shows an analysis opened from a case or baseline.
   const [savedView, setSavedView] = useState(false)
+  const [presenting, setPresenting] = useState(false)
+  const [highlighted, setHighlighted] = useState<Set<string> | null>(null)
+  useEffect(() => {
+    document.body.classList.toggle('presenting', presenting)
+    return () => document.body.classList.remove('presenting')
+  }, [presenting])
+  const marks = useMemo(() => (result ? issueMarks(result, lang) : []), [result, lang])
   const sections = useMemo(() => (result ? navSections(result, reference !== null) : []), [result, reference])
 
   // From the "Problems detected" card: filter the list and take the user there.
@@ -150,6 +160,8 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setCaptureFile(null)
     setSavedView(false)
     setLogEntries([])
+    setPresenting(false)
+    setHighlighted(null)
   }, [result, demo])
 
   // A saved analysis: no capture file and no session behind it.
@@ -168,6 +180,15 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       () => document.getElementById('compare-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
       0,
     )
+  }, [])
+
+  // From the verdict: clear the list filters, then show and mark the finding.
+  const showEvidence = useCallback((issue: Issue) => {
+    setSeverityRequest({ severity: null, id: Date.now() })
+    setHighlighted(new Set([issue.id]))
+    window.setTimeout(() => {
+      document.getElementById(`issue-${issue.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 50)
   }, [])
 
   const handleIssueSelect = useCallback((issue: Issue) => {
@@ -200,102 +221,118 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         onReset={() => resetAll()}
         onCompare={demo ? undefined : handleCompare}
         comparing={comparing}
+        presenting={presenting}
+        onTogglePresent={() => setPresenting((value) => !value)}
       />
-      <SectionNav sections={sections} issues={result.issues} result={result} />
-      {compareError && (
-        <div className="upload-error" role="alert">
-          {t('compare.failed', { error: compareError })}
-        </div>
-      )}
-      {reference && (
-        <div id={SECTION_TARGET.compare} className="nav-target" tabIndex={-1}>
-          <ComparisonPanel current={result} reference={reference} onClose={() => setReference(null)} />
-        </div>
-      )}
-      <div id={SECTION_TARGET.quality} className="nav-target" tabIndex={-1}>
-        <CaptureQuality quality={result.capture_quality} />
+      {/* Hidden, not unmounted, in presentation mode: pasted logs and open panels survive it. */}
+      <div hidden={presenting}>
+        <SectionNav sections={sections} issues={result.issues} result={result} />
       </div>
-      <div id={SECTION_TARGET.investigation} className="nav-target" tabIndex={-1}>
-      <InvestigationPanel
-        result={result}
-        demo={Boolean(demo)}
-        demoText={demo?.investigation?.[lang] ?? demo?.diagnosis[lang]}
-        onShowPackets={showPackets}
-        onSelectPacket={(n) => showPackets(`frame.number == ${n}`)}
-        onReportText={setReportText}
-        onSessionDeleted={() => resetAll(true)}
-      />
+      <VerdictCard result={result} symptom={symptom} onEvidence={showEvidence} />
+      <div hidden={presenting}>
+        {compareError && (
+          <div className="upload-error" role="alert">
+            {t('compare.failed', { error: compareError })}
+          </div>
+        )}
+        {reference && (
+          <div id={SECTION_TARGET.compare} className="nav-target" tabIndex={-1}>
+            <ComparisonPanel current={result} reference={reference} onClose={() => setReference(null)} />
+          </div>
+        )}
+        <div id={SECTION_TARGET.quality} className="nav-target" tabIndex={-1}>
+          <CaptureQuality quality={result.capture_quality} />
+        </div>
+        <div id={SECTION_TARGET.investigation} className="nav-target" tabIndex={-1}>
+        <InvestigationPanel
+          result={result}
+          demo={Boolean(demo)}
+          demoText={demo?.investigation?.[lang] ?? demo?.diagnosis[lang]}
+          onShowPackets={showPackets}
+          onSelectPacket={(n) => showPackets(`frame.number == ${n}`)}
+          onReportText={setReportText}
+          onSessionDeleted={() => resetAll(true)}
+        />
+        </div>
       </div>
       <div id={SECTION_TARGET.summary} className="nav-target" tabIndex={-1}>
         <MetricCards result={result} onGoToIssues={goToIssues} />
       </div>
-      {result.meta.truncated_sections.length > 0 && (
+      {result.meta.truncated_sections.length > 0 && !presenting && (
         <div className="limit-notice" role="status">
           {t('limits.notice', {
             sections: result.meta.truncated_sections.map((section) => t(`limits.${section}`)).join(', '),
           })}
         </div>
       )}
-      <div className="columns">
+      <NetworkMapCard result={result} />
+      <div className="columns" hidden={presenting}>
         <ProtocolBars protocols={result.protocols} />
         <TopTalkers result={result} names={names} onSelect={handleTalkerSelect} />
       </div>
       <div id={SECTION_TARGET.traffic} className="nav-target" tabIndex={-1}>
-        <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} />
+        <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} marks={marks} />
       </div>
-      <CaptureProperties result={result} />
-      <NetworkLocation location={result.network_location} />
-      <OsiCoverage />
-      <ResponseSplit rows={result.response_split} />
-      <ServiceResponseTimes rows={result.service_response_times} />
-      <div id={SECTION_TARGET.packets} className="nav-target" tabIndex={-1}>
-      <PacketList
-        data={result.packet_list}
-        streamIds={null}
-        queryFilter={null}
-        names={names}
-        startEpoch={result.summary.start_time_epoch}
-        filterRequest={filterRequest}
-        sessionId={demo ? null : (result.session?.id ?? null)}
-      />
-      </div>
-      <div id={SECTION_TARGET.expert} className="nav-target" tabIndex={-1}>
-        <ExpertInfo
-          entries={result.expert_info ?? []}
-          onShowPacket={(packet) => showPackets(`frame.number == ${packet}`)}
+      <div hidden={presenting}>
+        <CaptureProperties result={result} />
+        <NetworkLocation location={result.network_location} />
+        <OsiCoverage />
+        <ResponseSplit rows={result.response_split} />
+        <ServiceResponseTimes rows={result.service_response_times} />
+        <div id={SECTION_TARGET.packets} className="nav-target" tabIndex={-1}>
+        <PacketList
+          data={result.packet_list}
+          streamIds={null}
+          queryFilter={null}
+          names={names}
+          startEpoch={result.summary.start_time_epoch}
+          filterRequest={filterRequest}
+          sessionId={demo ? null : (result.session?.id ?? null)}
         />
-      </div>
-      <div id={SECTION_TARGET.protocols} className="nav-target" tabIndex={-1}>
-        <HttpRequests requests={result.http_requests} />
-        <DnsQueries queries={result.dns_queries} />
-        <DhcpLeases leases={result.dhcp_leases ?? []} />
-        <TlsSessions sessions={result.tls_sessions} />
+        </div>
+        <div id={SECTION_TARGET.expert} className="nav-target" tabIndex={-1}>
+          <ExpertInfo
+            entries={result.expert_info ?? []}
+            onShowPacket={(packet) => showPackets(`frame.number == ${packet}`)}
+          />
+        </div>
+        <div id={SECTION_TARGET.protocols} className="nav-target" tabIndex={-1}>
+          <HttpRequests requests={result.http_requests} />
+          <DnsQueries queries={result.dns_queries} />
+          <DhcpLeases leases={result.dhcp_leases ?? []} />
+          <TlsSessions sessions={result.tls_sessions} />
+        </div>
       </div>
       <div id={SECTION_TARGET.issues} className="nav-target" tabIndex={-1}>
         <IssuesList
           issues={result.issues}
-          highlightedIds={null}
+          highlightedIds={highlighted}
           onSelect={handleIssueSelect}
           onShowPackets={showPackets}
           severityRequest={severityRequest}
           captureName={result.file.name}
           symptom={symptom}
           onClearSymptom={() => setSymptom(null)}
+          presentation={presenting}
         />
-        <TicketText result={result} symptom={symptom} />
+        <div hidden={presenting}>
+          <TicketText result={result} symptom={symptom} />
+        </div>
       </div>
-      <TimelinePanel result={result} entries={logEntries}
-        onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
-      {!demo && <CasePanel result={result} onCompareBaseline={compareBaseline} />}
-      <div className="fw-dashboard">
-        <TwoPoints currentFile={demo ? null : captureFile} />
-        <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })}
-          onEntries={setLogEntries} />
-        <FirewallOutput />
-        <ConfigReview result={result} />
-      </div>
-      <div className="footer-note">
-        {t('footer.note', { version: result.meta.engine_version })}
+      <div hidden={presenting}>
+        <TimelinePanel result={result} entries={logEntries}
+          onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
+        {!demo && <CasePanel result={result} onCompareBaseline={compareBaseline} />}
+        <div className="fw-dashboard">
+          <TwoPoints currentFile={demo ? null : captureFile} />
+          <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })}
+            onEntries={setLogEntries} />
+          <FirewallOutput />
+          <ConfigReview result={result} />
+        </div>
+        <div className="footer-note">
+          {t('footer.note', { version: result.meta.engine_version })}
+        </div>
       </div>
       {selection && (
         <ConversationModal
