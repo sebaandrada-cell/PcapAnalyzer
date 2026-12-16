@@ -31,6 +31,8 @@ interface Props {
   /** Symptom picked on the upload screen: the list is ordered by it. */
   symptom?: Symptom | null
   onClearSymptom?: () => void
+  /** Presentation mode: plain-language view only, no technical data or commands. */
+  presentation?: boolean
 }
 
 type View = 'guided' | 'expert'
@@ -50,12 +52,13 @@ export function issueStreamId(issue: Issue): number | null {
   return typeof value === 'number' ? value : null
 }
 
-export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets, severityRequest, captureName = 'capture', symptom = null, onClearSymptom }: Props) {
+export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets, severityRequest, captureName = 'capture', symptom = null, onClearSymptom, presentation = false }: Props) {
   const { t, lang } = useSettings()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [severity, setSeverity] = useState<Severity | null>(null)
   const [category, setCategory] = useState<Category | null>(null)
-  const [view, setView] = useState<View>(initialView)
+  const [chosenView, setView] = useState<View>(initialView)
+  const view: View = presentation ? 'guided' : chosenView
   const card = useRef<HTMLDivElement>(null)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
@@ -116,6 +119,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
         <h2 className="card-title">{t('issues.title')}</h2>
         {issues.length > 0 && (
           <div className="issues-head-tools">
+          {!presentation && (<>
           <span className={`export-quick ${NO_EXPORT_CLASS}`}>
             <button type="button" className="chip small" onClick={exportCsv} title={t('exportMenu.issuesHint')}
               aria-label={t('exportMenu.csvOf', { section: t('issues.title') })}>
@@ -139,6 +143,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
               </button>
             ))}
           </div>
+          </>)}
           </div>
         )}
       </div>
@@ -234,6 +239,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
         return (
           <article
             key={issue.id}
+            id={`issue-${issue.id}`}
             className={`issue${clickable ? ' clickable' : ''}${highlighted ? ' highlighted' : ''}`}
             title={clickable ? t('issues.viewConv') : undefined}
             onClick={clickable ? rowClick(issue) : undefined}
@@ -277,8 +283,8 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
                   <strong>{t('issues.ownerTitle')}:</strong> {t(`issueGuide.${guide}.owner`)}
                 </p>
               </details>
-              <IssueCommands issue={issue} open={false} />
-              <details className="issue-more" key={`tech-${view}`} open={view === 'expert'}>
+              {!presentation && <IssueCommands issue={issue} open={false} />}
+              {!presentation && <details className="issue-more" key={`tech-${view}`} open={view === 'expert'}>
                 <summary>{t('issues.technicalTitle')}</summary>
                 <dl className="evidence-grid mono">
                   <div className="evidence-row">
@@ -302,7 +308,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
                     </div>
                   ))}
                 </dl>
-              </details>
+              </details>}
             </div>
           </article>
         )
