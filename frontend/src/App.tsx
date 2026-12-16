@@ -33,6 +33,9 @@ import TopTalkers from './components/TopTalkers'
 import TrafficChart from './components/TrafficChart'
 import UploadScreen from './components/UploadScreen'
 import TicketText from './components/TicketText'
+import CasePanel from './components/CasePanel'
+import TimelinePanel from './components/TimelinePanel'
+import type { LogEntry } from './firewallLogs'
 import { loadSymptom, saveSymptom, type Symptom } from './symptoms'
 import SupabaseAuthGate from './components/SupabaseAuthGate'
 import { DEMO_ONLY, loadDemo, useDemoRoute, type DemoData } from './demo'
@@ -68,6 +71,9 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setSymptomState(next)
     saveSymptom(next)
   }, [])
+  const [logEntries, setLogEntries] = useState<LogEntry[]>([])
+  // True while the dashboard shows an analysis opened from a case or baseline.
+  const [savedView, setSavedView] = useState(false)
   const sections = useMemo(() => (result ? navSections(result, reference !== null) : []), [result, reference])
 
   // From the "Problems detected" card: filter the list and take the user there.
@@ -99,6 +105,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       .then((analysis) => {
         setResult(analysis)
         setCaptureFile(file)
+        setSavedView(false)
       })
       .catch((err: Error) => setError(err.message))
       .finally(() => setAnalyzing(false))
@@ -141,7 +148,27 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setReference(null)
     setCompareError(null)
     setCaptureFile(null)
+    setSavedView(false)
+    setLogEntries([])
   }, [result, demo])
+
+  // A saved analysis: no capture file and no session behind it.
+  const openSaved = useCallback((analysis: AnalysisResult) => {
+    setError(null)
+    setReference(null)
+    setCaptureFile(null)
+    setResult({ ...analysis, session: null })
+    setSavedView(true)
+    window.scrollTo({ top: 0 })
+  }, [])
+
+  const compareBaseline = useCallback((baseline: AnalysisResult) => {
+    setReference(baseline)
+    window.setTimeout(
+      () => document.getElementById('compare-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      0,
+    )
+  }, [])
 
   const handleIssueSelect = useCallback((issue: Issue) => {
     const streamId = issueStreamId(issue)
@@ -155,7 +182,8 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     return (
       <>
         <SettingsBar />
-        <UploadScreen analyzing={analyzing} error={error} onFile={handleFile} symptom={symptom} onSymptom={setSymptom} />
+        <UploadScreen analyzing={analyzing} error={error} onFile={handleFile} symptom={symptom} onSymptom={setSymptom}
+          onOpenSaved={DEMO_ONLY ? undefined : openSaved} />
       </>
     )
   }
@@ -164,6 +192,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     <>
       <SettingsBar />
       {demo && <DemoBanner />}
+      {savedView && <div className="limit-notice" role="status">{t('cases.openedBanner')}</div>}
       <Header
         result={result}
         diagnosis={reportText}
@@ -255,9 +284,13 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         />
         <TicketText result={result} symptom={symptom} />
       </div>
+      <TimelinePanel result={result} entries={logEntries}
+        onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
+      {!demo && <CasePanel result={result} onCompareBaseline={compareBaseline} />}
       <div className="fw-dashboard">
         <TwoPoints currentFile={demo ? null : captureFile} />
-        <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
+        <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })}
+          onEntries={setLogEntries} />
         <FirewallOutput />
         <ConfigReview result={result} />
       </div>

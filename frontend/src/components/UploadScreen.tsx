@@ -8,6 +8,8 @@ import ConfigReview from './ConfigReview'
 import FirewallOutput from './FirewallOutput'
 import TlsKeylogPicker from './TlsKeylogPicker'
 import SymptomPicker from './SymptomPicker'
+import SavedCases from './SavedCases'
+import type { AnalysisResult } from '../api'
 import type { Symptom } from '../symptoms'
 import { collectRules, EMPTY_DRAFT, type DecodeRuleDraft } from '../decodeAs'
 
@@ -28,9 +30,11 @@ interface Props {
   onFile: (file: File, decodeAs: string[], tlsKeylog: File | null) => void
   symptom?: Symptom | null
   onSymptom?: (symptom: Symptom | null) => void
+  /** Open an analysis saved in a case or as a baseline. */
+  onOpenSaved?: (analysis: AnalysisResult) => void
 }
 
-export default function UploadScreen({ analyzing, error, onFile, symptom = null, onSymptom }: Props) {
+export default function UploadScreen({ analyzing, error, onFile, symptom = null, onSymptom, onOpenSaved }: Props) {
   const { t } = useSettings()
   const inputRef = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
@@ -121,6 +125,8 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
       <TlsKeylogPicker keylog={keylog} disabled={analyzing} onChange={setKeylog} />
 
       <DecodeAsRules drafts={drafts} problems={problems} disabled={analyzing} onChange={setDrafts} />
+
+      {onOpenSaved && <SavedCases onOpen={onOpenSaved} />}
 
       <CaptureGuide />
 
