@@ -56,22 +56,22 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-15.
+Última actualización: 2026-12-16.
 
 ### Publicado
 
-- **Versión 1.7.1** (commit `1843f08`, fusionada en main con el PR #102), gratis
-  bajo Apache 2.0. Paquete `pcapanalyzer-1.7.1.tar.gz`, sha256
-  `296bd9ad751650a623c07325095173eaa239e39ee6edfd85c089b47779494084`
-  (640473 bytes, construido en el Mac; descarga de GitHub verificada el
-  2026-12-15). Un build en Linux da otro sha256 del `.tar.gz` porque su gzip
+- **Versión 1.8.0** (commit `8cca407`, fusionada en main con el PR #115), gratis
+  bajo Apache 2.0. Paquete `pcapanalyzer-1.8.0.tar.gz`, sha256
+  `09af09f365d53dc8ba3a19d799146d54f0197d7462c4b1d34a1609bdbf23987c`
+  (829381 bytes, construido en el Mac; descarga de GitHub verificada el
+  2026-12-16). Un build en Linux da otro sha256 del `.tar.gz` porque su gzip
   comprime distinto, pero el tar descomprimido es idéntico.
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.7.1
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.8.0
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub no).
   - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
-- **1.8.0 en preparación** (PR #104 a #114): herramientas de firewall
+- Novedades de la 1.8.0 (PR #104 a #114): herramientas de firewall
   (salidas pegadas de FortiGate, Palo Alto y Cisco ASA; sniffer de FortiGate a
   .pcap; comandos comprobar/aplicar/deshacer por aviso; log del firewall
   cruzado con la captura; dos puntos de captura con `POST /compare-points`;
@@ -80,6 +80,7 @@ Patrones que el motor debe detectar, con severidad:
   base), veredicto/mapa/modo presentación y 7 módulos nuevos (QUIC, ruta
   asimétrica, proxy/WPAD, portal cautivo, NTP, IPv6 fallback, Teams/Zoom/M365).
   58 detectores; `verify-bundle.sh` pasa a 25 comprobaciones (+`/compare-points`).
+- Versión 1.7.1 (commit `1843f08`, sha256 `296bd9ad…4084`).
 - Novedades de la 1.7.1 (PR #97 a #101): arranque sin Docker con
   `./start-local.sh` (tshark + uv; el backend sirve la web), caché del agente
   con TTL configurable y registro de uso (`LOG_USAGE`), coste estimado por
@@ -128,7 +129,7 @@ Patrones que el motor debe detectar, con severidad:
   la IA sin «permitir contenido» ya no ve queries de URL en la información
   experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
   retransmisiones exige además 5 retransmisiones (PR #46).
-- 51 detectores en la 1.7.1. La beta alojada en Render se retiró el 2026-11-28.
+- 58 detectores en la 1.8.0. La beta alojada en Render se retiró el 2026-11-28.
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
 ### Pendiente

@@ -34,10 +34,10 @@ publica en nombre del dueño: le da el texto y él lo publica.
 
 | | |
 |---|---|
-| Paquete 1.7.1 (51 detectores) en GitHub Releases y Gumroad | ☑ 15-dic-2026, sha256 `296bd9ad…4084`, descargas verificadas |
+| Paquete 1.8.0 (58 detectores) en GitHub Releases y Gumroad | ☑ 16-dic-2026, sha256 `09af09f3…987c`, descarga de GitHub verificada |
 | Ficha de Gumroad a 0 €, con descripción, detalles de versión y portadas | ☑ |
 | Landing bilingüe con «Descargar gratis» apuntando a GitHub Releases | ☑ |
-| Demo web sin registro y sin backend, en la 1.7.1 | ☑ |
+| Demo web sin registro y sin backend, en la 1.8.0 | ☑ |
 | Política de privacidad y aviso legal en la demo (`#privacidad`) | ☑ |
 | `docker compose` probado de punta a punta (`scripts/verify-bundle.sh`) | ☑ en CI |
 | Capturas del producto (`marketing/`, carpeta del proyecto) y vídeo/GIF de 20 s | ☑ |
