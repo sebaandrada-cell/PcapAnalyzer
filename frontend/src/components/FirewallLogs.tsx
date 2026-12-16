@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisResult } from '../api'
 import {
   MAX_LOG_CHARS,
@@ -16,6 +16,8 @@ interface Props {
   result?: AnalysisResult
   /** Open a TCP conversation of the capture. */
   onSelectStream?: (streamId: number) => void
+  /** Receives the parsed lines, for the timeline. */
+  onEntries?: (entries: LogEntry[]) => void
 }
 
 function FindingCard({ finding, entries }: { finding: LogFinding; entries: LogEntry[] }) {
@@ -57,13 +59,16 @@ function FindingCard({ finding, entries }: { finding: LogFinding; entries: LogEn
 }
 
 /** Firewall log (FortiGate / Palo Alto) explained and matched against the capture, in the browser. */
-export default function FirewallLogs({ result, onSelectStream }: Props) {
+export default function FirewallLogs({ result, onSelectStream, onEntries }: Props) {
   const { t } = useSettings()
   const [text, setText] = useState('')
   const [tooBig, setTooBig] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const parsed = useMemo(() => (text.trim() ? parseLogs(text) : null), [text])
   const findings = useMemo(() => (parsed ? logFindings(parsed.entries) : []), [parsed])
+  useEffect(() => {
+    onEntries?.(parsed?.entries ?? [])
+  }, [parsed, onEntries])
   const correlation = useMemo(
     () => (parsed && result && parsed.entries.length > 0 ? correlate(parsed.entries, result) : null),
     [parsed, result],
