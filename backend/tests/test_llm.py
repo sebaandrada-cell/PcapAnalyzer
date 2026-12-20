@@ -159,6 +159,21 @@ class TestEndpoints:
         assert response.status_code == 200
         assert response.json()["diagnosis"].startswith("**Qué está pasando**")
 
+    def test_endpoint_charges_the_euro_budget_and_refuses_once_spent(self, client, monkeypatch):
+        from app import config, guards
+
+        budget = guards.DailyBudget()
+        monkeypatch.setattr(guards, "llm_budget", budget)
+        monkeypatch.setattr(service, "llm_budget", budget)
+        monkeypatch.setattr("app.llm.router.llm_budget", budget)
+        monkeypatch.setattr(config, "EUR_PER_USD", 1.0)
+        monkeypatch.setattr(config, "LLM_MAX_EUR_PER_DAY", 0.001)  # one call: 0.0014 USD
+        monkeypatch.setattr(service, "_require_client", lambda: fake_client("ok"))
+        body = {"analysis": make_analysis().model_dump()}
+        assert client.post("/diagnose", json=body).status_code == 200
+        assert sum(budget._eur_per_principal.values()) == pytest.approx(0.0014)
+        assert client.post("/diagnose", json=body).status_code == 429
+
     def test_query_endpoint_with_fake_client(self, client, monkeypatch):
         payload = json.dumps({
             "filter": "dns", "explanation": "Tráfico DNS",

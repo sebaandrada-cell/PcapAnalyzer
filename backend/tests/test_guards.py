@@ -28,6 +28,40 @@ def test_daily_budget_caps_per_principal_and_global(monkeypatch):
         budget.consume("c")
 
 
+def test_daily_budget_caps_spending_in_euros(monkeypatch):
+    monkeypatch.setattr(config, "LLM_MAX_CALLS_PER_DAY", 0)
+    monkeypatch.setattr(config, "LLM_MAX_CALLS_PER_DAY_GLOBAL", 0)
+    monkeypatch.setattr(config, "LLM_MAX_EUR_PER_DAY", 1.0)
+    monkeypatch.setattr(config, "LLM_MAX_EUR_PER_DAY_GLOBAL", 1.5)
+    monkeypatch.setattr(config, "EUR_PER_USD", 1.0)
+    budget = DailyBudget()
+    call = {"output_tokens": 30_000}  # Opus 5.5: 0.60 USD
+    budget.consume("a")
+    budget.charge("a", call, "claude-opus-5-5")
+    assert budget.spent_eur("a") == pytest.approx(0.6) and not budget.exhausted("a")
+    budget.consume("a")  # 0.60 < 1.00: the next question still runs
+    budget.charge("a", call, "claude-opus-5-5")
+    assert budget.exhausted("a")
+    with pytest.raises(HTTPException) as exc:
+        budget.consume("a")
+    assert exc.value.status_code == 429 and "1.00" in exc.value.detail
+    # Another principal has its own budget until the global one runs out.
+    budget.consume("b")
+    budget.charge("b", call, "claude-opus-5-5")  # global: 1.80 >= 1.50
+    with pytest.raises(HTTPException):
+        budget.consume("c")
+
+
+def test_daily_budget_resets_the_next_day(monkeypatch):
+    monkeypatch.setattr(config, "LLM_MAX_EUR_PER_DAY", 0.1)
+    budget = DailyBudget()
+    budget.charge("a", {"output_tokens": 1_000_000}, "claude-opus-5-5")
+    assert budget.exhausted("a")
+    budget._day -= 1
+    budget.consume("a")
+    assert budget.spent_eur("a") == 0
+
+
 def test_middleware_throttles_by_ip_and_caps_body(client, monkeypatch):
     monkeypatch.setattr(config, "IP_MAX_REQUESTS_PER_MINUTE", 2)
     assert client.get("/health").status_code == 200
