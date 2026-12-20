@@ -14,12 +14,14 @@ except ImportError:  # pragma: no cover
 from ..models import AnalysisResult
 from ..auth import Principal, require_api_token_no_rate_limit
 from ..guards import llm_budget
-from .service import AIServiceError, AIUnavailableError, config_intent, diagnose, translate_query
+from .service import (
+    AIServiceError, AIUnavailableError, charge_principal, config_intent, diagnose, translate_query,
+)
 
 def _charge_llm_budget(
     principal: Principal = Depends(require_api_token_no_rate_limit),
 ) -> None:
-    """Hard daily cap on paid model calls (see LLM_MAX_CALLS_PER_DAY*)."""
+    """Refuse the call once a daily cap is spent (LLM_MAX_EUR_PER_DAY*, LLM_MAX_CALLS_PER_DAY*)."""
     llm_budget.consume(principal.tenant_id)
 
 
@@ -78,32 +80,46 @@ def _short_names(names: List[str]) -> List[str]:
     return [n[:64] for n in names if isinstance(n, str)][:300]
 
 
-def _handle(callable_, *args):
+def _handle(principal: Principal, callable_, *args):
+    token = charge_principal.set(principal.tenant_id)
     try:
         return callable_(*args)
     except AIUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except AIServiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc))
+    finally:
+        charge_principal.reset(token)
 
 
+# The principal dependency is the one _charge_llm_budget already resolved
+# (FastAPI caches it per request): it says whose euro budget pays the call.
 @router.post("/diagnose", response_model=DiagnoseResponse)
-def diagnose_endpoint(request: DiagnoseRequest) -> DiagnoseResponse:
-    return DiagnoseResponse(**_handle(diagnose, request.analysis, request.lang))
+def diagnose_endpoint(
+    request: DiagnoseRequest,
+    principal: Principal = Depends(require_api_token_no_rate_limit),
+) -> DiagnoseResponse:
+    return DiagnoseResponse(**_handle(principal, diagnose, request.analysis, request.lang))
 
 
 @router.post("/query", response_model=QueryResponse)
-def query_endpoint(request: QueryRequest) -> QueryResponse:
+def query_endpoint(
+    request: QueryRequest,
+    principal: Principal = Depends(require_api_token_no_rate_limit),
+) -> QueryResponse:
     return QueryResponse(
-        **_handle(translate_query, request.question, request.analysis, request.lang)
+        **_handle(principal, translate_query, request.question, request.analysis, request.lang)
     )
 
 
 @router.post("/ai/config-intent", response_model=ConfigIntentResponse)
-def config_intent_endpoint(request: ConfigIntentRequest) -> ConfigIntentResponse:
+def config_intent_endpoint(
+    request: ConfigIntentRequest,
+    principal: Principal = Depends(require_api_token_no_rate_limit),
+) -> ConfigIntentResponse:
     names = {
         "interfaces": _short_names(request.names.interfaces),
         "zones": _short_names(request.names.zones),
         "addresses": _short_names(request.names.addresses),
     }
-    return ConfigIntentResponse(**_handle(config_intent, request.text, request.vendor, names))
+    return ConfigIntentResponse(**_handle(principal, config_intent, request.text, request.vendor, names))

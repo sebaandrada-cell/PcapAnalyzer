@@ -5,6 +5,7 @@ ANTHROPIC_API_KEY can live there instead of the shell environment.
 """
 from __future__ import annotations
 
+import ipaddress
 import os
 import tempfile
 from pathlib import Path
@@ -48,8 +49,47 @@ IP_MAX_UPLOADS_PER_MINUTE = _int_env("IP_MAX_UPLOADS_PER_MINUTE", 6)
 # (0 = the last entry is the client, as with the bundled nginx; Render behind
 # Cloudflare appends two: the Cloudflare edge and Render's own proxy).
 TRUSTED_PROXY_HOPS = _int_env("TRUSTED_PROXY_HOPS", 0)
-LLM_MAX_CALLS_PER_DAY = _int_env("LLM_MAX_CALLS_PER_DAY", 20)
-LLM_MAX_CALLS_PER_DAY_GLOBAL = _int_env("LLM_MAX_CALLS_PER_DAY_GLOBAL", 200)
+# Peers allowed to set X-Forwarded-For (comma-separated addresses or CIDR
+# networks). A request from any other address is counted by its own address
+# and its X-Forwarded-For is ignored, so a client that reaches the backend
+# directly cannot pick its rate-limit bucket. The default covers the bundled
+# nginx (Docker network), a proxy on the same machine and private networks;
+# "*" trusts every peer (the behaviour before this setting existed).
+TRUSTED_PROXIES = os.environ.get(
+    "TRUSTED_PROXIES",
+    "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7",
+).strip()
+for _proxy in TRUSTED_PROXIES.split(","):
+    if _proxy.strip() not in ("", "*"):
+        try:
+            ipaddress.ip_network(_proxy.strip(), strict=False)
+        except ValueError:
+            raise ValueError("TRUSTED_PROXIES: %r is not an address or network." % _proxy.strip())
+
+
+def _float_env(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+# Daily AI spending caps in euros (0 disables one), per principal and across
+# the whole service. The cost is estimated from the tokens each model call
+# reports (app/pricing.py) and checked before every question and before each
+# model call of an investigation: the question that crosses the cap finishes
+# its answer without further tool calls, and the next one is refused.
+LLM_MAX_EUR_PER_DAY = _float_env("LLM_MAX_EUR_PER_DAY", 10.0)
+LLM_MAX_EUR_PER_DAY_GLOBAL = _float_env("LLM_MAX_EUR_PER_DAY_GLOBAL", 100.0)
+# Anthropic bills in US dollars. ECB reference rate on 2026-12-10: 1 EUR =
+# 1.0855 USD (https://www.bancaditalia.it/compiti/operazioni-cambi/cambio/cambi_rif_20261210).
+EUR_PER_USD = _float_env("EUR_PER_USD", 0.92)
+if EUR_PER_USD <= 0:
+    raise ValueError("EUR_PER_USD must be greater than 0.")
+# Optional caps on the number of questions per day (0 = off, the default:
+# the euro caps above replace them).
+LLM_MAX_CALLS_PER_DAY = _int_env("LLM_MAX_CALLS_PER_DAY", 0)
+LLM_MAX_CALLS_PER_DAY_GLOBAL = _int_env("LLM_MAX_CALLS_PER_DAY_GLOBAL", 0)
 
 # Investigation sessions and the AI agent
 # (see docs/superpowers/specs/2026-11-01-ai-investigation-agent-design.md).

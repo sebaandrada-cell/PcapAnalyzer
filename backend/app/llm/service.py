@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict
+from contextvars import ContextVar
+from typing import Any, Dict, Optional
 
-from .. import config
+from .. import config, pricing
+from ..guards import llm_budget
 from ..models import AnalysisResult
 from .context import build_llm_context
 from .prompts import (
@@ -28,6 +30,11 @@ class AIServiceError(RuntimeError):
     def __init__(self, message: str, status_code: int = 502):
         super().__init__(message)
         self.status_code = status_code
+
+
+# Principal whose daily euro budget pays for the calls made in this context
+# (set by the HTTP endpoints; None, e.g. from the CLI, charges nobody).
+charge_principal: ContextVar[Optional[str]] = ContextVar("charge_principal", default=None)
 
 
 def _require_client():
@@ -73,6 +80,13 @@ def _call(client, *, system: str, user_content: str, output_schema=None):
         raise AIServiceError(tr("Error de la API de Anthropic (%s).", "Anthropic API error (%s).") % exc.status_code)
     except anthropic.APIConnectionError:
         raise AIServiceError(tr("No se pudo conectar con la API de Anthropic.", "Could not connect to the Anthropic API."))
+
+    principal = charge_principal.get()
+    if principal is not None:
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            llm_budget.charge(principal, pricing.usage_from_response(usage),
+                              getattr(response, "model", None) or config.LLM_MODEL)
 
     if response.stop_reason == "refusal":
         raise AIServiceError(tr("El modelo declinó procesar esta petición.", "The model declined to process this request."))

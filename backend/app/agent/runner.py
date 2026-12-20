@@ -15,7 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
-from .. import config
+from .. import config, pricing
+from ..guards import llm_budget
 from ..llm.client import availability, get_client
 from ..llm.service import AIServiceError, AIUnavailableError
 from ..sessions import Session, session_store  # noqa: F401  (module attribute; tests swap it)
@@ -88,15 +89,7 @@ def _call_usage(usage: Any) -> Dict[str, int]:
     usage.cache_creation and may be missing (older responses), in which case
     both parts stay 0 and the frontend prices the total at the 5-minute rate.
     """
-    creation = getattr(usage, "cache_creation", None)
-    return {
-        "input_tokens": getattr(usage, "input_tokens", 0) or 0,
-        "output_tokens": getattr(usage, "output_tokens", 0) or 0,
-        "cache_read_tokens": getattr(usage, "cache_read_input_tokens", 0) or 0,
-        "cache_write_tokens": getattr(usage, "cache_creation_input_tokens", 0) or 0,
-        "cache_write_5m_tokens": getattr(creation, "ephemeral_5m_input_tokens", 0) or 0,
-        "cache_write_1h_tokens": getattr(creation, "ephemeral_1h_input_tokens", 0) or 0,
-    }
+    return pricing.usage_from_response(usage)
 
 
 def _empty_totals() -> Dict[str, int]:
@@ -273,6 +266,11 @@ def run_turn(
     while True:
         if cancel is not None and cancel.is_set():
             raise TurnCancelled()
+        # The daily euro cap ran out during this question: answer with what
+        # is known instead of spending more on tools (the first call of an
+        # admitted question always runs).
+        if not limited and model_calls and llm_budget.exhausted(session.principal_id):
+            limited = True
         if limited and not note_added:
             history.append({"role": "system", "content": limit_reached_note(lang)})
             note_added = True
@@ -310,6 +308,9 @@ def run_turn(
             raise _map_api_error(exc) from exc
         model_calls += 1
         call_usage = _call_usage(final.usage)
+        answered_by = getattr(final, "model", None)
+        llm_budget.charge(session.principal_id, call_usage,
+                          answered_by if isinstance(answered_by, str) and answered_by else config.LLM_MODEL)
         for key, value in call_usage.items():
             totals[key] += value
         _log_model_call(
