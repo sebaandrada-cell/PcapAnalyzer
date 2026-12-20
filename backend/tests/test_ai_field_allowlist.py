@@ -102,8 +102,8 @@ def test_protocols_are_listed_with_a_trailing_dot():
 # here, so somebody decides whether it is a header or content.
 REVIEWED_TEXT_FIELDS = {
     # Names and addresses (the summary already gives the AI query names,
-    # dns.soa.rname.name is tshark 4.6's copy of the zone admin mailbox;
-    # SNI, DHCP host names and resolved names).
+    # SNI, DHCP host names and resolved names). dns.soa.rname.name is
+    # tshark 4.6's copy of the zone admin mailbox.
     "dhcp.fqdn.name", "dhcp.client_id.iaid", "dhcp.option.hostname", "dhcp.option.domain_name",
     "dhcp.option.tftp_server_name", "dhcp.option.dhcp_dns_domain_search_list_fqdn", "dhcp.option.sip_server.name",
     "dns.qry.name", "dns.srv.instance", "dns.srv.service", "dns.srv.proto", "dns.srv.name", "dns.srv.target",
