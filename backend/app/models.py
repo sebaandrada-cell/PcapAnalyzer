@@ -288,6 +288,7 @@ class AiVisibility(BaseModel):
     content_fields: List[str]  # need the content switch
     query_hidden_fields: List[str]  # URL fields: path kept, query hidden
     hidden_info_protocols: List[str]  # Info column hidden (login commands)
+    info_protocols: List[str] = []  # Info column shown only for these (allowlist)
     hidden_info_values: List[str]  # Info values hidden in any protocol (Wi-Fi names)
     masked_headers: List[str]  # masked in followed streams even with content on
     masked_parameters: List[str]
