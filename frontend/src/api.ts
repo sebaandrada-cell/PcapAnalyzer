@@ -713,6 +713,9 @@ export interface AiVisibility {
   header_prefixes: string[]
   filter_prefixes: string[]
   content_fields: string[]
+  // Protocols whose fields are allowlisted one by one (newer backends): any
+  // other field of theirs counts as content.
+  field_by_field_protocols?: string[]
   query_hidden_fields: string[]
   hidden_info_protocols: string[]
   // Allowlist: the Info column is shown only for these protocols (newer backends).

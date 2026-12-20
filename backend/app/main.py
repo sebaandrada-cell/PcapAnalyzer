@@ -221,6 +221,7 @@ def ai_visibility() -> AiVisibility:
         header_prefixes=list(ai_fields.ALLOWED_PREFIXES),
         filter_prefixes=list(ai_fields.FILTER_EXTRA_PREFIXES),
         content_fields=list(ai_fields.CONTENT_FIELDS),
+        field_by_field_protocols=list(ai_fields.FIELD_BY_FIELD),
         query_hidden_fields=list(ai_fields.URL_FIELDS),
         hidden_info_protocols=list(ai_fields.SENSITIVE_INFO_PROTOCOLS),
         info_protocols=list(ai_fields.INFO_PROTOCOLS),

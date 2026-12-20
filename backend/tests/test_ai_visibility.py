@@ -9,6 +9,7 @@ def test_lists_match_the_enforcement(client):
     assert response.status_code == 200
     body = response.json()
     assert body["header_prefixes"] == list(fields.ALLOWED_PREFIXES)
+    assert body["field_by_field_protocols"] == list(fields.FIELD_BY_FIELD)
     assert body["content_fields"] == list(fields.CONTENT_FIELDS)
     assert body["query_hidden_fields"] == list(fields.URL_FIELDS)
     assert body["masked_headers"] == list(masking.HEADERS)
@@ -31,7 +32,7 @@ def test_what_the_page_promises_is_enforced():
 def test_no_auth_needed_and_nothing_capture_specific(client):
     body = client.get("/ai/visibility", headers={"Authorization": ""}).json()
     assert set(body) == {
-        "header_prefixes", "filter_prefixes", "content_fields", "query_hidden_fields",
+        "header_prefixes", "filter_prefixes", "content_fields", "field_by_field_protocols", "query_hidden_fields",
         "hidden_info_protocols", "info_protocols", "hidden_info_values", "masked_headers", "masked_parameters", "masked_schemes",
     }
 

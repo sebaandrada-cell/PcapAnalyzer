@@ -7,8 +7,8 @@ rebinds by broadcast at T2 (87.5%). Transactions are matched by `dhcp.id` (xid) 
 client MAC (`dhcp.hw.mac_addr`).
 
 Failure patterns:
-- Discover with no Offer: no server on the segment and no relay (`dhcp.option.relay_agent`
-  / giaddr empty), the relay points to the wrong server, the pool is exhausted (servers
+- Discover with no Offer: no server on the segment and no relay (giaddr `dhcp.ip.relay` empty, no
+  `dhcp.option.agent_information_option.suboption`), the relay points to the wrong server, the pool is exhausted (servers
   stay silent), or a MAC filter.
 - Offer but no Request: the client rejected the offer (duplicate address detected via
   ARP, or a policy).
