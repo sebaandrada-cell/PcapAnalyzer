@@ -79,8 +79,8 @@ def _float_env(name: str, default: float) -> float:
 # reports (app/pricing.py) and checked before every question and before each
 # model call of an investigation: the question that crosses the cap finishes
 # its answer without further tool calls, and the next one is refused.
-LLM_MAX_EUR_PER_DAY = _float_env("LLM_MAX_EUR_PER_DAY", 10.0)
-LLM_MAX_EUR_PER_DAY_GLOBAL = _float_env("LLM_MAX_EUR_PER_DAY_GLOBAL", 100.0)
+LLM_MAX_EUR_PER_DAY = _float_env("LLM_MAX_EUR_PER_DAY", 2.0)
+LLM_MAX_EUR_PER_DAY_GLOBAL = _float_env("LLM_MAX_EUR_PER_DAY_GLOBAL", 10.0)
 # Anthropic bills in US dollars. ECB reference rate on 2026-12-10: 1 EUR =
 # 1.0855 USD (https://www.bancaditalia.it/compiti/operazioni-cambi/cambio/cambi_rif_20261210).
 EUR_PER_USD = _float_env("EUR_PER_USD", 0.92)
