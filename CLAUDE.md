@@ -156,7 +156,7 @@ Patrones que el motor debe detectar, con severidad:
    ve la IA, `app/ai_visible.py`, Info por `INFO_PROTOCOLS` y `frame.*` campo
    a campo). Lista blanca campo a campo también para `ip.`, `ipv6.`, `tcp.`,
    `udp.`, `dns.`, `dhcp.` y `tls.handshake.` (`FIELD_BY_FIELD` en
-   `app/agent/fields.py`, rama `claude/lista-blanca-campos-*`, sin fusionar):
+   `app/agent/fields.py`, PR #125, en main sin release):
    lo no listado cuenta como contenido. Tapa lo que pasaba antes
    (`ip.reassembled.data`, `tcp.proc.*`, opciones DHCP de fabricante con
    contraseñas, TXT/HINFO/CAA, PSK/SRP de TLS). Los nombres (consultas DNS,
