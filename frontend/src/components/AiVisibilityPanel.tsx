@@ -70,6 +70,12 @@ export default function AiVisibilityPanel({ contentAllowed, demo }: { contentAll
           <Codes items={lists.filter_prefixes} />
           <h3>{t('aiVisibility.exact.content')}</h3>
           <Codes items={lists.content_fields} />
+          {lists.field_by_field_protocols && lists.field_by_field_protocols.length > 0 && (
+            <>
+              <h3>{t('aiVisibility.exact.fieldByField')}</h3>
+              <Codes items={lists.field_by_field_protocols} />
+            </>
+          )}
           <h3>{t('aiVisibility.exact.queries')}</h3>
           <Codes items={lists.query_hidden_fields} />
           {lists.info_protocols && lists.info_protocols.length > 0 && (

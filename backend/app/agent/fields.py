@@ -22,10 +22,133 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     "frame.marked", "frame.ignored", "frame.drop_count", "frame.packet_flags",
     "frame.packet_flags_direction", "frame.packet_flags_reception_type",
     "frame.packet_flags_fcs_length", "frame.packet_flags_crc_error",
-    "eth.", "ip.", "ipv6.", "tcp.", "udp.", "icmp.", "icmpv6.", "arp.",
-    "dns.", "http.request.", "http.response.", "http.host", "http.user_agent",
-    "http.content_type", "http.content_length", "tls.handshake.", "tls.record.",
-    "tls.alert_message", "dhcp.", "_ws.col.", "_ws.expert",
+    "eth.", "icmp.", "icmpv6.", "arp.",
+    "http.request.", "http.response.", "http.host", "http.user_agent",
+    "http.content_type", "http.content_length", "tls.record.",
+    "tls.alert_message", "_ws.col.", "_ws.expert",
+    # The protocols in FIELD_BY_FIELD, one field (or one small subtree) at a
+    # time. Any other field of theirs counts as content: reassembled payloads
+    # (ip.reassembled.data), the sending process (tcp.proc.*), keys, cookies,
+    # PSK identities, free-text records and vendor options a new Wireshark
+    # adds stay out until someone lists them here.
+    # IPv4: header, fragments and resolved names (the AI already gets names).
+    "ip.version", "ip.hdr_len", "ip.dsfield", "ip.tos", "ip.len", "ip.id", "ip.src", "ip.dst",
+    "ip.addr", "ip.src_host", "ip.dst_host", "ip.host", "ip.flags", "ip.frag_offset", "ip.ttl",
+    "ip.proto", "ip.checksum", "ip.checksum_calculated", "ip.opt.type", "ip.opt.len", "ip.opt.mtu",
+    "ip.opt.ra", "ip.fragment", "ip.reassembled_in", "ip.reassembled.length", "ip.geoip",
+    # IPv6: header, address classification, extension header lengths, fragments.
+    "ipv6.version", "ipv6.tclass", "ipv6.flow", "ipv6.plen", "ipv6.nxt", "ipv6.hlim",
+    "ipv6.src", "ipv6.dst", "ipv6.addr", "ipv6.src_host", "ipv6.dst_host", "ipv6.host",
+    "ipv6.src_addr_space", "ipv6.dst_addr_space", "ipv6.addr_space",
+    "ipv6.src_special_purpose", "ipv6.dst_special_purpose", "ipv6.addr_special_purpose",
+    "ipv6.src_multicast_scope", "ipv6.dst_multicast_scope", "ipv6.multicast_scope",
+    "ipv6.src_slaac_mac", "ipv6.dst_slaac_mac", "ipv6.slaac_mac",
+    "ipv6.src_embed_ipv4", "ipv6.dst_embed_ipv4", "ipv6.embed_ipv4",
+    "ipv6.src_6to4_gw_ipv4", "ipv6.dst_6to4_gw_ipv4", "ipv6.6to4_gw_ipv4", "ipv6.geoip",
+    "ipv6.opt.type", "ipv6.opt.length", "ipv6.opt.router_alert", "ipv6.opt.jumbo", "ipv6.opt.pmtu",
+    "ipv6.hopopts", "ipv6.dstopts", "ipv6.fraghdr", "ipv6.routing.nxt", "ipv6.routing.len",
+    "ipv6.routing.type", "ipv6.routing.segleft",
+    "ipv6.fragment", "ipv6.reassembled.in", "ipv6.reassembled.length",
+    # TCP: header, analysis, reassembly bookkeeping and the options that
+    # carry no secrets (never MD5/AO MACs, MPTCP keys, Fast Open cookies).
+    "tcp.srcport", "tcp.dstport", "tcp.port", "tcp.stream", "tcp.completeness", "tcp.seq",
+    "tcp.seq_raw", "tcp.nxtseq", "tcp.ack", "tcp.ack_raw", "tcp.hdr_len", "tcp.flags",
+    "tcp.window_size_value", "tcp.window_size", "tcp.window_size_scalefactor", "tcp.checksum",
+    "tcp.checksum_calculated", "tcp.checksum_bad", "tcp.analysis", "tcp.continuation_to", "tcp.len",
+    "tcp.urgent_pointer", "tcp.segment", "tcp.segments", "tcp.reassembled_in",
+    "tcp.reassembled.length", "tcp.pdu", "tcp.time_relative", "tcp.time_delta",
+    "tcp.fin_retransmission", "tcp.connection", "tcp.short_segment", "tcp.bogus_header_length",
+    "tcp.option_kind", "tcp.option_len", "tcp.option.len", "tcp.options.mss", "tcp.options.mss_val",
+    "tcp.options.wscale", "tcp.options.sack", "tcp.options.sack_le", "tcp.options.sack_re",
+    "tcp.options.sack_perm", "tcp.options.timestamp", "tcp.options.tfo.request",
+    "tcp.options.mptcp.subtype", "tcp.options.mptcp.version", "tcp.options.mptcp.flags",
+    "tcp.options.mptcp.rst_reason", "tcp.options.user_to_granularity", "tcp.options.user_to_val",
+    "tcp.options.acc_ecn", "tcp.options.ao.keyid", "tcp.options.ao.rnextkeyid",
+    "tcp.suboption_malformed", "tcp.nop", "tcp.non_zero_bytes_after_eol",
+    # UDP: header and stream bookkeeping (never the payload or process).
+    "udp.srcport", "udp.dstport", "udp.port", "udp.stream", "udp.length", "udp.checksum",
+    "udp.checksum_calculated", "udp.checksum_coverage", "udp.pdu", "udp.time_relative",
+    "udp.time_delta", "udp.possible_traceroute",
+    # DNS: header, names and addresses (the AI already gets query names in the
+    # summary), timers, DNSSEC metadata and EDNS codes. Not TXT/SPF/HINFO/CAA/
+    # NAPTR/RP and other free-text records, EDNS cookies, client subnet or
+    # extended-error text, keys, signatures or raw record data.
+    "dns.length", "dns.flags", "dns.id", "dns.count", "dns.qry.type", "dns.qry.class",
+    "dns.qry.qu", "dns.qry.name", "dns.resp.type", "dns.resp.class", "dns.resp.cache_flush",
+    "dns.resp.ext_rcode", "dns.resp.edns0_version", "dns.resp.z", "dns.resp.name", "dns.resp.ttl",
+    "dns.resp.len", "dns.rr.udp_payload_size", "dns.a", "dns.aaaa", "dns.cname", "dns.ns",
+    "dns.ptr.domain_name", "dns.dname", "dns.soa", "dns.mx", "dns.srv",
+    "dns.svcb.svcpriority", "dns.svcb.targetname", "dns.svcb.svcparam.key",
+    "dns.svcb.svcparam.mandatory", "dns.svcb.svcparam.alpn", "dns.svcb.svcparam.port",
+    "dns.svcb.svcparam.ipv4hint", "dns.svcb.svcparam.ipv6hint",
+    "dns.rrsig.type_covered", "dns.rrsig.algorithm", "dns.rrsig.labels", "dns.rrsig.original_ttl",
+    "dns.rrsig.signature_expiration", "dns.rrsig.signature_inception", "dns.rrsig.key_tag",
+    "dns.rrsig.signers_name", "dns.dnskey.flags", "dns.dnskey.protocol", "dns.dnskey.algorithm",
+    "dns.dnskey.key_id", "dns.ds.key_id", "dns.ds.algorithm", "dns.ds.digest_type",
+    "dns.nsec.next_domain_name", "dns.nsec3.algo", "dns.nsec3.flags", "dns.nsec3.iterations",
+    "dns.opt.code", "dns.opt.len", "dns.opt.ext_error.info_code", "dns.opt.edns_tcp_keepalive",
+    "dns.response_in", "dns.response_to", "dns.time", "dns.retransmission", "dns.unsolicited",
+    "dns.retransmit_request", "dns.retransmit_request_in", "dns.retransmit_response",
+    "dns.retransmit_response_in",
+    # DHCP: header, client identity (MAC, host name and FQDN, which the AI
+    # already gets in the lease table) and the network options a lease hands
+    # out. Not vendor options (43, 60, 125: serials, passwords, SNMP
+    # communities), relay circuit/remote/subscriber ids, the server name and
+    # boot file, user classes, captive portal and WPAD URLs or option 56 text.
+    "dhcp.type", "dhcp.hw.type", "dhcp.hw.len", "dhcp.hops", "dhcp.id", "dhcp.secs", "dhcp.flags",
+    "dhcp.ip.client", "dhcp.ip.your", "dhcp.ip.server", "dhcp.ip.relay", "dhcp.hw.mac_addr",
+    "dhcp.cookie", "dhcp.fqdn", "dhcp.client_id.type", "dhcp.client_id.duid_type",
+    "dhcp.client_id.duid_ll_hw_type", "dhcp.client_id.duid_llt_hw_type",
+    "dhcp.client_id.link_layer_address_ether", "dhcp.client_id.time", "dhcp.client_id.enterprise_num",
+    "dhcp.client_id.iaid", "dhcp.option.type", "dhcp.option.length", "dhcp.option.dhcp",
+    "dhcp.option.subnet_mask", "dhcp.option.router", "dhcp.option.domain_name_server",
+    "dhcp.option.domain_name", "dhcp.option.hostname", "dhcp.option.requested_ip_address",
+    "dhcp.option.ip_address_lease_time", "dhcp.option.renewal_time_value",
+    "dhcp.option.rebinding_time_value", "dhcp.option.dhcp_server_id", "dhcp.option.request_list_item",
+    "dhcp.option.broadcast_address", "dhcp.option.ntp_server", "dhcp.option.time_server",
+    "dhcp.option.time_offset", "dhcp.option.interface_mtu", "dhcp.option.dhcp_max_message_size",
+    "dhcp.option.static_route", "dhcp.option.classless_static.route",
+    "dhcp.option.dhcp_dns_domain_search_list_fqdn", "dhcp.option.netbios_over_tcpip_name_server",
+    "dhcp.option.netbios_over_tcpip_node_type", "dhcp.option.tftp_server_name",
+    "dhcp.option.tftp_server_address", "dhcp.option.capwap_access_controller",
+    "dhcp.option.sip_server.name", "dhcp.option.sip_server_address", "dhcp.option.client_architecture",
+    "dhcp.option.client_system_architecture", "dhcp.option.dhcp_auto_configuration",
+    "dhcp.option.option_overload", "dhcp.option.subnet_selection_option", "dhcp.option.end",
+    "dhcp.option.agent_information_option.suboption",
+    "dhcp.option.agent_information_option.link_selection",
+    "dhcp.option.agent_information_option.server_id_override",
+    "dhcp.option.agent_information_option.flags",
+    # TLS handshake: message types, versions, cipher suites, extensions by
+    # type, SNI and ALPN (the AI already gets SNI in the TLS table), groups,
+    # signature algorithms, lengths and JA3/JA4 fingerprints. Never random
+    # values, session ids and tickets, key shares, PSK or SRP identities
+    # (user names), certificate URLs or the certificates themselves.
+    "tls.handshake.type", "tls.handshake.length", "tls.handshake.version",
+    "tls.handshake.session_id_length", "tls.handshake.session_id_hit",
+    "tls.handshake.cipher_suites_length", "tls.handshake.ciphersuites", "tls.handshake.ciphersuite",
+    "tls.handshake.comp_methods_length", "tls.handshake.comp_methods", "tls.handshake.comp_method",
+    "tls.handshake.extensions_length", "tls.handshake.extension.type", "tls.handshake.extension.len",
+    "tls.handshake.extension.heartbeat.mode", "tls.handshake.extensions_server_name_list_len",
+    "tls.handshake.extensions_server_name_len", "tls.handshake.extensions_server_name_type",
+    "tls.handshake.extensions_server_name", "tls.handshake.extensions_alpn_len",
+    "tls.handshake.extensions_alpn_list", "tls.handshake.extensions_alpn_str_len",
+    "tls.handshake.extensions_alpn_str", "tls.handshake.extensions_supported_groups_length",
+    "tls.handshake.extensions_supported_groups", "tls.handshake.extensions_supported_group",
+    "tls.handshake.extensions_ec_point_formats_length", "tls.handshake.extensions_ec_point_formats",
+    "tls.handshake.extensions_ec_point_format", "tls.handshake.extensions_key_share_client_length",
+    "tls.handshake.extensions_key_share_group", "tls.handshake.extensions_key_share_selected_group",
+    "tls.handshake.extensions.supported_versions_len", "tls.handshake.extensions.supported_version",
+    "tls.handshake.extensions.psk.identity.selected", "tls.handshake.extensions_reneg_info_len",
+    "tls.handshake.extensions_status_request_type", "tls.handshake.max_fragment_length",
+    "tls.handshake.sig_hash_alg_len", "tls.handshake.sig_hash_algs", "tls.handshake.sig_hash_alg",
+    "tls.handshake.sig_hash_hash", "tls.handshake.sig_hash_sig", "tls.handshake.server_curve_type",
+    "tls.handshake.server_named_curve", "tls.handshake.certificates_length",
+    "tls.handshake.certificate_length", "tls.handshake.cert_types_count", "tls.handshake.cert_types",
+    "tls.handshake.cert_type", "tls.handshake.session_ticket_lifetime_hint",
+    "tls.handshake.session_ticket_length", "tls.handshake.key_update.request_update",
+    "tls.handshake.ja3", "tls.handshake.ja3_full", "tls.handshake.ja3s", "tls.handshake.ja3s_full",
+    "tls.handshake.ja4", "tls.handshake.ja4_r", "tls.handshake.fragment",
+    "tls.handshake.reassembled_in", "tls.handshake.client_version_error",
     # RADIUS / 802.1X headers only: never radius.User_Name, eap.identity or the
     # other attributes, which name users and devices.
     "radius.code", "radius.id", "radius.time", "radius.reqframe", "radius.rspframe",
@@ -47,6 +170,11 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     # client certificate they name a person or a device.
     "x509af.", "x509ce.",
 )
+
+# Protocols (or subtrees) whose fields are allowlisted one by one in
+# ALLOWED_PREFIXES. A field under one of them that is not listed there counts
+# as content: it needs the switch, as a returned value and in a filter.
+FIELD_BY_FIELD: Tuple[str, ...] = ("ip.", "ipv6.", "tcp.", "udp.", "dns.", "dhcp.", "tls.handshake.")
 
 # Prefix match: "data" also covers "data.data", "imf." covers every imf field.
 CONTENT_FIELDS: Tuple[str, ...] = (
@@ -170,7 +298,9 @@ def _matches(name: str, entries: Tuple[str, ...]) -> bool:
 def _is_content(name: str) -> bool:
     if (name == "_ws.col" or name.startswith("_ws.col.")) and name not in HEADER_COLUMNS:
         return True
-    return _matches(name, CONTENT_FIELDS)
+    if _matches(name, CONTENT_FIELDS):
+        return True
+    return name.startswith(FIELD_BY_FIELD) and not _matches(name, ALLOWED_PREFIXES)
 
 
 def check_fields(fields: List[str], content_allowed: bool) -> List[str]:

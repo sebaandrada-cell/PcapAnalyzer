@@ -286,6 +286,7 @@ class AiVisibility(BaseModel):
     header_prefixes: List[str]  # fields readable without the content switch
     filter_prefixes: List[str]  # also usable in filters (values not returned)
     content_fields: List[str]  # need the content switch
+    field_by_field_protocols: List[str] = []  # any field of theirs not in header_prefixes is content
     query_hidden_fields: List[str]  # URL fields: path kept, query hidden
     hidden_info_protocols: List[str]  # Info column hidden (login commands)
     info_protocols: List[str] = []  # Info column shown only for these (allowlist)

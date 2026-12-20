@@ -154,8 +154,15 @@ Patrones que el motor debe detectar, con severidad:
    `LLM_MAX_EUR_PER_DAY` 2 € y `_GLOBAL` 10 € (bajados a petición de sebastian), con `app/pricing.py`
    sincronizada con `frontend/src/pricing.ts`; PR #122 lista blanca de lo que
    ve la IA, `app/ai_visible.py`, Info por `INFO_PROTOCOLS` y `frame.*` campo
-   a campo). Queda: los prefijos amplios (`dns.`, `dhcp.`, `tcp.`, `ip.`,
-   `tls.handshake.`) siguen con lista negra de contenido.
+   a campo). Lista blanca campo a campo también para `ip.`, `ipv6.`, `tcp.`,
+   `udp.`, `dns.`, `dhcp.` y `tls.handshake.` (`FIELD_BY_FIELD` en
+   `app/agent/fields.py`, rama `claude/lista-blanca-campos-*`, sin fusionar):
+   lo no listado cuenta como contenido. Tapa lo que pasaba antes
+   (`ip.reassembled.data`, `tcp.proc.*`, opciones DHCP de fabricante con
+   contraseñas, TXT/HINFO/CAA, PSK/SRP de TLS). Los nombres (consultas DNS,
+   SNI, hostname DHCP) siguen visibles, como en el resumen. Quedan con lista
+   negra `eth.`, `icmp.`, `icmpv6.`, `arp.`, `http.request.`,
+   `http.response.`, `tls.record.`, `wlan*`, `x509af.` y `x509ce.`.
 6. VoIP (PR #87) y Wi-Fi (PR #88): umbrales provisionales (`SIP_*`, `RTP_*`,
    `WIFI_*`) fijados con capturas sintéticas. Recalibrar con una llamada real
    de centralita y con una captura Wi-Fi real en modo monitor (macOS lo
