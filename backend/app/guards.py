@@ -1,10 +1,11 @@
 """Cost and abuse guards: per-IP throttling and hard daily caps on paid AI calls."""
 from __future__ import annotations
 
+import ipaddress
 import threading
 import time
 from collections import deque
-from typing import Deque, Dict, Mapping, Optional
+from typing import Deque, Dict, List, Mapping, Optional, Tuple, Union
 
 from fastapi import HTTPException, Request
 
@@ -15,15 +16,53 @@ _WINDOW_SECONDS = 60.0
 _MAX_TRACKED_KEYS = 10000
 
 
+_Network = Union[ipaddress.IPv4Network, ipaddress.IPv6Network]
+_parsed_proxies: Optional[Tuple[str, List[_Network]]] = None
+
+
+def _trusted_networks() -> List[_Network]:
+    """``config.TRUSTED_PROXIES`` parsed once (re-parsed if the setting changes)."""
+    global _parsed_proxies
+    raw = config.TRUSTED_PROXIES
+    if _parsed_proxies is None or _parsed_proxies[0] != raw:
+        networks: List[_Network] = []
+        for item in raw.split(","):
+            item = item.strip()
+            if not item or item == "*":
+                continue
+            try:
+                networks.append(ipaddress.ip_network(item, strict=False))
+            except ValueError:
+                raise ValueError("TRUSTED_PROXIES: %r is not an address or network." % item)
+        _parsed_proxies = (raw, networks)
+    return _parsed_proxies[1]
+
+
+def _is_trusted_proxy(peer: str) -> bool:
+    if any(item.strip() == "*" for item in config.TRUSTED_PROXIES.split(",")):
+        return True
+    try:
+        address = ipaddress.ip_address(peer)
+    except ValueError:
+        return False  # "unknown" or a test client name: never trusted
+    return any(address in network for network in _trusted_networks())
+
+
 def client_ip(request: Request) -> str:
     """Best-effort client IP behind reverse proxies.
 
-    Every trusted proxy appends the address it saw to X-Forwarded-For, so we
-    skip ``TRUSTED_PROXY_HOPS`` entries from the right and take the next one;
-    entries further left are client-supplied and spoofable. With fewer entries
-    than expected we fall back to the rightmost one (shared bucket, never
-    spoofable), so a short or malformed header never raises.
+    X-Forwarded-For is only read when the request comes from a trusted proxy
+    (``TRUSTED_PROXIES``); from any other peer the header is client-supplied
+    and the peer address is the client. Every trusted proxy appends the
+    address it saw, so we skip ``TRUSTED_PROXY_HOPS`` entries from the right
+    and take the next one; entries further left are client-supplied and
+    spoofable. With fewer entries than expected we fall back to the rightmost
+    one (shared bucket, never spoofable), so a short or malformed header never
+    raises.
     """
+    peer = request.client.host if request.client else "unknown"
+    if not _is_trusted_proxy(peer):
+        return peer
     entries = [
         e.strip()
         for e in request.headers.get("x-forwarded-for", "").split(",")
@@ -32,7 +71,7 @@ def client_ip(request: Request) -> str:
     if entries:
         index = len(entries) - 1 - config.TRUSTED_PROXY_HOPS
         return entries[index] if index >= 0 else entries[-1]
-    return request.client.host if request.client else "unknown"
+    return peer
 
 
 class IpRateLimiter:

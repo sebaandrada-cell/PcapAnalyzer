@@ -260,9 +260,9 @@ LLM_DEMO=0
 
 and restart (`Ctrl+C`, then `./start.sh`). **Important:** while `LLM_DEMO=1`, demo
 mode takes priority over your key, so it must be set to `0`. Rough cost with the
-default model (`claude-opus-5-5`): €0.20–0.80 for the initial investigation and
-€0.05–0.25 per question, depending on the capture; the session bar shows the
-accumulated estimate. Use `LLM_MODEL=claude-sonnet-5-5` for a cheaper model. Hard caps
+default model (`claude-opus-5-5`): up to about €1 for the initial investigation and
+€0.10–0.50 per question, depending on the capture (an estimate from the price table,
+not a measurement); the session bar shows the accumulated estimate. Use `LLM_MODEL=claude-sonnet-5-5` for a cheaper model. Hard caps
 apply per question, per session and per day (see the table).
 
 ## Troubleshooting

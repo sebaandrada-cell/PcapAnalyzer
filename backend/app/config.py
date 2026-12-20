@@ -5,6 +5,7 @@ ANTHROPIC_API_KEY can live there instead of the shell environment.
 """
 from __future__ import annotations
 
+import ipaddress
 import os
 import tempfile
 from pathlib import Path
@@ -48,6 +49,22 @@ IP_MAX_UPLOADS_PER_MINUTE = _int_env("IP_MAX_UPLOADS_PER_MINUTE", 6)
 # (0 = the last entry is the client, as with the bundled nginx; Render behind
 # Cloudflare appends two: the Cloudflare edge and Render's own proxy).
 TRUSTED_PROXY_HOPS = _int_env("TRUSTED_PROXY_HOPS", 0)
+# Peers allowed to set X-Forwarded-For (comma-separated addresses or CIDR
+# networks). A request from any other address is counted by its own address
+# and its X-Forwarded-For is ignored, so a client that reaches the backend
+# directly cannot pick its rate-limit bucket. The default covers the bundled
+# nginx (Docker network), a proxy on the same machine and private networks;
+# "*" trusts every peer (the behaviour before this setting existed).
+TRUSTED_PROXIES = os.environ.get(
+    "TRUSTED_PROXIES",
+    "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7",
+).strip()
+for _proxy in TRUSTED_PROXIES.split(","):
+    if _proxy.strip() not in ("", "*"):
+        try:
+            ipaddress.ip_network(_proxy.strip(), strict=False)
+        except ValueError:
+            raise ValueError("TRUSTED_PROXIES: %r is not an address or network." % _proxy.strip())
 
 
 def _float_env(name: str, default: float) -> float:

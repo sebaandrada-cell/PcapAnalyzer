@@ -64,6 +64,12 @@ la autenticación de cada usuario.
      adelante añade aquí el dominio `https://<tu-app>.vercel.app`.
    - `TRUSTED_PROXY_HOPS=2` (Cloudflare + Render). Sin él, el límite por IP no
      ve la IP real del cliente.
+   - `TRUSTED_PROXIES`: direcciones o redes (CIDR) de las que se acepta
+     `X-Forwarded-For`. Por defecto, loopback y redes privadas (el nginx
+     incluido llega desde la red de Docker). En Render, comprueba en el log que
+     su proxy llega desde una red privada; si no, pon su red o `*`. Si las peticiones llegan desde otra dirección, el
+     backend usa esa dirección y no hace caso de la cabecera: así nadie elige
+     su IP enviando un `X-Forwarded-For` inventado. `*` confía en cualquiera.
    - Topes de abuso y de gasto: `IP_MAX_REQUESTS_PER_MINUTE=120`,
      `IP_MAX_UPLOADS_PER_MINUTE=6`, `LLM_MAX_EUR_PER_DAY` (10 €) y
      `LLM_MAX_EUR_PER_DAY_GLOBAL` (100 €). Deja `LLM_DEMO=1` hasta poner
