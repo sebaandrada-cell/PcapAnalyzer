@@ -1,4 +1,4 @@
-# Plan de difusión — PcapAnalyzer (v3 · 14-dic-2026)
+# Plan de difusión — PcapAnalyzer (v4 · 20-dic-2026)
 
 **Producto:** PcapAnalyzer 1.8.0 · self-hosted · gratis (0 €) y de código abierto (Apache 2.0)
 **Código y descarga:** https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.8.0
@@ -21,7 +21,8 @@ capturas reales con las que afinar los detectores.
 | **Show HN** | ☑ Ya publicado hacia el 22-nov-2026 por la cuenta `sebaandrada` («27 problem detectors», 162 puntos, 24 comentarios): https://news.ycombinator.com/item?id=50594132. **No repetir**: un nuevo envío de la misma URL es un duplicado. Decisión del dueño (14-dic): no hacer Show HN de la 1.7.0; HN queda para una versión con cambios grandes, dentro de unos meses. |
 | **LinkedIn, post de novedades** (27 → 51 detectores, lista de novedades desde noviembre) | ☑ Publicado por el dueño el 14-dic-2026, con 3 capturas de la vista guiada/técnica. |
 | **LinkedIn, post de lanzamiento 1.7.0** (`marketing/linkedin.md`) | ☐ Sin confirmar que se haya publicado. Con el post de novedades ya fuera, probablemente sobra; si se usa, que sea para otro público (la versión en inglés). |
-| **r/msp** | ☐ Pendiente. Solo como comentario en el hilo semanal «Weekly Promo and Webinar Thread». Lo publica el dueño: Reddit bloquea a Claude (tanto en Chrome como en el navegador integrado). |
+| **r/msp** | ☑ Publicado por el dueño el 15-dic-2026 como comentario en el hilo semanal «Weekly Promo and Webinar Thread» (texto de la 1.7.0). El siguiente, si lo hay, también en el hilo semanal y no antes de una o dos semanas. Lo publica el dueño: Reddit bloquea a Claude (tanto en Chrome como en el navegador integrado). |
+| **Post de la 1.8.0** (LinkedIn o Reddit: herramientas de firewall FortiGate/Palo Alto/ASA, 58 detectores) | Sin decidir. No hay texto preparado; si el dueño lo quiere, se redacta y lo aprueba antes de publicarlo él. Show HN no se repite. |
 | **r/sysadmin** | Solo respuestas útiles en hilos donde alguien pregunte por análisis de capturas; nada de posts propios. |
 | **Indie Hackers / dev.to / artículo técnico** | ☐ Opcional, sin fecha (§5). |
 | **Product Hunt** | ☐ Segunda ola, sin fecha. Prepararlo con una semana. |
