@@ -149,8 +149,13 @@ Patrones que el motor debe detectar, con severidad:
    capturas reales de FortiGate/GRE.
 4. RADIUS/EAP (publicado en la 1.5.8): revisar los umbrales provisionales con
    capturas de ClearPass/NPS.
-5. Auditoría, puntos medios sin hacer: Info por lista blanca, tope de IA en
-   euros en vez de por preguntas, IP falsificable en el rate limit.
+5. Auditoría: los tres puntos medios están en main sin release (PR #120 IP
+   del rate limit con `TRUSTED_PROXIES`; PR #121 tope diario de IA en euros,
+   `LLM_MAX_EUR_PER_DAY` 10 € y `_GLOBAL` 100 €, con `app/pricing.py`
+   sincronizada con `frontend/src/pricing.ts`; PR #122 lista blanca de lo que
+   ve la IA, `app/ai_visible.py`, Info por `INFO_PROTOCOLS` y `frame.*` campo
+   a campo). Queda: los prefijos amplios (`dns.`, `dhcp.`, `tcp.`, `ip.`,
+   `tls.handshake.`) siguen con lista negra de contenido.
 6. VoIP (PR #87) y Wi-Fi (PR #88): umbrales provisionales (`SIP_*`, `RTP_*`,
    `WIFI_*`) fijados con capturas sintéticas. Recalibrar con una llamada real
    de centralita y con una captura Wi-Fi real en modo monitor (macOS lo
