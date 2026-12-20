@@ -56,7 +56,7 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-16.
+Última actualización: 2026-12-20.
 
 ### Publicado
 
@@ -130,6 +130,12 @@ Patrones que el motor debe detectar, con severidad:
   experta, y soporte de tshark 4.0/4.2 en el agente (PR #45); «crítico» en
   retransmisiones exige además 5 retransmisiones (PR #46).
 - 58 detectores en la 1.8.0. La beta alojada en Render se retiró el 2026-11-28.
+- Restos de la beta: comprobado el 2026-12-20 que en Vercel ya no quedan
+  `VITE_SUPABASE_*`, `VITE_API_URL` ni `VITE_GOOGLE_LOGIN`, y que el proyecto
+  Supabase de la beta ya no existe.
+- Coste por pregunta en `QUICKSTART.md`: la parte inglesa da ya la misma cifra
+  que el resto (hasta ~1 € la investigación inicial, 0,10–0,50 € por pregunta,
+  estimación no medida; PR #118).
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
 ### Pendiente
@@ -152,8 +158,9 @@ Patrones que el motor debe detectar, con severidad:
    Ampliación Wi-Fi (1.7.0: 4-way handshake, roaming, velocidad baja,
    canal saturado): umbrales `WIFI_HANDSHAKE_*`, `WIFI_ROAM_*`,
    `WIFI_LOW_RATE_MBPS` y `WIFI_CHANNEL_BUSY_*` también provisionales.
-7. Opcional: quitar de Vercel las variables `VITE_SUPABASE_*`, `VITE_API_URL`
-   y `VITE_GOOGLE_LOGIN`, y pausar el proyecto Supabase de la beta.
+7. Difusión de la 1.8.0: sin decidir si hay post de LinkedIn o Reddit
+   (r/msp ya se publicó el 2026-12-15 con el texto de la 1.7.0; Show HN no se
+   repite). Estado por canal en `PLAN-DIFUSION.md`.
 
 ### A tener en cuenta
 
