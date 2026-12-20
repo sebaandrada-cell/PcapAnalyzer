@@ -71,8 +71,8 @@ la autenticación de cada usuario.
      backend usa esa dirección y no hace caso de la cabecera: así nadie elige
      su IP enviando un `X-Forwarded-For` inventado. `*` confía en cualquiera.
    - Topes de abuso y de gasto: `IP_MAX_REQUESTS_PER_MINUTE=120`,
-     `IP_MAX_UPLOADS_PER_MINUTE=6`, `LLM_MAX_CALLS_PER_DAY` y
-     `LLM_MAX_CALLS_PER_DAY_GLOBAL`. Deja `LLM_DEMO=1` hasta poner
+     `IP_MAX_UPLOADS_PER_MINUTE=6`, `LLM_MAX_EUR_PER_DAY` (10 €) y
+     `LLM_MAX_EUR_PER_DAY_GLOBAL` (100 €). Deja `LLM_DEMO=1` hasta poner
      `ANTHROPIC_API_KEY`, y `MAX_UPLOAD_MB` igual o menor que el límite del
      bucket.
 3. Despliega el servicio. La URL será similar a

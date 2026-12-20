@@ -30,6 +30,8 @@ def _relaxed_ip_guards(monkeypatch):
     monkeypatch.setattr(config, "IP_MAX_UPLOADS_PER_MINUTE", 0)
     monkeypatch.setattr(config, "LLM_MAX_CALLS_PER_DAY", 0)
     monkeypatch.setattr(config, "LLM_MAX_CALLS_PER_DAY_GLOBAL", 0)
+    monkeypatch.setattr(config, "LLM_MAX_EUR_PER_DAY", 0)
+    monkeypatch.setattr(config, "LLM_MAX_EUR_PER_DAY_GLOBAL", 0)
     guards.ip_limiter._hits.clear()
 
 

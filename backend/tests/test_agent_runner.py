@@ -435,3 +435,22 @@ def test_thinking_blocks_are_replayed_unchanged(session):
         assert json.dumps(sent[index], sort_keys=True) == json.dumps(session.messages[index], sort_keys=True)
     assert sent[1]["content"][0]["signature"] == "EuYBCkQYAiJA+/sig=="
     assert sent[3]["content"][0] == final_thinking
+
+
+def test_run_turn_charges_each_call_and_stops_tools_when_the_euro_cap_runs_out(session, monkeypatch):
+    from app import guards
+
+    monkeypatch.setattr(guards, "llm_budget", guards.DailyBudget())
+    monkeypatch.setattr(runner, "llm_budget", guards.llm_budget)
+    monkeypatch.setattr(config, "EUR_PER_USD", 1.0)
+    # _usage(): 100 in + 50 out on Opus 5.5 = 0.0014 USD per call.
+    monkeypatch.setattr(config, "LLM_MAX_EUR_PER_DAY", 0.002)
+    client = make_client([
+        _msg([_tool("a", "protocol_reference", {"topic": "tls"})], stop="tool_use"),
+        _msg([_tool("b", "protocol_reference", {"topic": "tls"})], stop="tool_use"),  # over the cap
+        _msg([_text("cierre")]),
+    ])
+    result = runner.run_turn(session, "hola", "es", "/usr/bin/tshark", lambda e: None, client=client)
+    assert result.limited is True and result.text == "cierre"
+    assert len(client.calls) == 3 and client.calls[-1]["tool_choice"] == {"type": "none"}
+    assert guards.llm_budget.spent_eur(session.principal_id) == pytest.approx(3 * 0.0014)

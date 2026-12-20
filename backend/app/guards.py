@@ -5,11 +5,11 @@ import ipaddress
 import threading
 import time
 from collections import deque
-from typing import Deque, Dict, List, Optional, Tuple, Union
+from typing import Deque, Dict, List, Mapping, Optional, Tuple, Union
 
 from fastapi import HTTPException, Request
 
-from . import config
+from . import config, pricing
 from .i18n import tr
 
 _WINDOW_SECONDS = 60.0
@@ -108,21 +108,57 @@ class IpRateLimiter:
 
 
 class DailyBudget:
-    """Hard cap on paid calls per principal and globally, reset every 24 h."""
+    """Hard daily caps on AI spending, per principal and globally, reset every 24 h.
+
+    The main caps are in euros (``LLM_MAX_EUR_PER_DAY*``): ``consume`` checks
+    them before a question and ``charge`` adds what each model call cost.
+    The optional question caps (``LLM_MAX_CALLS_PER_DAY*``) count ``consume``.
+    """
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._day = int(time.time() // 86400)
         self._per_principal: Dict[str, int] = {}
         self._global = 0
+        self._eur_per_principal: Dict[str, float] = {}
+        self._eur_global = 0.0
+
+    def _roll_day(self) -> None:
+        today = int(time.time() // 86400)
+        if today != self._day:
+            self._day = today
+            self._per_principal.clear()
+            self._global = 0
+            self._eur_per_principal.clear()
+            self._eur_global = 0.0
+
+    def _eur_exceeded(self, principal: str) -> Optional[str]:
+        """Which euro cap is spent ("global" or "principal"), or None."""
+        if config.LLM_MAX_EUR_PER_DAY_GLOBAL > 0 and self._eur_global >= config.LLM_MAX_EUR_PER_DAY_GLOBAL:
+            return "global"
+        if config.LLM_MAX_EUR_PER_DAY > 0 and self._eur_per_principal.get(principal, 0.0) >= config.LLM_MAX_EUR_PER_DAY:
+            return "principal"
+        return None
 
     def consume(self, principal: str) -> None:
+        """Admit one question or refuse it with a 429."""
         with self._lock:
-            today = int(time.time() // 86400)
-            if today != self._day:
-                self._day = today
-                self._per_principal.clear()
-                self._global = 0
+            self._roll_day()
+            spent = self._eur_exceeded(principal)
+            if spent == "global":
+                raise HTTPException(
+                    status_code=429,
+                    detail=tr("Límite diario global de gasto en IA alcanzado (%.2f €). Vuelve mañana.",
+                              "The global daily AI spending limit was reached (€%.2f). Come back tomorrow.")
+                    % config.LLM_MAX_EUR_PER_DAY_GLOBAL,
+                )
+            if spent == "principal":
+                raise HTTPException(
+                    status_code=429,
+                    detail=tr("Has alcanzado tu límite diario de gasto en IA (%.2f €).",
+                              "You reached your daily AI spending limit (€%.2f).")
+                    % config.LLM_MAX_EUR_PER_DAY,
+                )
             if config.LLM_MAX_CALLS_PER_DAY_GLOBAL and self._global >= config.LLM_MAX_CALLS_PER_DAY_GLOBAL:
                 raise HTTPException(
                     status_code=429,
@@ -136,6 +172,26 @@ class DailyBudget:
                 )
             self._per_principal[principal] = used + 1
             self._global += 1
+
+    def charge(self, principal: str, usage: Mapping[str, int], model: Optional[str]) -> float:
+        """Add the estimated cost of one model call; returns it in euros."""
+        eur = pricing.cost_eur(usage, model)
+        with self._lock:
+            self._roll_day()
+            self._eur_per_principal[principal] = self._eur_per_principal.get(principal, 0.0) + eur
+            self._eur_global += eur
+        return eur
+
+    def spent_eur(self, principal: str) -> float:
+        with self._lock:
+            self._roll_day()
+            return self._eur_per_principal.get(principal, 0.0)
+
+    def exhausted(self, principal: str) -> bool:
+        """Whether a euro cap is spent (to stop an investigation mid-turn)."""
+        with self._lock:
+            self._roll_day()
+            return self._eur_exceeded(principal) is not None
 
 
 ip_limiter = IpRateLimiter()
