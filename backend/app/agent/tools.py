@@ -14,11 +14,12 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .. import config
+from ..ai_visible import visible_dump
 from ..sessions import Session
 from . import stats_parse
 from .fields import (
-    COMMENT_EXPERT_GROUP, HIDDEN_COMMENT, SENSITIVE_INFO_PROTOCOLS, URL_FIELDS,
-    check_fields, check_filter, hide_wlan_names, strip_query,
+    COMMENT_EXPERT_GROUP, HIDDEN_COMMENT, INFO_PROTOCOLS, SENSITIVE_INFO_PROTOCOLS, URL_FIELDS,
+    check_fields, check_filter, hide_wlan_names, info_protocol, strip_query,
 )
 from .masking import mask_sensitive
 from .stream_metrics import StreamPacket, compute_stream_metrics, select_rows
@@ -68,42 +69,40 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
     truncated: List[str] = []
     tcp = sorted(a.conversations.tcp, key=lambda c: c.bytes, reverse=True)
     udp = sorted(a.conversations.udp, key=lambda c: c.bytes, reverse=True)
+    # Only the allowlisted fields of each model (app/ai_visible.py).
+    v = visible_dump
     content = {
-        "file": a.file.model_dump(),
-        "summary": a.summary.model_dump(),
+        "file": v(a.file),
+        "summary": v(a.summary),
         # Limits of the capture itself; read before trusting the findings below.
-        "capture_quality": a.capture_quality.model_dump(
-            exclude={"notes": {"__all__": {"title", "detail"}}}),
-        "protocols": [p.model_dump() for p in a.protocols],
-        "tcp_conversations": [c.model_dump() for c in _cap(tcp, "tcp_conversations", truncated)],
-        "udp_conversations": [c.model_dump() for c in _cap(udp, "udp_conversations", truncated)],
-        "top_talkers": [t.model_dump() for t in a.conversations.top_talkers],
-        "tunnels": [t.model_dump() for t in a.tunnels],
-        "issues": [
-            i.model_dump(include={"id", "type", "severity", "title", "detail", "conversation", "evidence"})
-            for i in _cap(list(a.issues), "issues", truncated)
-        ],
+        "capture_quality": v(a.capture_quality),
+        "protocols": v(a.protocols),
+        "tcp_conversations": v(_cap(tcp, "tcp_conversations", truncated)),
+        "udp_conversations": v(_cap(udp, "udp_conversations", truncated)),
+        "top_talkers": v(a.conversations.top_talkers),
+        "tunnels": v(a.tunnels),
+        "issues": v(_cap(list(a.issues), "issues", truncated)),
         # Expert "chat" lines echo HTTP request lines, URL query included, and
         # "Comment" lines repeat packet comments verbatim.
         "expert_info": [
-            e.model_dump() if ctx.session.content_allowed
-            else dict(e.model_dump(), summary=_redact_expert_summary(e.group, e.summary))
-            for e in _cap(list(a.expert_info), "expert_info", truncated)
+            e if ctx.session.content_allowed
+            else dict(e, summary=_redact_expert_summary(e.get("group", ""), e.get("summary", "")))
+            for e in v(_cap(list(a.expert_info), "expert_info", truncated))
         ],
-        "dns_queries": [d.model_dump() for d in _cap(list(a.dns_queries), "dns_queries", truncated)],
-        "tls_sessions": [t.model_dump() for t in _cap(list(a.tls_sessions), "tls_sessions", truncated)],
+        "dns_queries": v(_cap(list(a.dns_queries), "dns_queries", truncated)),
+        "tls_sessions": v(_cap(list(a.tls_sessions), "tls_sessions", truncated)),
         "http_requests": [
-            h.model_dump() if ctx.session.content_allowed
-            else dict(h.model_dump(), uri=strip_query(h.uri))
-            for h in _cap(list(a.http_requests), "http_requests", truncated)
+            h if ctx.session.content_allowed or "uri" not in h
+            else dict(h, uri=strip_query(h["uri"]))
+            for h in v(_cap(list(a.http_requests), "http_requests", truncated))
         ],
-        "dhcp_leases": [d.model_dump() for d in _cap(list(a.dhcp_leases), "dhcp_leases", truncated)],
+        "dhcp_leases": v(_cap(list(a.dhcp_leases), "dhcp_leases", truncated)),
         # Switch/port/VLAN from LLDP/CDP, probable gateway and DHCP options.
-        "network_location": a.network_location.model_dump(),
+        "network_location": v(a.network_location),
         # Per server: network RTT vs the server's own response time.
-        "response_split": [r.model_dump() for r in a.response_split],
-        "service_response_times": [s.model_dump() for s in a.service_response_times],
-        "resolved_names": [r.model_dump() for r in _cap(list(a.resolved_names), "resolved_names", truncated)],
+        "response_split": v(a.response_split),
+        "service_response_times": v(a.service_response_times),
+        "resolved_names": v(_cap(list(a.resolved_names), "resolved_names", truncated)),
         "truncated_sections": truncated,
     }
     return ToolResult(content=content, truncated=bool(truncated))
@@ -127,9 +126,14 @@ def _redact_expert_summary(group: str, summary: str) -> str:
 def _redact_value(name: str, value: str, protocols: List[str]) -> str:
     """Hide credentials, URL queries and Wi-Fi names that header fields can still carry."""
     if name == "_ws.col.info":
+        if not value:
+            return value
         sensitive = next((p for p in protocols if p in SENSITIVE_INFO_PROTOCOLS), None)
-        if sensitive and value:
+        if sensitive:
             return "[hidden: %s command; enable packet content to see it]" % sensitive.upper()
+        source = info_protocol(protocols)
+        if source not in INFO_PROTOCOLS:
+            return "[hidden: %s details; enable packet content to see them]" % (source.upper() or "packet")
         return hide_wlan_names(strip_query(value))
     if name in URL_FIELDS:
         return strip_query(value)

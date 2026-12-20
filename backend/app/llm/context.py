@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
+from ..ai_visible import visible_dump
 from ..models import AnalysisResult
 
 MAX_ISSUES = 30
@@ -75,9 +76,8 @@ def build_llm_context(analysis: AnalysisResult) -> Dict[str, Any]:
             for c in analysis.conversations.udp[:MAX_UDP_CONVERSATIONS]
         ],
         # Limits of the capture itself (duplicates, one-way, truncation).
-        "capture_quality": analysis.capture_quality.model_dump(
-            exclude={"notes": {"__all__": {"title", "detail"}}}),
-        "tunnels": [t.model_dump() for t in analysis.tunnels[:MAX_TUNNELS]],
+        "capture_quality": visible_dump(analysis.capture_quality),
+        "tunnels": visible_dump(analysis.tunnels[:MAX_TUNNELS]),
         "tunnels_truncated": max(0, len(analysis.tunnels) - MAX_TUNNELS),
         "issues": [
             {

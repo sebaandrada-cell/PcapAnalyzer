@@ -11,7 +11,18 @@ import re
 from typing import List, Tuple
 
 ALLOWED_PREFIXES: Tuple[str, ...] = (
-    "frame.", "eth.", "ip.", "ipv6.", "tcp.", "udp.", "icmp.", "icmpv6.", "arp.",
+    # Frame metadata, field by field: "frame." as a whole would also admit
+    # every field a new Wireshark adds there (5.0 added the sending process),
+    # custom block copies (frame.cb_copy) and interface descriptions.
+    "frame.number", "frame.time", "frame.time_utc", "frame.time_epoch", "frame.time_delta",
+    "frame.time_delta_displayed", "frame.time_relative", "frame.time_relative_capture_start",
+    "frame.time_invalid", "frame.ref_time", "frame.offset_shift", "frame.len", "frame.cap_len",
+    "frame.len_lt_caplen", "frame.incomplete", "frame.protocols", "frame.encap_type",
+    "frame.interface_id", "frame.interface_name", "frame.interface_queue", "frame.p2p_dir",
+    "frame.marked", "frame.ignored", "frame.drop_count", "frame.packet_flags",
+    "frame.packet_flags_direction", "frame.packet_flags_reception_type",
+    "frame.packet_flags_fcs_length", "frame.packet_flags_crc_error",
+    "eth.", "ip.", "ipv6.", "tcp.", "udp.", "icmp.", "icmpv6.", "arp.",
     "dns.", "http.request.", "http.response.", "http.host", "http.user_agent",
     "http.content_type", "http.content_length", "tls.handshake.", "tls.record.",
     "tls.alert_message", "dhcp.", "_ws.col.", "_ws.expert",
@@ -67,6 +78,42 @@ HIDDEN_COMMENT = "[hidden: packet comment; enable packet content to see it]"
 # (FTP "PASS x", IMAP "LOGIN user pass", SMTP "AUTH PLAIN ...") or, for SIP,
 # the phone numbers and user names in the request URI.
 SENSITIVE_INFO_PROTOCOLS: Tuple[str, ...] = ("ftp", "pop", "imap", "smtp", "telnet", "sip")
+# Without the content switch the Info column is only shown for packets whose
+# Info comes from one of these protocols (allowlist): link, network and
+# transport layers, name resolution, TLS/QUIC handshakes, routing and
+# redundancy, tunnels, RADIUS/EAP codes and RTP. Their Info line carries
+# flags, codes, message types and names the AI can already read as fields.
+# Any other protocol (SMB, LDAP, SNMP, syslog, databases, a new dissector)
+# gets a placeholder: its Info line may quote file names, distinguished names,
+# queries or log text. HTTP keeps its line with the URL query hidden, Wi-Fi
+# with the network name hidden.
+INFO_PROTOCOLS: Tuple[str, ...] = (
+    "eth", "ethertype", "vlan", "llc", "sll", "null", "loop", "mpls", "ppp", "pppoed", "pppoes",
+    "radiotap", "wlan_radio", "wlan", "wlan.mgt",
+    "arp", "ip", "ipv6", "icmp", "icmpv6", "igmp", "tcp", "udp", "sctp",
+    "dns", "mdns", "llmnr", "nbns", "dhcp", "dhcpv6", "ntp", "ssdp",
+    "tls", "ssl", "dtls", "quic", "gquic", "ssh", "http", "http2", "ocsp",
+    "stp", "lldp", "cdp", "lacp", "vrrp", "hsrp", "ospf", "bgp", "pim", "rip", "eigrp",
+    "esp", "isakmp", "ike", "udpencap", "gre", "l2tp", "wg", "openvpn", "vxlan", "teredo",
+    "radius", "eap", "eapol", "kerberos", "rtp", "rtcp", "stun", "classicstun",
+)
+# Layers that only hold a payload: the Info line comes from the protocol
+# under them (TCP for "tcp:data", HTTP for "http:json"). Wireshark's own
+# pseudo-layers (_ws.malformed, _ws.short...) are skipped too.
+INFO_PAYLOAD_LAYERS: Tuple[str, ...] = (
+    "data", "data-text-lines", "media", "json", "xml", "urlencoded-form", "mime_multipart",
+    "png", "image-gif", "image-jfif",
+)
+
+
+def info_protocol(protocols: List[str]) -> str:
+    """The protocol that wrote a packet's Info column, from its frame.protocols chain."""
+    for name in reversed(protocols):
+        if name and name not in INFO_PAYLOAD_LAYERS and not name.startswith("_ws."):
+            return name
+    return ""
+
+
 # Fields whose value is a URL: the path is kept, the query is hidden.
 URL_FIELDS: Tuple[str, ...] = ("http.request.uri", "http.request.full_uri")
 _QUERY = re.compile(r"\?[^\s]*")

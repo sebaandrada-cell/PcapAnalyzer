@@ -72,6 +72,12 @@ export default function AiVisibilityPanel({ contentAllowed, demo }: { contentAll
           <Codes items={lists.content_fields} />
           <h3>{t('aiVisibility.exact.queries')}</h3>
           <Codes items={lists.query_hidden_fields} />
+          {lists.info_protocols && lists.info_protocols.length > 0 && (
+            <>
+              <h3>{t('aiVisibility.exact.infoShown')}</h3>
+              <Codes items={lists.info_protocols} />
+            </>
+          )}
           <h3>{t('aiVisibility.exact.info')}</h3>
           <Codes items={[...lists.hidden_info_protocols, ...(lists.hidden_info_values ?? []).map((v) => `${v}=`)]} />
           <h3>{t('aiVisibility.exact.masked')}</h3>

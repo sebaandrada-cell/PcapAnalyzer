@@ -204,3 +204,71 @@ def test_patch_switch_off_redacts_history_and_waits_for_running_turn(ctx):
     finally:
         session_store.get, config.API_TOKENS = original
     assert "Sup3rSecret" not in json.dumps(session.messages)
+
+
+# --- Info column by allowlist of protocols --------------------------------------
+
+from app.agent.fields import INFO_PROTOCOLS, info_protocol  # noqa: E402
+from app.agent.tools import _redact_value  # noqa: E402
+
+
+def _info(chain: str, value: str) -> str:
+    return _redact_value("_ws.col.info", value, chain.split(":"))
+
+
+def test_info_column_is_shown_only_for_allowlisted_protocols():
+    # Allowed: the Info line comes from TCP even when a payload layer follows.
+    assert _info("eth:ethertype:ip:tcp:data", "443 → 50000 [PSH, ACK] Len=10") == "443 → 50000 [PSH, ACK] Len=10"
+    assert _info("eth:ethertype:ip:tcp:http:json", "POST /api?k=v HTTP/1.1") == "POST /api?[query hidden] HTTP/1.1"
+    # Not in the list: file names, distinguished names, log text, new dissectors.
+    for chain, value in (
+        ("eth:ethertype:ip:tcp:nbss:smb2", "Create Request File: payroll-2026.xlsx"),
+        ("eth:ethertype:ip:tcp:ldap", 'bindRequest(1) "CN=Alice,OU=HR" simple'),
+        ("eth:ethertype:ip:udp:syslog", "USER.NOTICE: app: password=hunter2"),
+        ("eth:ethertype:ip:tcp:somenewproto", "whatever it prints"),
+    ):
+        shown = _info(chain, value)
+        assert value not in shown and shown.startswith("[hidden: "), chain
+        assert info_protocol(chain.split(":")).upper() in shown
+    # Login protocols keep their specific message.
+    assert _info("eth:ethertype:ip:tcp:ftp", "Request: PASS x") == \
+        "[hidden: FTP command; enable packet content to see it]"
+    assert _info("eth:ethertype:ip:tcp:ldap", "") == ""
+    assert "smb2" not in INFO_PROTOCOLS and "tcp" in INFO_PROTOCOLS
+
+
+def test_info_protocol_skips_payload_and_pseudo_layers():
+    assert info_protocol(["eth", "ethertype", "ip", "tcp", "data"]) == "tcp"
+    assert info_protocol(["eth", "ethertype", "ip", "udp", "dns", "_ws.malformed"]) == "dns"
+    assert info_protocol(["data"]) == ""
+
+
+@needs_tshark
+def test_syslog_text_stays_out_of_the_info_column(tmp_path):
+    from tests.pcap_builder import udp
+
+    pcap = tmp_path / "syslog.pcap"
+    message = b"<13>Dec 20 10:00:00 host app: password=syslog-secret-7"
+    write_pcap(str(pcap), [(1.0, _frame(udp(CLIENT, SERVER, 40000, 514, message)))])
+    tshark = find_tshark()
+    analysis = analyze_pcap(tshark_path=tshark, pcap_path=str(pcap),
+                            original_filename="syslog.pcap", size_bytes=pcap.stat().st_size)
+    store = SessionStore(directory=str(tmp_path / "s"))
+    session = store.create("tok", str(pcap), "syslog.pcap", analysis)
+    with store.decrypted_pcap(session) as path:
+        ctx = ToolContext(session=session, pcap_path=path, tshark_path=tshark)
+        text = _dump(filter_packets(ctx, "udp", ["_ws.col.info"]))
+        assert "syslog-secret-7" not in text and "[hidden: SYSLOG details" in text
+        ctx.session.content_allowed = True
+        assert "syslog-secret-7" in _dump(filter_packets(ctx, "udp", ["_ws.col.info"]))
+
+
+def test_frame_fields_are_allowed_one_by_one():
+    allowed = ["frame.number", "frame.time_relative", "frame.time_delta_displayed", "frame.len",
+               "frame.protocols", "frame.interface_name"]
+    assert check_fields(allowed, False) == []
+    # Under "frame." but not listed: custom block copies, interface descriptions,
+    # coloring rules, TCP black box logs and whatever a new Wireshark adds.
+    others = ["frame.cb_copy", "frame.interface_description", "frame.coloring_rule.string",
+              "frame.bblog.srtt", "frame.process.name", "frame.something_new"]
+    assert check_fields(others, False) == others

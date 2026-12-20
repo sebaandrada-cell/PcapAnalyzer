@@ -715,6 +715,8 @@ export interface AiVisibility {
   content_fields: string[]
   query_hidden_fields: string[]
   hidden_info_protocols: string[]
+  // Allowlist: the Info column is shown only for these protocols (newer backends).
+  info_protocols?: string[]
   /** Info values hidden whatever the protocol (Wi-Fi names: SSID, MESHID). */
   hidden_info_values?: string[]
   masked_headers: string[]
