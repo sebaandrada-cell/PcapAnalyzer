@@ -135,8 +135,8 @@ Puedes ponerlas en el `.env` de la raíz:
 | `SESSION_TTL_MINUTES` | `60` | Minutos de inactividad hasta borrar la captura cifrada |
 | `AGENT_MAX_TOOL_CALLS` | `25` | Consultas a la captura por pregunta |
 | `SESSION_MAX_TOKENS` | `2000000` | Tokens máximos por sesión |
-| `LLM_MAX_EUR_PER_DAY` | `10` | Gasto estimado en IA por día y token, en euros |
-| `LLM_MAX_EUR_PER_DAY_GLOBAL` | `100` | Gasto estimado en IA por día en total, en euros |
+| `LLM_MAX_EUR_PER_DAY` | `2` | Gasto estimado en IA por día y token, en euros |
+| `LLM_MAX_EUR_PER_DAY_GLOBAL` | `10` | Gasto estimado en IA por día en total, en euros |
 | `EUR_PER_USD` | `0.92` | Cambio para pasar a euros los precios de Anthropic (en dólares) |
 | `PCAPANALYZER_PORT` | `8080` | Puerto de la interfaz web |
 | `MAX_UPLOAD_MB` | `200` | Tamaño máximo de subida |

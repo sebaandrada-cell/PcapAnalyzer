@@ -30,6 +30,15 @@ services:
       - API_TOKENS=${API_TOKENS:-}
       - API_MAX_REQUESTS_PER_MINUTE=${API_MAX_REQUESTS_PER_MINUTE:-30}
       - API_MAX_JOBS_PER_TOKEN=${API_MAX_JOBS_PER_TOKEN:-2}
+      # Daily AI spending caps in euros (estimated from the tokens used; 0 = no
+      # cap) and the rate used to convert Anthropic's dollar prices. Optional
+      # caps on questions per day (0 = off).
+      - LLM_MAX_EUR_PER_DAY=${LLM_MAX_EUR_PER_DAY:-2}
+      - LLM_MAX_EUR_PER_DAY_GLOBAL=${LLM_MAX_EUR_PER_DAY_GLOBAL:-10}
+      - EUR_PER_USD=${EUR_PER_USD:-0.92}
+      - LLM_MAX_CALLS_PER_DAY=${LLM_MAX_CALLS_PER_DAY:-0}
+      - LLM_MAX_CALLS_PER_DAY_GLOBAL=${LLM_MAX_CALLS_PER_DAY_GLOBAL:-0}
+      - TRUSTED_PROXIES=${TRUSTED_PROXIES:-127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
       - MAX_QUEUED_JOBS=${MAX_QUEUED_JOBS:-4}
       - MAX_PENDING_CAPTURE_BYTES=${MAX_PENDING_CAPTURE_BYTES:-1073741824}
       - MAX_RETAINED_JOBS=${MAX_RETAINED_JOBS:-20}

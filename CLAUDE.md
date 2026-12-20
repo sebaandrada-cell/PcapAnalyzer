@@ -151,7 +151,7 @@ Patrones que el motor debe detectar, con severidad:
    capturas de ClearPass/NPS.
 5. Auditoría: los tres puntos medios están en main sin release (PR #120 IP
    del rate limit con `TRUSTED_PROXIES`; PR #121 tope diario de IA en euros,
-   `LLM_MAX_EUR_PER_DAY` 10 € y `_GLOBAL` 100 €, con `app/pricing.py`
+   `LLM_MAX_EUR_PER_DAY` 2 € y `_GLOBAL` 10 € (bajados a petición de sebastian), con `app/pricing.py`
    sincronizada con `frontend/src/pricing.ts`; PR #122 lista blanca de lo que
    ve la IA, `app/ai_visible.py`, Info por `INFO_PROTOCOLS` y `frame.*` campo
    a campo). Queda: los prefijos amplios (`dns.`, `dhcp.`, `tcp.`, `ip.`,

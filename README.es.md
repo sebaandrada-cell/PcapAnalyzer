@@ -206,7 +206,7 @@ pueden hacer preguntas de seguimiento por `POST /sessions/{id}/chat` (SSE).
   herramientas viaja a la API de Anthropic; el pcap nunca.
 - **Topes duros**: `AGENT_MAX_TOOL_CALLS` (25) y `AGENT_MAX_MODEL_CALLS` (20) por pregunta,
   `AGENT_TASK_BUDGET_TOKENS` (60 000) por pregunta, `SESSION_MAX_TOKENS` (2 M) por sesión,
-  `LLM_MAX_EUR_PER_DAY` (10 €) y `LLM_MAX_EUR_PER_DAY_GLOBAL` (100 €) de gasto estimado al día por token y en total (con `EUR_PER_USD`, 0,92, y la tabla de precios de `app/pricing.py`; la pregunta que cruza el tope cierra su respuesta sin más herramientas y la siguiente se rechaza), `LLM_MAX_CALLS_PER_DAY` / `_GLOBAL` (cuentan preguntas; 0 = sin tope, por defecto), `AGENT_WORKERS` (2) investigaciones
+  `LLM_MAX_EUR_PER_DAY` (2 €) y `LLM_MAX_EUR_PER_DAY_GLOBAL` (10 €) de gasto estimado al día por token y en total (con `EUR_PER_USD`, 0,92, y la tabla de precios de `app/pricing.py`; la pregunta que cruza el tope cierra su respuesta sin más herramientas y la siguiente se rechaza), `LLM_MAX_CALLS_PER_DAY` / `_GLOBAL` (cuentan preguntas; 0 = sin tope, por defecto), `AGENT_WORKERS` (2) investigaciones
   simultáneas, `TOOL_TIMEOUT_S` (30) y `TOOL_MAX_ROWS` (200) por herramienta. Otras:
   `SESSIONS_ENABLED`, `SESSION_DIR`, `MAX_SESSIONS` (20), `MAX_SESSION_BYTES` (2 GiB),
   `TOOL_MAX_OUTPUT_BYTES`, `AGENT_EFFORT` (`high`), `AGENT_COMPACT_TOKENS`.
