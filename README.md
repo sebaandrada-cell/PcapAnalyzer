@@ -9,7 +9,9 @@ It runs on your own machine, so captures never leave your network.
 **Free and open source (Apache 2.0). Status: beta.**
 
 - Try it without installing anything: <https://pcap-analyzer-seven.vercel.app/#demo>
-- Download: <https://sebaandrada6.gumroad.com/l/hspgx> (free), the same package from [GitHub Releases](https://github.com/sebaandrada-cell/PcapAnalyzer/releases/latest), or clone this repository.
+- Download: [latest release on GitHub](https://github.com/sebaandrada-cell/PcapAnalyzer/releases/latest), or clone this repository. The same package is on [Gumroad](https://sebaandrada6.gumroad.com/l/hspgx) (free), but Chrome may flag that download.
+
+![Detected problems in the sample capture: a SYN answered by an immediate RST, with what to check and who usually fixes it](https://raw.githubusercontent.com/sebaandrada-cell/PcapAnalyzer/main/marketing/06-detected-problems-en.jpg)
 
 ## What it does
 
@@ -209,8 +211,9 @@ cd frontend && npm test
 
 PcapAnalyzer is a beta. It has been tested with synthetic fixtures and public sample
 captures, and the most useful feedback is a capture where it misses a problem or
-reports one that is not real. Please open an issue at
-<https://github.com/sebaandrada-cell/PcapAnalyzer/issues> and describe the case.
+reports one that is not real. Please
+[report it with this form](https://github.com/sebaandrada-cell/PcapAnalyzer/issues/new?template=detection.yml),
+in English or Spanish.
 **Do not attach captures that contain real credentials or customer data**; anonymise
 them first or describe the pattern.
 
