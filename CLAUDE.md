@@ -58,8 +58,12 @@ Patrones que el motor debe detectar, con severidad:
 
 Última actualización: 2026-12-23.
 
-### En desarrollo, para la versión siguiente
+### Preparado, sin publicar
 
+- **Versión 1.9.0** (PR #130, #132 y #133; 58 detectores, 25 comprobaciones).
+  Fusionar su PR despliega la demo de Vercel; publicar necesita el OK del dueño.
+- **Lista blanca de la IA campo a campo** (PR #132): también Ethernet, ICMP,
+  ARP, HTTP, registros TLS, Wi-Fi y certificados.
 - **Informe con pruebas** (`app/analysis/proof.py`): cada aviso lleva el filtro
   de Wireshark que lo muestra, las tramas que salen (contadas por tshark en una
   pasada `io,stat`) y el comando; el informe, el SHA-256 de la captura subida.
