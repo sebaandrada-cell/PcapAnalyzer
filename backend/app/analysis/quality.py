@@ -263,6 +263,26 @@ def build_capture_quality(state) -> CaptureQuality:
             ),
         ))
 
+    if state.cut_short:
+        notes.append(QualityNote(
+            code="cut_short",
+            severity="info",
+            title="El archivo de la captura está cortado",
+            detail=(
+                "Termina a mitad de un paquete: la captura se interrumpió de golpe, se llenó "
+                "el disco o se copió mientras aún se escribía. Se han analizado los %d "
+                "paquetes completos; lo que viniera después no está en el archivo."
+                % state.packets
+            ),
+            title_en="The capture file is cut short",
+            detail_en=(
+                "It ends in the middle of a packet: the capture was interrupted, the disk "
+                "filled up or it was copied while still being written. The %d complete "
+                "packets were analysed; anything after them is not in the file."
+                % state.packets
+            ),
+        ))
+
     severities = {note.severity for note in notes}
     return CaptureQuality(
         verdict="poor" if "warning" in severities else "fair" if notes else "good",

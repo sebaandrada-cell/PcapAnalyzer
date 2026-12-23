@@ -31,6 +31,7 @@ from .response_split import ResponseSplitState, build as build_response_split, t
 from .security import SecurityState, track as track_security
 from .services import ServicesState, note_redirect, track as track_services
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
+from ..i18n import tr
 from ..models import (
     TlsDecryption,
     AnalysisResult,
@@ -487,6 +488,8 @@ class CaptureState:
     # TCP streams where a non-ACK frame was duplicated: the capture copies there.
     mirrored_streams: set = field(default_factory=set)
     dns_queries_seen: int = 0
+    # The file ends in the middle of a packet (tshark.iter_packets).
+    cut_short: bool = False
 
 
 def _sanitize(value: str, max_len: int = 255) -> str:
@@ -656,6 +659,46 @@ def _as_list(value) -> list:
     if value is None:
         return []
     return value if isinstance(value, list) else [value]
+
+
+_IP_FAMILIES = ("ip", "ipv6")
+
+
+def _endpoints_at(layers: dict, chain: List[str], position: int,
+                  src: Optional[str], dst: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """Addresses of the IP header right below ``chain[position]``.
+
+    Inside a tunnel (GRE, VXLAN, 6in4...) the first IP header is the
+    gateways'; the hosts that talk are in the one that carries the transport.
+    """
+    below = chain[:position]
+    families = [token for token in below if token in _IP_FAMILIES]
+    if len(families) < 2:
+        return src, dst
+    family = families[-1]
+    index = families.count(family) - 1
+    srcs, dsts = _as_list(layers.get(family + "_src")), _as_list(layers.get(family + "_dst"))
+    if index >= len(srcs) or index >= len(dsts):
+        return src, dst
+    return _sanitize(str(srcs[index]), 45), _sanitize(str(dsts[index]), 45)
+
+
+def _transport_endpoints(layers: dict, chain: List[str], src: Optional[str], dst: Optional[str],
+                         outermost_udp: bool = False) -> Tuple[Optional[str], Optional[str]]:
+    """Who talks over TCP/UDP in this frame, even inside a tunnel.
+
+    The innermost transport by default (what HTTP, TLS or DNS run on);
+    ``outermost_udp`` picks the first UDP header instead, the one tshark's
+    first ``udp.stream`` and ports describe. ICMP errors quote a packet of
+    somebody else, so they keep the outer addresses.
+    """
+    if "icmp" in chain or "icmpv6" in chain:
+        return src, dst
+    positions = [i for i, token in enumerate(chain)
+                 if token == "udp" or (token == "tcp" and not outermost_udp)]
+    if not positions:
+        return src, dst
+    return _endpoints_at(layers, chain, positions[0 if outermost_udp else -1], src, dst)
 
 
 IPSEC_UDP_PORTS = {500, 4500}
@@ -1030,14 +1073,16 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     if duplicate:
         return
 
-    track_security(state.security, layers, chain, src, dst)
-    track_auth(state.auth, layers, chain, src, dst, ts)
-    track_winauth(state.winauth, layers, chain, src, dst, ts, state.auth.pseudonym)
+    # Hosts of the application traffic: inside a tunnel, not the gateways.
+    app_src, app_dst = _transport_endpoints(layers, chain, src, dst)
+    track_security(state.security, layers, chain, app_src, app_dst)
+    track_auth(state.auth, layers, chain, app_src, app_dst, ts)
+    track_winauth(state.winauth, layers, chain, app_src, app_dst, ts, state.auth.pseudonym)
     track_topology(state.topology, layers, chain, src, dst, ts)
     track_stability(state.stability, layers, chain, src, ts)
-    track_response_split(state.response_split, layers, chain, src)
-    track_voip(state.voip, layers, chain, src, dst, ts, state.auth.pseudonym)
-    track_services(state.services, layers, chain, src, dst, ts)
+    track_response_split(state.response_split, layers, chain, app_src)
+    track_voip(state.voip, layers, chain, app_src, app_dst, ts, state.auth.pseudonym)
+    track_services(state.services, layers, chain, app_src, app_dst, ts)
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")
@@ -1065,8 +1110,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         # are the innermost addresses, not the gateways.
         ip_srcs, ip_dsts = _as_list(layers.get("ip_src")), _as_list(layers.get("ip_dst"))
         tunnelled = len(ip_srcs) > 1 and len(ip_dsts) > 1
-        tcp_src = _sanitize(str(ip_srcs[-1]), 45) if tunnelled else src
-        tcp_dst = _sanitize(str(ip_dsts[-1]), 45) if tunnelled else dst
+        tcp_src, tcp_dst = app_src, app_dst
         conv = _update_conversation(
             state.tcp_convs, int(tcp_stream), tcp_src,
             int(fget(layers, "tcp.srcport", "0") or 0), tcp_dst,
@@ -1157,9 +1201,10 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             state.truncated_sections.add("conversations")
             udp_stream = None
     if udp_stream is not None and src and dst:
+        udp_src, udp_dst = _transport_endpoints(layers, chain, src, dst, outermost_udp=True)
         _update_conversation(
-            state.udp_convs, int(udp_stream), src,
-            int(fget(layers, "udp.srcport", "0") or 0), dst,
+            state.udp_convs, int(udp_stream), udp_src,
+            int(fget(layers, "udp.srcport", "0") or 0), udp_dst,
             int(fget(layers, "udp.dstport", "0") or 0), ts, length,
         )
 
@@ -1170,7 +1215,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         if method is not None and len(state.http_requests) < config.MAX_HTTP_REQUESTS:
             request = HttpRequestRow(
                 time=round(max(0.0, ts - state.first_ts), 6),
-                client=src, server=dst,
+                client=app_src, server=app_dst,
                 method=_sanitize(method, 16),
                 host=_sanitize(fget(layers, "http.host", "") or "", 128),
                 uri=_sanitize(fget(layers, "http.request.uri", "") or "", 200),
@@ -1185,7 +1230,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         # Response time = request to the first byte of the answer. http.time runs
         # to the last segment, which measures the download, not the server.
         waiting = state.http_pending.get(stream_id)
-        if waiting and method is None and src == waiting[0].server \
+        if waiting and method is None and app_src == waiting[0].server \
                 and waiting[0].response_ms is None \
                 and (_opt_int(fget(layers, "tcp.len")) or 0) > 0:
             waiting[0].response_ms = round(
@@ -1215,19 +1260,20 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         session = state.tls_sessions.get(stream_id)
         if session is None:
             if len(state.tls_sessions) < config.MAX_TLS_SESSIONS:
-                session = TlsSessionState(stream_id=stream_id, client=src, server=dst)
+                session = TlsSessionState(stream_id=stream_id, client=app_src, server=app_dst)
                 state.tls_sessions[stream_id] = session
             else:
                 state.truncated_sections.add("tls_sessions")
         if session is not None:
             handshake_type = fget(layers, "tls.handshake.type")
             version = fget(layers, "tls.handshake.version") or fget(layers, "tls.record.version")
-            if version is not None:
+            # The ServerHello decides; later records repeat a legacy version.
+            if version is not None and (session.negotiated is None or handshake_type == "2"):
                 session.version = _TLS_VERSIONS.get(version, version)
             cipher = fget(layers, "tls.handshake.ciphersuite")
             sni = fget(layers, "tls.handshake.extensions_server_name")
             if handshake_type == "1":
-                session.client, session.server = src, dst
+                session.client, session.server = app_src, app_dst
                 if sni:
                     session.sni = _sanitize(sni, 128)
             if handshake_type == "2":
@@ -1236,9 +1282,11 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                     session.negotiated = hello_version
             if handshake_type == "2" and cipher:
                 session.cipher = _TLS_CIPHERS.get(cipher, cipher)
-            elif cipher and session.cipher is None:
-                session.cipher = _TLS_CIPHERS.get(cipher, cipher)
-            if session.cert_fp is None and src == session.server \
+                # TLS 1.3 still writes 1.2 in its version fields (RFC 8446,
+                # 4.1.3); the 0x13xx suites exist only in 1.3.
+                if cipher.lower().startswith("0x13"):
+                    session.version = _TLS_VERSIONS["0x0304"]
+            if session.cert_fp is None and app_src == session.server \
                     and "11" in _as_list(layers.get("tls_handshake_type")):
                 _track_server_cert(state, session, layers, ts)
 
@@ -1278,7 +1326,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             if query is not None:
                 if len(state.dns_answered) < config.MAX_DNS_TRANSACTIONS:
                     state.dns_answered.append(
-                        DnsExchange(name=name, server=src, client=dst,
+                        DnsExchange(name=name, server=app_src, client=app_dst,
                                     latency_s=ts - query.ts,
                                     status={2: "servfail", 3: "nxdomain"}.get(rcode, "ok"))
                     )
@@ -1287,7 +1335,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             if rcode in (2, 3):  # SERVFAIL / NXDOMAIN
                 if len(state.dns_errors) < config.MAX_DNS_TRANSACTIONS:
                     state.dns_errors.append(
-                        DnsError(rcode=rcode, name=name, server=src, client=dst)
+                        DnsError(rcode=rcode, name=name, server=app_src, client=app_dst)
                     )
                 else:
                     state.truncated_sections.add("dns")
@@ -1295,7 +1343,7 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             if state.dns_queries_seen < config.MAX_DNS_TRANSACTIONS:
                 state.dns_queries_seen += 1
                 state.dns_pending.setdefault(key, []).append(
-                    DnsQuery(ts=ts, name=name, server=dst, client=src)
+                    DnsQuery(ts=ts, name=name, server=app_dst, client=app_src)
                 )
             else:
                 state.truncated_sections.add("dns")
@@ -1341,8 +1389,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             state.tls_alerts.append(
                 TlsAlert(
                     ts=ts,
-                    src=src or "?",
-                    dst=dst or "?",
+                    src=app_src or "?",
+                    dst=app_dst or "?",
                     level=int(fget(layers, "tls.alert_message.level", "0") or 0),
                     desc=desc,
                     stream_id=int(tcp_stream) if tcp_stream is not None else None,
@@ -1811,7 +1859,15 @@ def analyze_pcap(
     started = time.monotonic()
     state = CaptureState()
     decode_as = parse_decode_as(decode_as)
-    for layers in iter_packets(tshark_path, pcap_path, decode_as=decode_as):
+
+    def cut_short() -> None:
+        state.cut_short = True
+
+    def oversized() -> None:
+        state.skipped_packets += 1
+
+    for layers in iter_packets(tshark_path, pcap_path, decode_as=decode_as,
+                               on_cut_short=cut_short, on_oversized=oversized):
         try:
             _consume_packet(state, layers)
         except (ValueError, TypeError):
@@ -1820,6 +1876,11 @@ def analyze_pcap(
             state.skipped_packets += 1
             if state.skipped_packets == 1:
                 _log.warning("Paquete con campos no interpretables; se omite y se sigue.")
+
+    if state.cut_short and not state.packets:
+        raise TsharkError(tr(
+            "la captura está cortada antes de terminar el primer paquete.",
+            "the capture ends before its first packet is complete."))
 
     if state.http_responses:
         # Only captures with clear-text HTTP pay for the second pass.

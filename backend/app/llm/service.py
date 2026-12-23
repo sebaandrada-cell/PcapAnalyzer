@@ -37,6 +37,39 @@ class AIServiceError(RuntimeError):
 charge_principal: ContextVar[Optional[str]] = ContextVar("charge_principal", default=None)
 
 
+def map_api_error(exc: Exception) -> Exception:
+    """An SDK error as something the user can act on; unknown errors pass through."""
+    try:
+        import anthropic
+    except Exception:  # pragma: no cover
+        return exc
+    if isinstance(exc, anthropic.AuthenticationError):
+        return AIUnavailableError(tr(
+            "La API de Anthropic rechazó la clave (401). Revisa ANTHROPIC_API_KEY en el backend y reinícialo.",
+            "The Anthropic API rejected the key (401). Check ANTHROPIC_API_KEY in the backend and restart it."))
+    if isinstance(exc, anthropic.PermissionDeniedError):
+        return AIServiceError(tr(
+            "La clave de Anthropic no tiene permiso para este modelo (403).",
+            "The Anthropic key has no permission for this model (403)."), status_code=403)
+    if isinstance(exc, anthropic.RateLimitError):
+        return AIServiceError(tr(
+            "Límite de peticiones de la API de Anthropic alcanzado; inténtalo de nuevo en unos segundos.",
+            "The Anthropic API rate limit was reached; try again in a few seconds."), status_code=429)
+    if isinstance(exc, anthropic.APIStatusError):
+        # An account without credit gets a 400 whose only clue is its text.
+        if "credit balance" in str(exc).lower():
+            return AIServiceError(tr(
+                "La cuenta de Anthropic no tiene saldo: añade crédito en "
+                "https://platform.claude.com/spending/billing y vuelve a intentarlo.",
+                "The Anthropic account has no credit left: add some at "
+                "https://platform.claude.com/spending/billing and try again."), status_code=402)
+        return AIServiceError(tr("Error de la API de Anthropic (%s).", "Anthropic API error (%s).") % exc.status_code)
+    if isinstance(exc, anthropic.APIConnectionError):
+        return AIServiceError(tr(
+            "No se pudo conectar con la API de Anthropic.", "Could not connect to the Anthropic API."))
+    return exc
+
+
 def _require_client():
     from .client import availability, get_client
 
@@ -70,16 +103,8 @@ def _call(client, *, system: str, user_content: str, output_schema=None):
 
             raise AIUnavailableError(availability()["hint"])
         raise
-    except anthropic.RateLimitError:
-        raise AIServiceError(
-            "Límite de peticiones de la API de Anthropic alcanzado; "
-            "inténtalo de nuevo en unos segundos.",
-            status_code=429,
-        )
-    except anthropic.APIStatusError as exc:
-        raise AIServiceError(tr("Error de la API de Anthropic (%s).", "Anthropic API error (%s).") % exc.status_code)
-    except anthropic.APIConnectionError:
-        raise AIServiceError(tr("No se pudo conectar con la API de Anthropic.", "Could not connect to the Anthropic API."))
+    except anthropic.APIError as exc:
+        raise map_api_error(exc) from exc
 
     principal = charge_principal.get()
     if principal is not None:

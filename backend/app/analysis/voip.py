@@ -24,7 +24,7 @@ from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from .. import config
 from ..decode_as import decode_as_args
-from ..tshark import field as fget
+from ..tshark import field as fget, is_cut_short
 
 _log = logging.getLogger("pcapanalyzer.analysis")
 
@@ -156,7 +156,7 @@ def collect_rtp_streams(
     cmd = [tshark_path, "-n", "-r", pcap_path, *decode_as_args(decode_as or []),
            "-q", "-z", "rtp,streams"]
     try:
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               timeout=timeout_s, check=False)
     except subprocess.TimeoutExpired:
         _log.warning("El análisis de flujos RTP superó el tiempo máximo.")
@@ -164,7 +164,7 @@ def collect_rtp_streams(
     except OSError:
         _log.warning("No se pudo ejecutar tshark para los flujos RTP.")
         return [], False
-    if proc.returncode != 0:
+    if proc.returncode != 0 and not is_cut_short(proc.stderr.decode("utf-8", "replace")):
         _log.warning("tshark falló al analizar los flujos RTP (código %d).", proc.returncode)
         return [], False
     streams, cut = parse_rtp_streams(proc.stdout.decode("utf-8", "replace"))

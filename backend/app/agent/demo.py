@@ -33,7 +33,7 @@ def evidence_filter(issue: Issue) -> Optional[str]:
         return "tcp.stream eq %d" % stream
     ids = ev.get("stream_ids")
     if isinstance(ids, list) and ids and all(isinstance(i, int) for i in ids):
-        return "tcp.stream in {%s}" % " ".join(str(i) for i in ids)
+        return "tcp.stream in {%s}" % ", ".join(str(i) for i in ids)
     reporter = ev.get("reporter")
     if isinstance(reporter, str) and reporter and issue.type.startswith("icmp_"):
         family, proto = ("ipv6", "icmpv6") if _is_v6(reporter) else ("ip", "icmp")

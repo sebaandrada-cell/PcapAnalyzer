@@ -11,7 +11,7 @@ from typing import Dict, Mapping, Optional, Tuple
 from . import config
 
 # (input, output, cache read, cache write 5m, cache write 1h), USD per MTok.
-# Last checked: 2026-12-13 against https://platform.claude.com/docs/en/about-claude/pricing
+# Last checked: 2026-12-23 against https://platform.claude.com/docs/en/about-claude/pricing
 # Longest matching prefix wins, as in the frontend.
 PRICES: Tuple[Tuple[str, Tuple[float, float, float, float, float]], ...] = (
     ("claude-fable-5-2", (8, 40, 0.2, 10, 16)),
@@ -20,6 +20,7 @@ PRICES: Tuple[Tuple[str, Tuple[float, float, float, float, float]], ...] = (
     ("claude-mythos-5-1", (10, 50, 0.25, 12.5, 20)),
     ("claude-fable-5", (10, 50, 1, 12.5, 20)),
     ("claude-mythos-5", (10, 50, 1, 12.5, 20)),
+    ("claude-opus-5-6", (4, 20, 0.2, 5, 8)),
     ("claude-opus-5-5", (4, 20, 0.2, 5, 8)),
     ("claude-opus-5", (5, 25, 0.5, 6.25, 10)),
     ("claude-opus-4-8", (5, 25, 0.5, 6.25, 10)),
@@ -27,6 +28,7 @@ PRICES: Tuple[Tuple[str, Tuple[float, float, float, float, float]], ...] = (
     ("claude-opus-4-6", (5, 25, 0.5, 6.25, 10)),
     ("claude-opus-4-5", (5, 25, 0.5, 6.25, 10)),
     ("claude-opus-4", (15, 75, 1.5, 18.75, 30)),
+    ("claude-sonnet-5-6", (2, 10, 0.1, 2.5, 4)),
     ("claude-sonnet-5-5", (2, 10, 0.1, 2.5, 4)),
     ("claude-sonnet-5", (2, 10, 0.2, 2.5, 4)),
     ("claude-sonnet-4", (3, 15, 0.3, 3.75, 6)),

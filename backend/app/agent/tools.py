@@ -634,6 +634,38 @@ def execute_tool(ctx: ToolContext, name: str, tool_input: Dict[str, Any]) -> Too
         return _error("internal", message="La herramienta falló de forma inesperada.")
 
 
+def _json_size(value: Any) -> int:
+    return len(json.dumps(value, ensure_ascii=False, default=str).encode("utf-8"))
+
+
+def _shrink_tables(content: Dict[str, Any], max_bytes: int) -> Dict[str, Any]:
+    """Shorten the longest tables of a result made of several (capture_overview).
+
+    Rows are dropped from the end of whichever table weighs most, half at a
+    time, so the small ones survive whole. The issues count for a quarter of
+    their size: they are what the model needs most. ``rows_shown`` says how
+    much of each table is left.
+    """
+    shrunk = dict(content)
+    totals = {k: len(v) for k, v in content.items() if isinstance(v, list)}
+    sizes = {k: _json_size(content[k]) for k in totals}
+    # Room for the note and rows_shown, added below.
+    excess = _json_size(content) + 200 + 40 * len(totals) - max_bytes
+    while excess > 0:
+        candidates = [k for k in sizes if len(shrunk[k]) > 1]
+        if not candidates:
+            break
+        key = max(candidates, key=lambda k: sizes[k] / (4 if k == "issues" else 1))
+        shrunk[key] = shrunk[key][: len(shrunk[key]) // 2]
+        before, sizes[key] = sizes[key], _json_size(shrunk[key])
+        excess -= before - sizes[key]
+    shrunk["rows_shown"] = {
+        k: "%d of %d" % (len(shrunk[k]), total)
+        for k, total in totals.items() if len(shrunk[k]) < total
+    }
+    return shrunk
+
+
 def serialize_result(result: ToolResult, max_bytes: Optional[int] = None) -> Tuple[str, bool]:
     """JSON text for the model, cut down (rows/text) until it fits in max_bytes."""
     max_bytes = max_bytes or config.TOOL_MAX_OUTPUT_BYTES
@@ -644,7 +676,9 @@ def serialize_result(result: ToolResult, max_bytes: Optional[int] = None) -> Tup
     if not isinstance(content, dict):
         text = text[: max_bytes - 1]
         return json.dumps(text, ensure_ascii=False), True
-    shrunk = dict(content)
+    # Results with one table ("rows") or one text are cut below; the ones with
+    # several tables would otherwise lose all of them.
+    shrunk = dict(content) if "rows" in content or "text" in content else _shrink_tables(content, max_bytes)
     shrunk["truncated"] = True
     shrunk["note"] = "Output cut to fit the size limit; narrow the filter, request fewer fields or page."
     for _ in range(12):

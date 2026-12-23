@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import sys
 import time
-from typing import Iterator, List, Optional
+from typing import Callable, Iterator, List, Optional
 
 from . import config
 from .decode_as import decode_as_args
@@ -279,6 +279,35 @@ class TsharkTimeoutError(TsharkError):
     pass
 
 
+# What every Wireshark tool prints when the file ends inside a packet: the
+# capture was stopped abruptly, the disk filled up, or it was copied while
+# still being written. Every packet before the cut is fine.
+_CUT_SHORT = "cut short in the middle of a packet"
+
+
+def is_cut_short(stderr: str) -> bool:
+    return _CUT_SHORT in stderr
+
+
+def clean_stderr(stderr: str, pcap_path: str) -> str:
+    """tshark's complaint without the "running as root" notice (always there
+    in Docker) and without the temporary path of the upload."""
+    lines = [line.strip() for line in stderr.splitlines()
+             if line.strip() and not line.startswith("Running as user")]
+    return "\n".join(lines).replace(pcap_path, os.path.basename(pcap_path))[:500]
+
+
+def _exit_error(returncode: int, stderr: str, pcap_path: str) -> TsharkError:
+    if returncode < 0:  # killed by a signal: a bug in tshark, not in the capture
+        return TsharkError(tr(
+            "tshark se cerró de forma inesperada (señal %d) al leer esta captura. Suele ser un "
+            "fallo de esa versión de Wireshark: actualízala y vuelve a probar.",
+            "tshark crashed (signal %d) while reading this capture. It is usually a bug in that "
+            "Wireshark version: update it and try again.") % -returncode)
+    return TsharkError(tr("tshark terminó con código %d: %s", "tshark exited with code %d: %s") % (
+        returncode, clean_stderr(stderr, pcap_path)))
+
+
 def find_tshark() -> Optional[str]:
     env_path = os.environ.get(config.TSHARK_PATH_ENV)
     if env_path:
@@ -360,12 +389,16 @@ def iter_packets(
     display_filter: Optional[str] = None,
     fields: Optional[List[str]] = None,
     decode_as: Optional[List[str]] = None,
+    on_cut_short: Optional[Callable[[], None]] = None,
+    on_oversized: Optional[Callable[[], None]] = None,
 ) -> Iterator[dict]:
     """Stream per-packet field dicts from a single tshark pass.
 
     ``display_filter`` limits the output to matching packets (tshark still
     dissects every packet in order, so TCP analysis stays correct). Closing the
-    generator early kills tshark.
+    generator early kills tshark. A file cut in the middle of a packet yields
+    every packet before the cut and then calls ``on_cut_short``. A packet whose
+    line exceeds MAX_EK_LINE_BYTES is dropped and calls ``on_oversized``.
     """
     timeout_s = timeout_s or config.TSHARK_TIMEOUT_S
     cmd = [tshark_path, "-r", pcap_path, "-n", "-T", "ek"]
@@ -383,6 +416,7 @@ def iter_packets(
     deadline = time.monotonic() + timeout_s
     stderr_parts: List[bytes] = []
     stdout_buffer = b""
+    dropping = False  # inside a line over MAX_EK_LINE_BYTES, until its newline
     selector = selectors.DefaultSelector()
     try:
         assert proc.stdout is not None
@@ -408,15 +442,17 @@ def iter_packets(
                     continue
                 stdout_buffer += chunk
                 if len(stdout_buffer) > MAX_EK_LINE_BYTES and b"\n" not in stdout_buffer:
-                    raise TsharkError(
-                        tr("tshark devolvió una línea JSON superior al límite de 1 MiB.", "tshark returned a JSON line over the 1 MiB limit.")
-                    )
+                    # One monstrous packet must not cost the user the analysis;
+                    # its line is thrown away without ever being held whole.
+                    dropping = True
+                    stdout_buffer = b""
                 while b"\n" in stdout_buffer:
                     raw_line, stdout_buffer = stdout_buffer.split(b"\n", 1)
-                    if len(raw_line) > MAX_EK_LINE_BYTES:
-                        raise TsharkError(
-                            tr("tshark devolvió una línea JSON superior al límite de 1 MiB.", "tshark returned a JSON line over the 1 MiB limit.")
-                        )
+                    if dropping or len(raw_line) > MAX_EK_LINE_BYTES:
+                        dropping = False
+                        if on_oversized is not None:
+                            on_oversized()
+                        continue
                     line = raw_line.decode("utf-8", errors="replace")
                     if '"layers"' not in line:
                         continue
@@ -429,12 +465,11 @@ def iter_packets(
                         yield layers
         returncode = proc.wait(timeout=max(0.1, deadline - time.monotonic()))
         if returncode != 0:
-            raise TsharkError(
-                tr("tshark terminó con código %d: %s", "tshark exited with code %d: %s") % (
-                    returncode,
-                    b"".join(stderr_parts).decode("utf-8", errors="replace").strip()[:500],
-                )
-            )
+            stderr = b"".join(stderr_parts).decode("utf-8", errors="replace")
+            if not is_cut_short(stderr):
+                raise _exit_error(returncode, stderr, pcap_path)
+            if on_cut_short is not None:
+                on_cut_short()
     finally:
         selector.close()
         if proc.poll() is None:

@@ -279,7 +279,7 @@ def test_tls_sessions(client, sample_pcap):
     assert tls["client"] == "10.0.0.1"
     assert tls["server"] == "10.0.0.2"
     assert tls["version"] == "TLS 1.2"        # handshake version 0x0303
-    assert tls["cipher"] == "RSA_AES_128_CBC_SHA"  # 0x002f
+    assert tls["cipher"] is None  # the server rejected the offer: none was agreed
     assert tls["alert"] == "handshake_failure"
 
 
