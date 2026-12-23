@@ -1,7 +1,7 @@
-# Plan de difusión — PcapAnalyzer (v5 · 23-dic-2026)
+# Plan de difusión — PcapAnalyzer (v6 · 23-dic-2026)
 
-**Producto:** PcapAnalyzer 1.8.0 · self-hosted · gratis (0 €) y de código abierto (Apache 2.0)
-**Código y descarga:** https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.8.0
+**Producto:** PcapAnalyzer 1.9.0 · self-hosted · gratis (0 €) y de código abierto (Apache 2.0)
+**Código y descarga:** https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.9.0
 (enlace preferente: Chrome marca la descarga de Gumroad como «peligrosa» y la de GitHub no)
 **Ficha en Gumroad (0 €):** https://sebaandrada6.gumroad.com/l/hspgx
 **Landing (ES/EN):** https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv
@@ -22,7 +22,8 @@ capturas reales con las que afinar los detectores.
 | **LinkedIn, post de novedades** (27 → 51 detectores, lista de novedades desde noviembre) | ☑ Publicado por el dueño el 14-dic-2026, con 3 capturas de la vista guiada/técnica. |
 | **LinkedIn, post de lanzamiento 1.7.0** (`marketing/linkedin.md`) | ☐ Sin confirmar que se haya publicado. Con el post de novedades ya fuera, probablemente sobra; si se usa, que sea para otro público (la versión en inglés). |
 | **r/msp** | ☑ Publicado por el dueño el 15-dic-2026 como comentario en el hilo semanal «Weekly Promo and Webinar Thread» (texto de la 1.7.0). El siguiente, si lo hay, también en el hilo semanal y no antes de una o dos semanas. Lo publica el dueño: Reddit bloquea a Claude (tanto en Chrome como en el navegador integrado). |
-| **Post de la 1.8.0 o 1.8.1** (LinkedIn y r/msp: herramientas de firewall) | ☐ Propuesto para la semana del 11-ene-2027, después de las fiestas. Hay borradores; falta el visto bueno del dueño. Show HN no se repite. |
+| **LinkedIn, post de la 1.9.0** (firewall, dos puntos de captura, avisos con su prueba) | ☑ Publicado por el dueño el 23-dic-2026: un solo post en inglés y castellano, con 3 capturas. Sustituye al que estaba previsto para el 12-ene. |
+| **r/msp, herramientas de firewall** | ☐ Propuesto para la semana del 18-ene-2027, en el hilo semanal. Hay borrador; falta el visto bueno del dueño. |
 | **r/selfhosted** | ☐ Desde el 21-ene-2027 el proyecto cumple tres meses (repo creado el 21-oct-2026). Según una web de terceros, hasta entonces solo cabe en el «New Project Megathread»: leer las reglas en Reddit antes de publicar. |
 | **Wiki de Wireshark, página Tools** | ☐ Pedir permiso de edición con una cuenta de GitLab: https://wiki.wireshark.org/HowToEdit |
 | **r/sysadmin** | Solo respuestas útiles en hilos donde alguien pregunte por análisis de capturas; nada de posts propios. |
@@ -30,17 +31,17 @@ capturas reales con las que afinar los detectores.
 | **Product Hunt** | ☐ Segunda ola, sin fecha. Prepararlo con una semana. |
 
 Los textos aprobados de cada canal están en la carpeta del proyecto (`difusion/*-1.7.0.txt`,
-`difusion/linkedin-es-update.txt`) y en `/Users/sebas/Downloads/` en el Mac. Claude nunca
+`difusion/linkedin-es-update.txt`, `difusion/linkedin-1.9.0/`) y en `/Users/sebas/Downloads/` en el Mac. Claude nunca
 publica en nombre del dueño: le da el texto y él lo publica.
 
 ## 2. Lo que ya está listo
 
 | | |
 |---|---|
-| Paquete 1.8.0 (58 detectores) en GitHub Releases y Gumroad | ☑ 16-dic-2026, sha256 `09af09f3…987c`, descarga de GitHub verificada |
+| Paquete 1.9.0 (58 detectores) en GitHub Releases y Gumroad | ☑ 23-dic-2026, sha256 `ee7be50b…2090`, descarga de GitHub verificada |
 | Ficha de Gumroad a 0 €, con descripción, detalles de versión y portadas | ☑ |
 | Landing bilingüe con «Descargar gratis» apuntando a GitHub Releases | ☑ |
-| Demo web sin registro y sin backend, en la 1.8.0 | ☑ |
+| Demo web sin registro y sin backend, en la 1.9.0 | ☑ |
 | Política de privacidad y aviso legal en la demo (`#privacidad`) | ☑ |
 | `docker compose` probado de punta a punta (`scripts/verify-bundle.sh`) | ☑ en CI |
 | Capturas del producto (`marketing/`, carpeta del proyecto) y vídeo/GIF de 20 s | ☑ |
@@ -61,6 +62,8 @@ publica en nombre del dueño: le da el texto y él lo publica.
   (por defecto), ve los metadatos que devuelven sus herramientas: IPs, MACs, puertos,
   nombres DNS, SNI de TLS y host y ruta HTTP. El contenido de los paquetes, solo si el
   usuario lo permite. No decir «solo un resumen JSON» ni «solo IPs, DNS y puertos».
+- **LinkedIn**: un solo post con los dos idiomas, primero inglés y luego castellano
+  (preferencia del dueño). El límite son 3.000 caracteres para los dos textos juntos.
 - Pedir a conocidos que comenten sirve en LinkedIn, **no** en Hacker News.
 
 ## 4. Material visual

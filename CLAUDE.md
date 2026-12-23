@@ -219,9 +219,10 @@ Patrones que el motor debe detectar, con severidad:
    Ampliación Wi-Fi (1.7.0: 4-way handshake, roaming, velocidad baja,
    canal saturado): umbrales `WIFI_HANDSHAKE_*`, `WIFI_ROAM_*`,
    `WIFI_LOW_RATE_MBPS` y `WIFI_CHANNEL_BUSY_*` también provisionales.
-7. Difusión de la 1.8.x: sin decidir si hay post de LinkedIn o Reddit
-   (r/msp ya se publicó el 2026-12-15 con el texto de la 1.7.0; Show HN no se
-   repite). Estado por canal en `PLAN-DIFUSION.md`.
+7. Difusión: post de LinkedIn de la 1.9.0 publicado el 2026-12-23 (inglés y
+   castellano). Quedan r/msp (semana del 18 de enero) y r/selfhosted (desde el
+   21 de enero), con borrador sin aprobar; Show HN no se repite. Estado por
+   canal en `PLAN-DIFUSION.md`.
 
 ### A tener en cuenta
 
