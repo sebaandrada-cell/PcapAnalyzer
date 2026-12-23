@@ -11,6 +11,7 @@ import re
 import tempfile
 import threading
 import gzip
+import hashlib
 import zlib
 from contextlib import asynccontextmanager
 from typing import Awaitable, Callable, List, Optional
@@ -332,8 +333,12 @@ def _with_keys(tshark_path: str, pcap_path: str, lines: List[str]) -> str:
     return new_path
 
 
-def _save_upload(file: UploadFile) -> str:
-    """Stream the upload to a temp file enforcing size and magic checks."""
+def _save_upload(file: UploadFile, digest: Optional["hashlib._Hash"] = None) -> str:
+    """Stream the upload to a temp file enforcing size and magic checks.
+
+    ``digest`` is fed with the file exactly as it was uploaded, compressed or
+    not, so its hash is the one the user gets from their own copy.
+    """
     max_bytes = config.MAX_UPLOAD_MB * 1024 * 1024
     total = 0
     is_gzip = is_zstd = False
@@ -367,6 +372,8 @@ def _save_upload(file: UploadFile) -> str:
                     detail=tr("El archivo supera el máximo de %d MB.", "The file exceeds the %d MB maximum.") % config.MAX_UPLOAD_MB,
                 )
             tmp.write(chunk)
+            if digest is not None:
+                digest.update(chunk)
         if total == 0:
             raise HTTPException(status_code=400, detail=tr("El archivo está vacío.", "The file is empty."))
         tmp.close()
@@ -415,7 +422,8 @@ def analyze(
         tshark_path = find_tshark()
         if tshark_path is None:
             raise HTTPException(status_code=503, detail=install_instructions())
-        tmp_path = _save_upload(file)
+        digest = hashlib.sha256()
+        tmp_path = _save_upload(file, digest)
         tmp_path = _with_keys(tshark_path, tmp_path, key_lines)
         if principal.auth_mode == "supabase":
             if shared_job_store is None:
@@ -436,6 +444,7 @@ def analyze(
             size_bytes=size_bytes,
             decode_as=rules,
             tls_keys=len(key_lines),
+            sha256=digest.hexdigest(),
         )
         _attach_session(result, principal, tmp_path, filename)
         return result
@@ -469,7 +478,8 @@ def analyze_async(
     if tshark_path is None:
         raise HTTPException(status_code=503, detail=install_instructions())
 
-    tmp_path = _with_keys(tshark_path, _save_upload(file), key_lines)
+    digest = hashlib.sha256()
+    tmp_path = _with_keys(tshark_path, _save_upload(file, digest), key_lines)
     try:
         if principal.auth_mode == "supabase":
             if shared_job_store is None:
@@ -500,6 +510,7 @@ def analyze_async(
                 owner_id=principal.tenant_id,
                 decode_as=rules,
                 tls_keys=len(key_lines),
+                sha256=digest.hexdigest(),
             )
     except JobCapacityError as exc:
         os.unlink(tmp_path)

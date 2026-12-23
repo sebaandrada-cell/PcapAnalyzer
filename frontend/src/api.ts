@@ -9,6 +9,8 @@ export type Severity = 'critical' | 'warning' | 'info'
 export interface FileInfo {
   name: string
   size_bytes: number
+  /** Of the file as uploaded. Missing in the shared queue and in older results. */
+  sha256?: string | null
 }
 
 export interface Summary {
@@ -253,6 +255,19 @@ export interface Issue {
   detail_en?: string | null
   conversation: string | null
   evidence: Record<string, unknown>
+  proof?: IssueProof | null
+}
+
+/** Display filter that shows the issue in Wireshark, already counted by tshark. */
+export interface IssueProof {
+  filter: string
+  frames: number
+  first_frame: number
+  last_frame: number
+  /** The filter covers only the first cases of the issue. */
+  partial: boolean
+  /** tshark command that lists the same frames. */
+  command: string
 }
 
 /** Handle of the investigation session the backend keeps for this analysis. */

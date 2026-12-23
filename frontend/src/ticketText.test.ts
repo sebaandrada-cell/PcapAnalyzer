@@ -105,3 +105,23 @@ test('every ask kind has its text', () => {
     }
   }
 })
+
+test('the proof gives filter and frames, and never a filter that would not work', () => {
+  const sha256 = 'ab'.repeat(32)
+  const proof = { frames: 3, first_frame: 10, last_frame: 42, partial: true, command: '' }
+  const withProof = (filter: string) => ({
+    ...result, file: { ...result.file, sha256 }, issues: [{ ...issues[1], proof: { ...proof, filter } }],
+  }) as AnalysisResult
+  const text = (filter: string, maskInternal: boolean) =>
+    buildTicketText(withProof(filter), { audience: maskInternal ? 'vendor' : 'ticket', format: 'markdown', lang: 'es', symptom: null, maskInternal }, t)
+
+  const plain = text('tcp.stream == 4 && tcp.analysis.retransmission', true)
+  assert.match(plain, /filtro de Wireshark `tcp\.stream == 4 && tcp\.analysis\.retransmission` \(3 tramas, de la 10 a la 42; solo los primeros casos\)/)
+  assert.ok(plain.includes(`**SHA-256:** ${sha256}`))
+  // Private address: shown in our own ticket, left out (not relabelled) for the provider.
+  assert.match(text('ip.addr == 10.0.0.5', false), /`ip\.addr == 10\.0\.0\.5`/)
+  const masked = text('ip.addr == 10.0.0.5', true)
+  assert.ok(!masked.includes('ip.addr'))
+  assert.match(masked, /3 tramas, de la 10 a la 42/)
+  assert.ok(!text(`tcp.stream == 1${' || tcp.stream == 2'.repeat(30)}`, false).includes('…'))
+})

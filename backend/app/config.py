@@ -296,6 +296,9 @@ NETAPP_RATIO = float(os.environ.get("NETAPP_RATIO", 3))     # server time >= 3 x
 # "Decode As" rules sent with the upload (app/decode_as.py)
 MAX_DECODE_AS_RULES = _int_env("MAX_DECODE_AS_RULES", 8)
 MAX_ISSUES = _int_env("MAX_ISSUES", 5000)
+# Issues (worst first) that get a display filter with its frames counted by an
+# extra tshark pass. 0 turns that pass off.
+PROOF_MAX_ISSUES = _int_env("PROOF_MAX_ISSUES", 100)
 TCP_ZERO_WINDOW_MIN_EVENTS = _int_env("TCP_ZERO_WINDOW_MIN_EVENTS", 3)
 # TCP analysis flags (Wireshark "SEQ/ACK analysis"). Counts are per conversation.
 TCP_DUP_ACK_MIN = _int_env("TCP_DUP_ACK_MIN", 5)             # duplicate ACKs -> loss/reorder

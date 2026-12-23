@@ -20,6 +20,7 @@ from .. import __version__, config
 from ..decode_as import parse_rules as parse_decode_as
 from ..detectors import build_issues
 from ..detectors.tls_alerts import _TLS_ALERT_NAMES
+from .proof import attach_proofs
 from .auth import AuthState, track as track_auth
 from .certs import CertInfo, der_from_field, fingerprint, parse_certificate
 from .winauth import WinAuthState, track as track_winauth
@@ -1850,11 +1851,13 @@ def analyze_pcap(
     size_bytes: int,
     decode_as: Optional[List[str]] = None,
     tls_keys: int = 0,
+    sha256: Optional[str] = None,
 ) -> AnalysisResult:
     """Run the full single-pass analysis over a capture file.
 
     ``decode_as`` are validated "Decode As" rules (app/decode_as.py), applied
-    to every tshark pass over this capture.
+    to every tshark pass over this capture. ``sha256`` is the hash of the file
+    the user has, which may not be the one at ``pcap_path``.
     """
     started = time.monotonic()
     state = CaptureState()
@@ -1924,8 +1927,14 @@ def analyze_pcap(
     if len(issues) > config.MAX_ISSUES:
         state.truncated_sections.add("issues")
         issues = issues[:config.MAX_ISSUES]
+    if issues and config.PROOF_MAX_ISSUES:
+        remaining = config.TSHARK_TIMEOUT_S - int(time.monotonic() - started)
+        if remaining >= 5:
+            attach_proofs(issues, tshark_path, pcap_path, original_filename, remaining, decode_as)
+        else:
+            state.truncated_sections.add("proofs")
     result = AnalysisResult(
-        file=FileInfo(name=original_filename, size_bytes=size_bytes),
+        file=FileInfo(name=original_filename, size_bytes=size_bytes, sha256=sha256),
         summary=_build_summary(state),
         protocols=_build_protocols(state),
         time_series=_build_time_series(state),

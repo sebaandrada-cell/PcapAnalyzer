@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { Issue, Severity } from '../api'
 import { issueFilter } from '../issueFilter'
+import { framesText } from '../ticketText'
 import {
   GUIDE_STEPS,
   SEVERITIES,
@@ -232,7 +233,10 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
       {shown.map((issue) => {
         const clickable = issueStreamId(issue) !== null
         const highlighted = highlightedIds?.has(issue.id) ?? false
+        // The packet list understands a small set of fields; the filter to take
+        // to Wireshark is the one the analysis already counted, when there is one.
         const filter = issueFilter(issue)
+        const wiresharkFilter = issue.proof?.filter ?? filter
         const guide = issueGuide(issue.type)
         const family = issueCategory(issue.type)
         const rows = evidenceRows(issue.evidence)
@@ -260,8 +264,8 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
                     {t('issues.showPackets')}
                   </button>
                 )}
-                {filter && (
-                  <button type="button" className="chip small" onClick={() => copyFilter(issue.id, filter)} title={filter}>
+                {wiresharkFilter && (
+                  <button type="button" className="chip small" onClick={() => copyFilter(issue.id, wiresharkFilter)} title={wiresharkFilter}>
                     {copiedId === issue.id ? t('issues.copied') : t('issues.copyFilter')}
                   </button>
                 )}
@@ -299,8 +303,22 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
                   )}
                   <div className="evidence-row">
                     <dt>{t('issues.filterTitle')}</dt>
-                    <dd>{filter ?? <span className="muted">{t('issues.noFilter')}</span>}</dd>
+                    <dd>{wiresharkFilter ?? <span className="muted">{t('issues.noFilter')}</span>}</dd>
                   </div>
+                  {issue.proof && (
+                    <>
+                      <div className="evidence-row">
+                        <dt>{t('issues.proofTitle')}</dt>
+                        <dd>{framesText(issue.proof, t)}</dd>
+                      </div>
+                      {issue.proof.command && (
+                        <div className="evidence-row">
+                          <dt>{t('issues.commandTitle')}</dt>
+                          <dd>{issue.proof.command}</dd>
+                        </div>
+                      )}
+                    </>
+                  )}
                   {rows.map((row) => (
                     <div className="evidence-row" key={row.key}>
                       <dt>{row.key}</dt>

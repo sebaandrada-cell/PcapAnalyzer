@@ -58,6 +58,14 @@ Patrones que el motor debe detectar, con severidad:
 
 Última actualización: 2026-12-23.
 
+### En desarrollo, para la versión siguiente
+
+- **Informe con pruebas** (`app/analysis/proof.py`): cada aviso lleva el filtro
+  de Wireshark que lo muestra, las tramas que salen (contadas por tshark en una
+  pasada `io,stat`) y el comando; el informe, el SHA-256 de la captura subida.
+  Un detector nuevo necesita su filtro en `proof.py` (lo exige
+  `tests/test_proof.py`). Los filtros solo llevan valores validados.
+
 ### Publicado
 
 - **Versión 1.8.1** (commit `95bee07`, PR #128), gratis bajo Apache 2.0.

@@ -66,7 +66,10 @@ AI_VISIBLE: Dict[str, FrozenSet[str]] = {
 # no information.
 AI_HIDDEN: Dict[str, FrozenSet[str]] = {
     "QualityNote": _f("title", "detail", "title_en", "detail_en"),
-    "Issue": _f("title_en", "detail_en"),
+    # The proof is for people: the agent runs its own filters.
+    "Issue": _f("title_en", "detail_en", "proof"),
+    "FileInfo": _f("sha256"),
+    "IssueProof": _f("filter", "frames", "first_frame", "last_frame", "partial", "command"),
 }
 
 

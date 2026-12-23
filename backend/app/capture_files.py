@@ -13,6 +13,7 @@ the bytes are a real capture.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import tempfile
 
@@ -33,6 +34,15 @@ PCAP_MAGICS = {
 # match on the 3-byte prefix for the gzip case.
 GZIP_PREFIX = b"\x1f\x8b\x08"
 ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
+
+
+def file_sha256(path: str) -> str:
+    """SHA-256 of the file as it is on disk (compressed or not)."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 class CaptureFileError(Exception):
