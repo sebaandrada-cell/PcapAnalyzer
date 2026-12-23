@@ -1,6 +1,6 @@
-"""dns., dhcp., tcp., udp., ip., ipv6. and tls.handshake. fields reach the AI
-one by one (allowlist): anything of theirs that is not listed needs the
-"allow packet content" switch."""
+"""Fields of the protocols in FIELD_BY_FIELD reach the AI one by one
+(allowlist): anything of theirs that is not listed needs the "allow packet
+content" switch."""
 import shutil
 import subprocess
 
@@ -33,6 +33,24 @@ CONTENT = [
     "tls.handshake.extensions.session_ticket", "tls.handshake.extensions_key_share_key_exchange",
     "tls.handshake.extensions.cookie", "tls.handshake.cert_url.url", "tls.handshake.certificate",
     "tls.handshake.extension.data", "tls.handshake.dname",
+    # Padding and trailers may hold leftover memory of the sending host.
+    "eth.padding", "eth.trailer",
+    # Bytes copied from the packet or free to use by any extension.
+    "icmp.unused", "icmp.reserved", "icmp.ext", "icmp.ext.data", "icmp.mpls.data", "icmp.mip.content",
+    "icmp.mip.challenge", "icmpv6.data", "icmpv6.unknown_data", "icmpv6.reserved", "icmpv6.nonce",
+    "icmpv6.mldr.mar.auxiliary_data", "icmpv6.opt.nonce", "icmpv6.opt.cga", "icmpv6.opt.rsa.key_hash",
+    "icmpv6.opt.name_x501", "icmpv6.opt.mn.value", "icmpv6.opt.hkr.encrypted_handover_key",
+    "icmpv6.opt.redirected_packet", "icmpv6.rpl.secure.key.source",
+    # A captive portal URL, as in DHCP, and node names asked for by RFC 4620.
+    "icmpv6.opt.captive_portal", "icmpv6.ni.reply.node_name", "icmpv6.ni.query.subject_fqdn",
+    "arp.src.hw", "arp.dst.proto", "arp.src.atm_num_e164", "arp.dst.atm_subaddr",
+    "http.request.line", "http.response.line", "http.request.uri.query", "http.request.uri.query.parameter",
+    # Keys and identities inside certificates: the Windows SID and URIs of a
+    # client certificate name a user or a device.
+    "x509af.Userid", "x509af.encrypted", "x509af.subjectPublicKey", "x509af.extnValue", "x509af.subject",
+    "x509af.rdnSequence", "x509af.issuerUniqueIdentifier", "x509af.subjectUniqueIdentifier",
+    "x509ce.sid", "x509ce.uniformResourceIdentifier", "x509ce.directoryName", "x509ce.rfc822Name",
+    "x509ce.GeneralNames", "x509ce.registeredID", "x509ce.entrustVers",
 ]
 
 # Header fields the agent, its reference notes and the prompts rely on.
@@ -57,7 +75,35 @@ HEADERS = [
     "tls.handshake.extensions_server_name", "tls.handshake.extensions_alpn_str",
     "tls.handshake.extensions.supported_version", "tls.handshake.extension.type", "tls.handshake.ja4",
     "tls.handshake.certificate_length",
+    "eth.src", "eth.dst", "eth.addr", "eth.src_resolved", "eth.src.oui_resolved", "eth.type", "eth.len",
+    "eth.dst.ig", "eth.fcs.status",
+    "arp.opcode", "arp.src.hw_mac", "arp.src.proto_ipv4", "arp.dst.hw_mac", "arp.dst.proto_ipv4",
+    "arp.isgratuitous", "arp.isprobe", "arp.duplicate-address-detected", "arp.duplicate-address-frame",
+    "arp.packet-storm-detected",
+    "icmp.type", "icmp.code", "icmp.mtu", "icmp.redir_gw", "icmp.ident", "icmp.seq", "icmp.resp_in",
+    "icmp.resptime", "icmp.no_resp", "icmp.mpls.label", "icmp.ext.length", "icmp.int_info.name",
+    "icmpv6.type", "icmpv6.code", "icmpv6.mtu", "icmpv6.echo.identifier", "icmpv6.echo.sequence_number",
+    "icmpv6.nd.ns.target_address", "icmpv6.nd.na.flag.s", "icmpv6.nd.ra.flag.m", "icmpv6.nd.ra.router_lifetime",
+    "icmpv6.opt.type", "icmpv6.opt.mtu", "icmpv6.opt.prefix", "icmpv6.opt.prefix.length",
+    "icmpv6.opt.prefix.flag.a", "icmpv6.opt.src_linkaddr", "icmpv6.opt.target_linkaddr", "icmpv6.opt.rdnss",
+    "icmpv6.opt.dnssl", "icmpv6.mld.multicast_address", "icmpv6.mldr.mar.multicast_address",
+    "icmpv6.resptime", "icmpv6.rpl.dio.rank",
+    "http.request.method", "http.request.uri", "http.request.uri.path", "http.request.full_uri",
+    "http.request.version", "http.response.code", "http.response.code.desc", "http.response.phrase",
+    "tls.record.content_type", "tls.record.version", "tls.record.length", "tls.alert_message.desc",
+    "wlan.fc.type_subtype", "wlan.fc.retry", "wlan.fc.protected", "wlan.fc.ds", "wlan.qbss.cu",
+    "wlan.qbss.scount", "wlan_radio.signal_dbm", "wlan_radio.data_rate", "wlan_radio.channel",
+    "wlan_radio.11n.mcs_index", "wlan_radio.11ac.nss", "wlan_radio.duration",
+    "x509af.notBefore", "x509af.notAfter", "x509af.utcTime", "x509af.generalizedTime", "x509af.serialNumber",
+    "x509af.algorithm.id", "x509af.version", "x509ce.dNSName", "x509ce.iPAddress", "x509ce.cA",
+    "x509ce.KeyUsage.keyCertSign", "x509ce.KeyPurposeId", "x509ce.keyIdentifier",
 ]
+
+# Wi-Fi key material the agent may never read, not even with the switch: the
+# 4-way handshake secrets allow an offline attack on the passphrase, and
+# tshark prints the keys themselves when it could derive them.
+NEVER = ["wlan_rsna_eapol.keydes.nonce", "wlan_rsna_eapol.keydes.mic", "wlan_rsna_eapol.keydes.data",
+         "wlan.rsn.ie.pmkid", "wlan.analysis.pmk", "wlan.analysis.tk", "wlan.analysis.gtk"]
 
 
 def test_content_fields_need_the_switch():
@@ -69,10 +115,18 @@ def test_header_fields_stay_readable():
     assert check_fields(HEADERS, False) == []
 
 
+def test_wifi_key_material_is_refused_even_with_the_switch():
+    assert check_fields(NEVER, False) == NEVER
+    assert check_fields(NEVER, True) == NEVER
+
+
 def test_a_field_nobody_listed_is_content():
     # What a future Wireshark adds under these protocols waits for a decision.
     new = ["dns.svcb.svcparam.ech", "tcp.proc.srcpath", "dhcp.option.new_vendor_text", "ip.opt.new_label",
-           "tls.handshake.extensions_new_identity", "udp.proc.srcuname"]
+           "tls.handshake.extensions_new_identity", "udp.proc.srcuname", "eth.new_text", "arp.new_text",
+           "icmp.new_text", "icmpv6.opt.new_text", "http.request.new_text", "http.response.new_text",
+           "tls.record.new_text", "wlan.fc.new_text", "wlan.qbss.new_text", "wlan_radio.new_text",
+           "x509af.new_text", "x509ce.new_text"]
     assert check_fields(new, False) == new
     assert check_fields(new, True) == []
 
@@ -85,11 +139,16 @@ def test_names_that_merely_share_a_prefix_are_not_listed():
 
 def test_filters_follow_the_allowlist():
     for flt in ('dns.txt == "v=spf1"', "ip.reassembled.data", "tcp.proc.srcuname",
-                "dhcp.option.vendor_class_id", "tls.handshake.extensions_srp_username"):
+                "dhcp.option.vendor_class_id", "tls.handshake.extensions_srp_username",
+                "eth.padding == 00:01", "icmp.ext.data", 'x509ce.sid == "S-1-5-21"',
+                'x509ce.uniformResourceIdentifier == "urn:x"'):
         assert check_filter(flt, False), flt
         assert check_filter(flt, True) is None
     for flt in ("dns.flags.rcode != 0 && dns.qry.type == 1", "tcp.analysis.retransmission",
-                "dhcp.option.dhcp == 6", "tls.handshake.type == 1 && ip.ttl < 5", "ipv6.fraghdr.more == 1"):
+                "dhcp.option.dhcp == 6", "tls.handshake.type == 1 && ip.ttl < 5", "ipv6.fraghdr.more == 1",
+                "eth.addr == 02:00:00:00:00:01 && arp.opcode == 2", "icmp.type == 3 && icmp.code == 4",
+                "icmpv6.type == 134", 'http.request.method == "GET"', "http.response.code >= 500",
+                "wlan.fc.retry == 1 && wlan_radio.signal_dbm < -70", "tls.record.version == 0x0301"):
         assert check_filter(flt, False) is None, flt
 
 
@@ -115,6 +174,20 @@ REVIEWED_TEXT_FIELDS = {
     # Address classification and GeoIP lookups (computed locally from the address).
     "ipv6.src_addr_space", "ipv6.src_special_purpose", "ipv6.dst_addr_space", "ipv6.dst_special_purpose",
     "ipv6.addr_space", "ipv6.addr_special_purpose",
+    # MAC addresses with the vendor or local name Wireshark resolves for them.
+    "eth.addr_resolved", "eth.addr.oui_resolved", "eth.src_resolved", "eth.src.oui_resolved",
+    "eth.dst_resolved", "eth.dst.oui_resolved",
+    "icmpv6.opt.linkaddr", "icmpv6.opt.src_linkaddr", "icmpv6.opt.target_linkaddr",
+    # DNS search list of a router advertisement (as in DHCP) and router
+    # interface names in traceroute replies.
+    "icmpv6.opt.dnssl", "icmp.int_info.name", "icmp.int_ident.name",
+    # HTTP request and status line (the query is hidden, see URL_FIELDS).
+    "http.request.method", "http.request.uri", "http.request.uri.path", "http.request.uri.path.segment",
+    "http.request.full_uri", "http.request.version", "http.response.version", "http.response.code.desc",
+    "http.response.phrase",
+    # Certificate dates, serials, key usage bits, key hashes, DNS names and IPs.
+    "x509af.serialNumber", "x509af.utcTime", "x509ce.KeyUsage", "x509ce.SubjectKeyIdentifier",
+    "x509ce.keyIdentifier", "x509ce.authorityCertSerialNumber", "x509ce.dNSName", "x509ce.iPAddress",
     # Flag summaries and handshake fingerprints.
     "tcp.completeness.str", "tcp.flags.str", "tls.handshake.extensions_alpn_str",
     "tls.handshake.extensions_server_name", "tls.handshake.ja3_full", "tls.handshake.ja3",

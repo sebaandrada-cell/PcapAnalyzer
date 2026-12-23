@@ -190,9 +190,13 @@ Patrones que el motor debe detectar, con severidad:
    lo no listado cuenta como contenido. Tapa lo que pasaba antes
    (`ip.reassembled.data`, `tcp.proc.*`, opciones DHCP de fabricante con
    contraseñas, TXT/HINFO/CAA, PSK/SRP de TLS). Los nombres (consultas DNS,
-   SNI, hostname DHCP) siguen visibles, como en el resumen. Quedan con lista
-   negra `eth.`, `icmp.`, `icmpv6.`, `arp.`, `http.request.`,
-   `http.response.`, `tls.record.`, `wlan*`, `x509af.` y `x509ce.`.
+   SNI, hostname DHCP) siguen visibles, como en el resumen. En desarrollo para
+   la versión siguiente, el mismo sistema para el resto: `eth.`, `arp.`,
+   `icmp.`, `icmpv6.`, `http.request.`, `http.response.`, `tls.record.`,
+   `wlan.fc.`, `wlan.qbss.`, `wlan_radio.`, `x509af.` y `x509ce.`. Tapa el
+   relleno de Ethernet, los datos de eco y extensiones ICMP, y el SID, las URI
+   y las claves de los certificados. El resto de `wlan.*` (SSID, claves, PMKID)
+   se rechaza siempre, también con «permitir contenido».
 6. VoIP (PR #87) y Wi-Fi (PR #88): umbrales provisionales (`SIP_*`, `RTP_*`,
    `WIFI_*`) fijados con capturas sintéticas. Recalibrar con una llamada real
    de centralita y con una captura Wi-Fi real en modo monitor (macOS lo
