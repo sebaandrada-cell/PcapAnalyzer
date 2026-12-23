@@ -10,6 +10,7 @@ No forman parte del paquete de venta (`export-ignore`).
 | `03-diagrama-de-flujo-es.jpg` | Conversación SYN→RST en 5 ms con su diagrama de flujo | Artículo técnico, Reddit |
 | `04-diagnostico-modo-demo-es.jpg` | Diagnóstico asistido **en modo demo** (texto sin IA, así lo dice la imagen) | Solo con la aclaración «modo demo»; no presentarlo como IA real |
 | `06-detected-problems-en.jpg` | Lista de problemas en inglés, vista guiada (1.8.0, datos de la demo) | README de GitHub, Reddit |
+| `gumroad/portada-*.png` | Las cuatro portadas de la ficha de Gumroad (1.9.0, 58 detectores); la oscura va primero | Gumroad |
 | `05-panel-en-oscuro.jpg` | Panel principal en inglés y tema oscuro | Reddit, Indie Hackers, Product Hunt |
 
 Regenerar: levantar el backend con `AUTH_MODE=token LLM_DEMO=1`, el frontend con `npm run dev`,
