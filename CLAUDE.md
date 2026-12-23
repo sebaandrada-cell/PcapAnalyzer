@@ -200,7 +200,7 @@ Patrones que el motor debe detectar, con severidad:
 6. VoIP (PR #87) y Wi-Fi (PR #88): umbrales provisionales (`SIP_*`, `RTP_*`,
    `WIFI_*`) fijados con capturas sintéticas. Recalibrar con una llamada real
    de centralita y con una captura Wi-Fi real en modo monitor (macOS lo
-   permite). tshark 4.6 da como un tercio menos de jitter que 4.2.
+   permite). El jitter sale casi igual con tshark 4.2, 4.4 y 4.6.
    Ampliación Wi-Fi (1.7.0: 4-way handshake, roaming, velocidad baja,
    canal saturado): umbrales `WIFI_HANDSHAKE_*`, `WIFI_ROAM_*`,
    `WIFI_LOW_RATE_MBPS` y `WIFI_CHANNEL_BUSY_*` también provisionales.
