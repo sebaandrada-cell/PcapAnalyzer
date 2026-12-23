@@ -8,7 +8,7 @@ Kendi makinenizde çalışır, böylece yakalamalar ağınızdan dışarı çık
 **Ücretsiz ve açık kaynak (Apache 2.0). Durum: beta.**
 
 - Hiçbir şey kurmadan deneyin: <https://pcap-analyzer-seven.vercel.app/#demo>
-- İndirin: <https://sebaandrada6.gumroad.com/l/hspgx> (ücretsiz) veya bu depoyu klonlayın.
+- İndirin: [GitHub Releases](https://github.com/sebaandrada-cell/PcapAnalyzer/releases/latest) (ücretsiz) veya bu depoyu klonlayın.
 
 ## Ne yapar
 
