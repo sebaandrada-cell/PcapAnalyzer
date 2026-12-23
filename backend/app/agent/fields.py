@@ -22,15 +22,68 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     "frame.marked", "frame.ignored", "frame.drop_count", "frame.packet_flags",
     "frame.packet_flags_direction", "frame.packet_flags_reception_type",
     "frame.packet_flags_fcs_length", "frame.packet_flags_crc_error",
-    "eth.", "icmp.", "icmpv6.", "arp.",
-    "http.request.", "http.response.", "http.host", "http.user_agent",
-    "http.content_type", "http.content_length", "tls.record.",
+    "http.host", "http.user_agent", "http.content_type", "http.content_length",
     "tls.alert_message", "_ws.col.", "_ws.expert",
     # The protocols in FIELD_BY_FIELD, one field (or one small subtree) at a
     # time. Any other field of theirs counts as content: reassembled payloads
     # (ip.reassembled.data), the sending process (tcp.proc.*), keys, cookies,
     # PSK identities, free-text records and vendor options a new Wireshark
     # adds stay out until someone lists them here.
+    # Ethernet: addresses, vendor names, type, length and checksum. Not the
+    # padding or trailer: a faulty driver fills them with leftover memory.
+    "eth.dst", "eth.dst_resolved", "eth.src", "eth.src_resolved", "eth.addr", "eth.addr_resolved",
+    "eth.lg", "eth.ig", "eth.src_not_group", "eth.type", "eth.len", "eth.invalid_lentype", "eth.fcs",
+    "eth.fcs_bad", "eth.padding_bad", "eth.stream",
+    # ARP over Ethernet/IPv4 and its analysis. Not the raw or ATM addresses.
+    "arp.hw.type", "arp.hw.size", "arp.proto.type", "arp.proto.size", "arp.opcode",
+    "arp.src.hw_mac", "arp.src.proto_ipv4", "arp.dst.hw_mac", "arp.dst.proto_ipv4",
+    "arp.isgratuitous", "arp.isprobe", "arp.isannouncement", "arp.duplicate-address-detected",
+    "arp.duplicate-address-frame", "arp.seconds-since-duplicate-address-frame",
+    "arp.packet-storm-detected",
+    # ICMP: header, echo matching, MTU, redirects, router advertisements and
+    # the MPLS and interface details traceroute shows. Never echo data,
+    # reserved bytes, unknown extension data or Mobile IP challenges.
+    "icmp.type", "icmp.code", "icmp.checksum", "icmp.checksum_bad", "icmp.ident", "icmp.ident_le",
+    "icmp.seq", "icmp.seq_le", "icmp.mtu", "icmp.pointer", "icmp.redir_gw", "icmp.length",
+    "icmp.num_addrs", "icmp.addr_entry_size", "icmp.lifetime", "icmp.router_address",
+    "icmp.pref_level", "icmp.address_mask", "icmp.originate_timestamp", "icmp.receive_timestamp",
+    "icmp.transmit_timestamp", "icmp.data_time", "icmp.data_time_relative", "icmp.resp_in",
+    "icmp.resp_to", "icmp.resptime", "icmp.no_resp", "icmp.resp_not_found",
+    "icmp.ext.version", "icmp.ext.length", "icmp.ext.class", "icmp.ext.ctype", "icmp.ext.checksum",
+    "icmp.ext.checksum_bad", "icmp.ext.echo", "icmp.mpls.label", "icmp.mpls.exp", "icmp.mpls.s",
+    "icmp.mpls.ttl", "icmp.int_info.role", "icmp.int_info.index", "icmp.int_info.afi",
+    "icmp.int_info.ipv4", "icmp.int_info.ipv6", "icmp.int_info.name", "icmp.int_info.mtu",
+    "icmp.int_ident.name", "icmp.int_ident.index", "icmp.int_ident.ipv4", "icmp.int_ident.ipv6",
+    # ICMPv6: header, echo matching, neighbour discovery with the options a
+    # router or host announces (link-layer address, prefix, MTU, DNS), MLD and
+    # RPL routing. Not echo data, SEND keys and signatures, mobility options,
+    # node information names, the captive portal URL or the redirected packet.
+    "icmpv6.type", "icmpv6.code", "icmpv6.checksum", "icmpv6.checksum_bad", "icmpv6.length",
+    "icmpv6.mtu", "icmpv6.pointer", "icmpv6.echo.identifier", "icmpv6.echo.sequence_number",
+    "icmpv6.data_time", "icmpv6.data_time_relative", "icmpv6.resp_in", "icmpv6.resp_to",
+    "icmpv6.resptime", "icmpv6.no_resp", "icmpv6.resp_not_found", "icmpv6.ext.echo",
+    "icmpv6.nd.ra.cur_hop_limit", "icmpv6.nd.ra.flag", "icmpv6.nd.ra.router_lifetime",
+    "icmpv6.nd.ra.reachable_time", "icmpv6.nd.ra.retrans_timer", "icmpv6.nd.ns.target_address",
+    "icmpv6.nd.na.flag", "icmpv6.nd.na.target_address", "icmpv6.nd.rd.target_address",
+    "icmpv6.rd.na.destination_address", "icmpv6.opt.type", "icmpv6.opt.length",
+    "icmpv6.opt.linkaddr", "icmpv6.opt.src_linkaddr", "icmpv6.opt.target_linkaddr",
+    "icmpv6.opt.linkaddr_eui64", "icmpv6.opt.src_linkaddr_eui64", "icmpv6.opt.target_linkaddr_eui64",
+    "icmpv6.opt.prefix", "icmpv6.opt.mtu", "icmpv6.opt.rdnss", "icmpv6.opt.dnssl",
+    "icmpv6.opt.route_info.flag", "icmpv6.opt.route_lifetime", "icmpv6.opt.efo",
+    "icmpv6.opt.pref64.scaled_lifetime", "icmpv6.opt.pref64.plc", "icmpv6.opt.pref64.prefix",
+    "icmpv6.opt.advertisement_interval", "icmpv6.invalid_option_length",
+    "icmpv6.mld.maximum_response_delay", "icmpv6.mld.maximum_response_code",
+    "icmpv6.mld.multicast_address", "icmpv6.mld.flag", "icmpv6.mld.qqi", "icmpv6.mld.nb_sources",
+    "icmpv6.mld.source_address", "icmpv6.mldr.nb_mcast_records", "icmpv6.mldr.mar.record_type",
+    "icmpv6.mldr.mar.aux_data_len", "icmpv6.mldr.mar.nb_sources",
+    "icmpv6.mldr.mar.multicast_address", "icmpv6.mldr.mar.source_address",
+    "icmpv6.rpl.dis", "icmpv6.rpl.dio", "icmpv6.rpl.dao", "icmpv6.rpl.daoack",
+    # HTTP request and status line; the URL query is hidden (URL_FIELDS).
+    "http.request.method", "http.request.uri", "http.request.full_uri", "http.request.version",
+    "http.response.version", "http.response.code", "http.response.phrase",
+    # TLS record header.
+    "tls.record.content_type", "tls.record.opaque_type", "tls.record.version", "tls.record.length",
+    "tls.record.is_escape", "tls.record.padding_length",
     # IPv4: header, fragments and resolved names (the AI already gets names).
     "ip.version", "ip.hdr_len", "ip.dsfield", "ip.tos", "ip.len", "ip.id", "ip.src", "ip.dst",
     "ip.addr", "ip.src_host", "ip.dst_host", "ip.host", "ip.flags", "ip.frag_offset", "ip.ttl",
@@ -158,23 +211,50 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     "sip.Method", "sip.Status-Code", "sip.Status-Line", "sip.CSeq.method", "sip.resend",
     "rtp.ssrc", "rtp.seq", "rtp.timestamp", "rtp.p_type", "rtp.marker", "rtcp.pt",
     # 802.11 headers and radio data (monitor-mode captures); not the SSID,
-    # which the Info column also repeats (see hide_wlan_names).
-    "wlan.fc.", "wlan.ta", "wlan.ra", "wlan.sa", "wlan.da", "wlan.bssid",
-    "wlan.fixed.reason_code", "wlan.fixed.status_code", "wlan_radio.",
-    "wlan.fixed.auth.alg", "wlan.qbss.",
+    # which the Info column also repeats (see hide_wlan_names). Every other
+    # wlan.* field is refused with the switch on too: some hold the Wi-Fi keys
+    # (wlan.analysis.*) or allow an offline attack on them (PMKID).
+    "wlan.ta", "wlan.ra", "wlan.sa", "wlan.da", "wlan.bssid",
+    "wlan.fixed.reason_code", "wlan.fixed.status_code", "wlan.fixed.auth.alg",
+    "wlan.fc.version", "wlan.fc.type", "wlan.fc.subtype", "wlan.fc.type_subtype", "wlan.fc.extension",
+    "wlan.fc.ds", "wlan.fc.tods", "wlan.fc.fromds", "wlan.fc.frag", "wlan.fc.retry",
+    "wlan.fc.pwrmgt", "wlan.fc.moredata", "wlan.fc.protected", "wlan.fc.order",
+    "wlan.qbss.version", "wlan.qbss.scount", "wlan.qbss.cu", "wlan.qbss.adc",
+    "wlan_radio.phy", "wlan_radio.11a", "wlan_radio.11g", "wlan_radio.11n", "wlan_radio.11ac",
+    "wlan_radio.11ax", "wlan_radio.11be", "wlan_radio.data_rate", "wlan_radio.channel",
+    "wlan_radio.frequency", "wlan_radio.short_preamble", "wlan_radio.signal_percentage",
+    "wlan_radio.signal_db", "wlan_radio.signal_dbm", "wlan_radio.noise_percentage",
+    "wlan_radio.noise_db", "wlan_radio.noise_dbm", "wlan_radio.snr", "wlan_radio.timestamp",
+    "wlan_radio.last_part_of_an_ampdu", "wlan_radio.a_mpdu_delim_crc_error",
+    "wlan_radio.a_mpdu_aggregate_id", "wlan_radio.duration", "wlan_radio.preamble",
+    "wlan_radio.aggregate", "wlan_radio.ifs", "wlan_radio.start_tsf", "wlan_radio.end_tsf",
+    "wlan_radio.zero_len_psdu.type",
     # 4-way handshake message number and flags only: never the nonces, MIC or
     # key data, which allow an offline attack on the WPA passphrase.
     "wlan_rsna_eapol.keydes.msgnr", "wlan_rsna_eapol.keydes.key_info",
     # Certificate headers (validity, serial, algorithms, extensions, DNS names).
     # The names in the subject and issuer (x509sat) count as content: in a
-    # client certificate they name a person or a device.
-    "x509af.", "x509ce.",
+    # client certificate they name a person or a device. So do the Windows SID,
+    # URIs and other alternative names, and the certificate's keys stay out.
+    "x509af.version", "x509af.serialNumber", "x509af.algorithm.id", "x509af.algorithmId",
+    "x509af.extension.id", "x509af.extnId", "x509af.critical", "x509af.notBefore", "x509af.notAfter",
+    "x509af.utcTime", "x509af.generalizedTime", "x509af.thisUpdate", "x509af.nextUpdate",
+    "x509af.revocationDate",
+    "x509ce.id", "x509ce.dNSName", "x509ce.iPAddress", "x509ce.IPAddress.ipv4", "x509ce.IPAddress.ipv6",
+    "x509ce.cA", "x509ce.pathLenConstraint", "x509ce.KeyUsage", "x509ce.KeyPurposeIDs",
+    "x509ce.KeyPurposeId", "x509ce.SubjectKeyIdentifier", "x509ce.keyIdentifier",
+    "x509ce.authorityCertSerialNumber", "x509ce.policyIdentifier", "x509ce.CRLNumber", "x509ce.CRLReason",
+    "x509ce.templateID", "x509ce.templateMajorVersion", "x509ce.templateMinorVersion",
 )
 
 # Protocols (or subtrees) whose fields are allowlisted one by one in
 # ALLOWED_PREFIXES. A field under one of them that is not listed there counts
 # as content: it needs the switch, as a returned value and in a filter.
-FIELD_BY_FIELD: Tuple[str, ...] = ("ip.", "ipv6.", "tcp.", "udp.", "dns.", "dhcp.", "tls.handshake.")
+FIELD_BY_FIELD: Tuple[str, ...] = (
+    "eth.", "arp.", "ip.", "ipv6.", "icmp.", "icmpv6.", "tcp.", "udp.", "dns.", "dhcp.",
+    "http.request.", "http.response.", "tls.record.", "tls.handshake.",
+    "wlan.fc.", "wlan.qbss.", "wlan_radio.", "x509af.", "x509ce.",
+)
 
 # Prefix match: "data" also covers "data.data", "imf." covers every imf field.
 CONTENT_FIELDS: Tuple[str, ...] = (
