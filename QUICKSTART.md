@@ -140,6 +140,7 @@ Puedes ponerlas en el `.env` de la raíz:
 | `EUR_PER_USD` | `0.92` | Cambio para pasar a euros los precios de Anthropic (en dólares) |
 | `PCAPANALYZER_PORT` | `8080` | Puerto de la interfaz web |
 | `MAX_UPLOAD_MB` | `200` | Tamaño máximo de subida |
+| `MAX_ANALYSIS_JSON_MB` | `64` | Tamaño máximo del análisis que la web reenvía para el PDF y la IA |
 | `ANALYZE_WORKERS` | `2` | Análisis en paralelo para capturas grandes |
 
 ## Preguntas frecuentes

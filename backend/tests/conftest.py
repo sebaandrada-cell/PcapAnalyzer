@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -39,7 +40,10 @@ def _relaxed_ip_guards(monkeypatch):
 def sample_pcap() -> Path:
     """Deterministic sample capture, regenerated on every test run."""
     SAMPLE_PCAP.parent.mkdir(parents=True, exist_ok=True)
-    write_pcap(str(SAMPLE_PCAP))
+    # Written aside and renamed: parallel runs (pytest-xdist) share the file.
+    partial = SAMPLE_PCAP.with_suffix(".%d.tmp" % os.getpid())
+    write_pcap(str(partial))
+    os.replace(partial, SAMPLE_PCAP)
     return SAMPLE_PCAP
 
 

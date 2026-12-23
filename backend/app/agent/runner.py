@@ -18,7 +18,7 @@ from typing import Any, Callable, Dict, List, Optional
 from .. import config, pricing
 from ..guards import llm_budget
 from ..llm.client import availability, get_client
-from ..llm.service import AIServiceError, AIUnavailableError
+from ..llm.service import AIServiceError, AIUnavailableError, map_api_error
 from ..sessions import Session, session_store  # noqa: F401  (module attribute; tests swap it)
 from .prompts import INVESTIGATE_SENTINEL, agent_system, investigate_request, limit_reached_note
 from .tools import TOOL_DEFINITIONS, ToolContext, ToolResult, execute_tool, tool_result_block
@@ -192,28 +192,20 @@ def _budget_exhausted_results(tool_uses: List[Any]) -> List[dict]:
     return [tool_result_block(block.id, result) for block in tool_uses]
 
 
-def _map_api_error(exc: Exception) -> Exception:
-    """Most-specific-first mapping of anthropic SDK errors; unknown errors pass through."""
+def _charge_partial(session: Session, stream: Any) -> None:
+    """Charge a call the user stopped halfway: Anthropic bills it all the same.
+
+    The input tokens are known from the first event; the output is what the
+    stream had reported so far, so this can fall a little short.
+    """
     try:
-        import anthropic
-    except Exception:  # pragma: no cover
-        return exc
-    if isinstance(exc, anthropic.AuthenticationError):
-        return AIUnavailableError(
-            "La API de Anthropic rechazó la clave (401). Revisa ANTHROPIC_API_KEY en el backend y reinícialo."
-        )
-    if isinstance(exc, anthropic.PermissionDeniedError):
-        return AIServiceError("La clave de Anthropic no tiene permiso para este modelo (403).", status_code=403)
-    if isinstance(exc, anthropic.RateLimitError):
-        return AIServiceError(
-            "Límite de peticiones de la API de Anthropic alcanzado; inténtalo de nuevo en unos segundos.",
-            status_code=429,
-        )
-    if isinstance(exc, anthropic.APIStatusError):
-        return AIServiceError("Error de la API de Anthropic (%s)." % exc.status_code)
-    if isinstance(exc, anthropic.APIConnectionError):
-        return AIServiceError("No se pudo conectar con la API de Anthropic.")
-    return exc
+        partial = stream.current_message_snapshot
+        usage = _call_usage(partial.usage)
+        model = getattr(partial, "model", None)
+    except Exception:  # nothing received yet: nothing to charge
+        return
+    llm_budget.charge(session.principal_id, usage,
+                      model if isinstance(model, str) and model else config.LLM_MODEL)
 
 
 def run_turn(
@@ -300,12 +292,16 @@ def run_turn(
         pieces: List[str] = []
         try:
             with client.beta.messages.stream(**kwargs) as stream:
-                for delta in stream.text_stream:
-                    pieces.append(delta)
-                    emit(TurnEvent("text", {"delta": delta}))
-                final = stream.get_final_message()
+                try:
+                    for delta in stream.text_stream:
+                        pieces.append(delta)
+                        emit(TurnEvent("text", {"delta": delta}))
+                    final = stream.get_final_message()
+                except TurnCancelled:
+                    _charge_partial(session, stream)
+                    raise
         except Exception as exc:  # translate SDK errors into messages the user can act on
-            raise _map_api_error(exc) from exc
+            raise map_api_error(exc) from exc
         model_calls += 1
         call_usage = _call_usage(final.usage)
         answered_by = getattr(final, "model", None)

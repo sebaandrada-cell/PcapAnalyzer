@@ -9,7 +9,7 @@ import time
 from typing import List, Optional, Tuple
 
 from .. import config
-from ..tshark import find_tshark
+from ..tshark import find_tshark, is_cut_short
 from ..i18n import tr
 
 
@@ -110,7 +110,11 @@ def run_tshark_bounded(
         proc.stdout.close()
         proc.stderr.close()
     if not truncated and proc.returncode != 0:
-        raw = [ln for ln in b"".join(err_parts).decode("utf-8", "replace").splitlines() if ln.strip()]
+        stderr = b"".join(err_parts).decode("utf-8", "replace")
+        if is_cut_short(stderr):
+            # The capture ends inside a packet: the output covers all the others.
+            return b"".join(out_parts).decode("utf-8", "replace"), False
+        raw = [ln for ln in stderr.splitlines() if ln.strip()]
         lines = [ln.strip() for ln in raw]
         # tshark prints the reason on a "tshark: ..." line, then the filter and a
         # caret line pointing at the error; the reason is what helps.

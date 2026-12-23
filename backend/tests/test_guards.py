@@ -71,7 +71,7 @@ def test_middleware_throttles_by_ip_and_caps_body(client, monkeypatch):
 
 def test_oversized_declared_body_rejected(client):
     response = client.post(
-        "/diagnose", content=b"x", headers={"Content-Length": str(50 * 1024 * 1024)}
+        "/diagnose", content=b"x", headers={"Content-Length": str(100 * 1024 * 1024)}
     )
     assert response.status_code == 413
 

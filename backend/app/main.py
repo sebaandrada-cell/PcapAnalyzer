@@ -136,20 +136,6 @@ async def authenticate_api_requests(
     return await call_next(request)
 
 
-# Registered after the auth middleware so it wraps it: errors raised there are
-# already in the language the web app asked for.
-@app.middleware("http")
-async def set_request_language(
-    request: Request,
-    call_next: Callable[[Request], Awaitable[Response]],
-) -> Response:
-    token = set_lang(lang_from_header(request.headers.get("accept-language")))
-    try:
-        return await call_next(request)
-    finally:
-        reset_lang(token)
-
-
 @app.middleware("http")
 async def throttle_and_cap_body(
     request: Request,
@@ -175,13 +161,17 @@ async def throttle_and_cap_body(
             content={"detail": exc.detail},
             headers=exc.headers,
         )
-    # Uploads may be MAX_UPLOAD_MB (+ multipart overhead); everything else is JSON.
+    # Uploads may be MAX_UPLOAD_MB (+ multipart overhead). The web app sends the
+    # whole analysis back for the PDF and the AI diagnosis, and that grows with
+    # the capture. Everything else is small JSON.
     limit = (
         (config.MAX_UPLOAD_MB + 1) * 1024 * 1024
         if path in {"/analyze", "/analyze/async"}
         # Two captures in one request.
         else (2 * config.MAX_UPLOAD_MB + 1) * 1024 * 1024
         if path == "/compare-points"
+        else config.MAX_ANALYSIS_JSON_MB * 1024 * 1024
+        if path in {"/report", "/diagnose", "/query"}
         else 4 * 1024 * 1024
     )
     declared = request.headers.get("content-length")
@@ -193,14 +183,28 @@ async def throttle_and_cap_body(
         if too_big:
             return JSONResponse(
                 status_code=413,
-                content={"detail": "Cuerpo de la solicitud demasiado grande."},
+                content={"detail": tr("Cuerpo de la solicitud demasiado grande.", "The request body is too large.")},
             )
     elif request.method in {"POST", "PUT", "PATCH"}:
         return JSONResponse(
             status_code=411,
-            content={"detail": "Se requiere Content-Length."},
+            content={"detail": tr("Se requiere Content-Length.", "Content-Length is required.")},
         )
     return await call_next(request)
+
+
+# Registered last, so it wraps the two above: the errors they return are already
+# in the language the web app asked for.
+@app.middleware("http")
+async def set_request_language(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    token = set_lang(lang_from_header(request.headers.get("accept-language")))
+    try:
+        return await call_next(request)
+    finally:
+        reset_lang(token)
 
 
 app.add_middleware(
