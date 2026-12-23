@@ -176,6 +176,13 @@ Patrones que el motor debe detectar, con severidad:
   estimación no medida; PR #118).
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
+### En main, sin publicar
+
+- **Dos puntos de captura con paquetes que cierran tshark**: `/compare-points`
+  usa también `app/crash_repair.py`. El paquete apartado se relee solo con las
+  cabeceras (`HEADER_PROTOCOLS` en `two_points.py`) para que no parezca perdido;
+  si tampoco se puede, sale en `unreadable_frames`.
+
 ### Pendiente
 
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de

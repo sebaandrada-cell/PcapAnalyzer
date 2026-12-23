@@ -399,6 +399,7 @@ def iter_packets(
     decode_as: Optional[List[str]] = None,
     on_cut_short: Optional[Callable[[], None]] = None,
     on_oversized: Optional[Callable[[], None]] = None,
+    only_protocols: Optional[List[str]] = None,
 ) -> Iterator[dict]:
     """Stream per-packet field dicts from a single tshark pass.
 
@@ -407,10 +408,13 @@ def iter_packets(
     generator early kills tshark. A file cut in the middle of a packet yields
     every packet before the cut and then calls ``on_cut_short``. A packet whose
     line exceeds MAX_EK_LINE_BYTES is dropped and calls ``on_oversized``.
+    ``only_protocols`` leaves every other dissector off.
     """
     timeout_s = timeout_s or config.TSHARK_TIMEOUT_S
     cmd = [tshark_path, "-r", pcap_path, "-n", "-T", "ek"]
     cmd += decode_as_args(decode_as)
+    if only_protocols:
+        cmd += ["--only-protocols", ",".join(only_protocols)]
     if display_filter:
         cmd += ["-Y", display_filter]
     for name in (fields or FIELDS):

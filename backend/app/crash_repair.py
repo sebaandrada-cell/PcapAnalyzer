@@ -45,14 +45,14 @@ def is_repairable(error: TsharkCrashError) -> bool:
 
 
 def _packets_before_crash(tshark_path: str, pcap_path: str, decode_as: Optional[Sequence[str]],
-                          timeout_s: float) -> Optional[int]:
+                          timeout_s: float, fields: Sequence[str] = FIELDS) -> Optional[int]:
     """Packets dissected before tshark crashed, or None if it did not crash.
 
     ``-l`` flushes after each packet; without it the last ones die in tshark's
     output buffer. Every packet is two lines of ek output (index and layers).
     """
     cmd = [tshark_path, "-r", pcap_path, "-n", "-l", "-T", "ek"] + decode_as_args(decode_as)
-    for name in FIELDS:
+    for name in fields:
         cmd += ["-e", name]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     expired = threading.Event()
@@ -110,10 +110,27 @@ def _blank_frame(editcap: str, mergecap: str, source: str, target: str, frame: i
     return cut
 
 
-def repair(tshark_path: str, pcap_path: str,
-           decode_as: Optional[Sequence[str]] = None) -> Optional[RepairedCapture]:
+def extract_frame(tshark_path: str, pcap_path: str, frame: int, timeout_s: float) -> Optional[str]:
+    """A temporary capture with only ``frame``, whole; the caller deletes it."""
+    editcap = find_editcap(tshark_path)
+    if editcap is None:
+        return None
+    fd, path = tempfile.mkstemp(suffix=".pcapng")
+    os.close(fd)
+    try:
+        _run([editcap, "-r", pcap_path, path, "%d" % frame], timeout_s)
+        return path
+    except (OSError, subprocess.SubprocessError):
+        os.unlink(path)
+        return None
+
+
+def repair(tshark_path: str, pcap_path: str, decode_as: Optional[Sequence[str]] = None,
+           fields: Sequence[str] = FIELDS) -> Optional[RepairedCapture]:
     """A copy of the capture tshark can read, or None when there is no way.
 
+    ``fields`` are the ones the failed pass asked for: which dissectors run in
+    full, and so which packets crash, can depend on them.
     Gives up after TSHARK_MAX_CRASH_PACKETS packets or TSHARK_TIMEOUT_S seconds.
     """
     editcap = find_editcap(tshark_path)
@@ -128,7 +145,7 @@ def repair(tshark_path: str, pcap_path: str,
         cut = False
         while True:
             before = _packets_before_crash(tshark_path, current, decode_as,
-                                           deadline - time.monotonic())
+                                           deadline - time.monotonic(), fields)
             if before is None:
                 break
             frame = before + 1

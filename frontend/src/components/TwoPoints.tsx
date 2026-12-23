@@ -32,6 +32,22 @@ function OnlyList({ rows, title }: { rows: TwoPointOnlyFlow[]; title: string }) 
   )
 }
 
+function Unreadable({ result }: { result: TwoPointResult }) {
+  const { t } = useSettings()
+  return (
+    <>
+      {(['A', 'B'] as const).map((point) => {
+        const frames = (point === 'A' ? result.point_a : result.point_b).unreadable_frames
+        return frames.length > 0 && (
+          <p key={point} className="capture-guide-invalid">
+            {t('twoPoints.unreadable', { point, frames: frames.join(', ') })}
+          </p>
+        )
+      })}
+    </>
+  )
+}
+
 function Result({ result }: { result: TwoPointResult }) {
   const { t } = useSettings()
   if (result.offset_method === 'none') {
@@ -151,6 +167,7 @@ export default function TwoPoints({ currentFile }: { currentFile: File | null })
       )}
       <p className="capture-guide-intro">{t('twoPoints.tips')}</p>
       {error && <p className="capture-guide-invalid" role="alert">{error}</p>}
+      {result && <Unreadable result={result} />}
       {result && <Result result={result} />}
     </details>
   )
