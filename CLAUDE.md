@@ -58,29 +58,25 @@ Patrones que el motor debe detectar, con severidad:
 
 Última actualización: 2026-12-23.
 
-### Preparado, sin publicar
-
-- **Versión 1.8.1** (rama `claude/project-thread-ssh2dg`): los PR #118 a #126
-  más 12 arreglos salidos de pasar por la app unas 2.500 capturas públicas de
-  Wireshark y capturas medianas. Sin detectores nuevos (58) y
-  `verify-bundle.sh` sigue en 25 comprobaciones. Fusionar la rama despliega la
-  demo de Vercel; publicar necesita el OK del dueño. Tests en
-  `backend/tests/test_robustness_181.py`.
-  - Análisis: capturas cortadas a mitad de paquete (antes, error 422), un
-    paquete gigante ya no aborta el análisis, TLS 1.3 ya no sale como 1.2, y
-    dentro de un túnel (GRE, VXLAN, 6in4) DNS, UDP, HTTP y TLS se atribuyen a
-    los equipos y no a los gateways.
-  - Avisos: DNS sin respuesta/lento y handshakes lentos, uno por servidor.
-  - IA: `capture_overview` llegaba vacío desde unas 150 conexiones; filtro
-    inválido en la demo; mensaje claro sin saldo; una respuesta cancelada
-    cuenta para el tope; precios de Opus 5.6 y Sonnet 5.6.
-  - API: PDF e IA daban 413 en capturas medianas (`MAX_ANALYSIS_JSON_MB`, 64);
-    los 429/413/411 salen en el idioma de la web.
-
 ### Publicado
 
-- **Versión 1.8.0** (commit `8cca407`, fusionada en main con el PR #115), gratis
-  bajo Apache 2.0. Paquete `pcapanalyzer-1.8.0.tar.gz`, sha256
+- **Versión 1.8.1** (commit `95bee07`, PR #128), gratis bajo Apache 2.0.
+  Paquete `pcapanalyzer-1.8.1.tar.gz`, sha256
+  `04aed218a5326b5232d6554dc3a1532141994a1d6ca66e4604dc7a051f617d93`
+  (854238 bytes, construido en el Mac; descarga de GitHub verificada el
+  2026-12-23). El gzip del Mac se reproduce en Linux con zlib nivel 9
+  (cabecera XFL=2, OS=3): da los mismos bytes.
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.8.1
+  - Demo en 1.8.1 y ficha de Gumroad (descripción y versión) comprobadas en
+    las páginas públicas el 2026-12-23. El archivo de Gumroad lo sube el dueño.
+- Novedades de la 1.8.1 (PR #118 a #128; 58 detectores, 25 comprobaciones):
+  topes de IA en euros, lista blanca de lo que ve la IA, IP real solo tras
+  proxies de confianza y 12 arreglos salidos de unas 2.500 capturas públicas
+  de Wireshark (`backend/tests/test_robustness_181.py`): capturas cortadas,
+  paquetes gigantes, TLS 1.3, extremos dentro de túneles, un aviso por
+  servidor en DNS y handshakes lentos, resumen de la IA y PDF en capturas
+  medianas (`MAX_ANALYSIS_JSON_MB`).
+- Versión 1.8.0 (commit `8cca407`, PR #115). Paquete `pcapanalyzer-1.8.0.tar.gz`, sha256
   `09af09f365d53dc8ba3a19d799146d54f0197d7462c4b1d34a1609bdbf23987c`
   (829381 bytes, construido en el Mac; descarga de GitHub verificada el
   2026-12-16). Un build en Linux da otro sha256 del `.tar.gz` porque su gzip
@@ -168,14 +164,14 @@ Patrones que el motor debe detectar, con severidad:
    capturas reales de FortiGate/GRE.
 4. RADIUS/EAP (publicado en la 1.5.8): revisar los umbrales provisionales con
    capturas de ClearPass/NPS.
-5. Auditoría: los tres puntos medios están en main y van en la 1.8.1 (PR #120 IP
+5. Auditoría: los tres puntos medios publicados en la 1.8.1 (PR #120 IP
    del rate limit con `TRUSTED_PROXIES`; PR #121 tope diario de IA en euros,
    `LLM_MAX_EUR_PER_DAY` 2 € y `_GLOBAL` 10 € (bajados a petición de sebastian), con `app/pricing.py`
    sincronizada con `frontend/src/pricing.ts`; PR #122 lista blanca de lo que
    ve la IA, `app/ai_visible.py`, Info por `INFO_PROTOCOLS` y `frame.*` campo
    a campo). Lista blanca campo a campo también para `ip.`, `ipv6.`, `tcp.`,
    `udp.`, `dns.`, `dhcp.` y `tls.handshake.` (`FIELD_BY_FIELD` en
-   `app/agent/fields.py`, PR #125, va en la 1.8.1):
+   `app/agent/fields.py`, PR #125, en la 1.8.1):
    lo no listado cuenta como contenido. Tapa lo que pasaba antes
    (`ip.reassembled.data`, `tcp.proc.*`, opciones DHCP de fabricante con
    contraseñas, TXT/HINFO/CAA, PSK/SRP de TLS). Los nombres (consultas DNS,
@@ -189,7 +185,7 @@ Patrones que el motor debe detectar, con severidad:
    Ampliación Wi-Fi (1.7.0: 4-way handshake, roaming, velocidad baja,
    canal saturado): umbrales `WIFI_HANDSHAKE_*`, `WIFI_ROAM_*`,
    `WIFI_LOW_RATE_MBPS` y `WIFI_CHANNEL_BUSY_*` también provisionales.
-7. Difusión de la 1.8.0: sin decidir si hay post de LinkedIn o Reddit
+7. Difusión de la 1.8.x: sin decidir si hay post de LinkedIn o Reddit
    (r/msp ya se publicó el 2026-12-15 con el texto de la 1.7.0; Show HN no se
    repite). Estado por canal en `PLAN-DIFUSION.md`.
 
