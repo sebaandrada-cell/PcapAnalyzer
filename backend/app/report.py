@@ -24,6 +24,7 @@ from reportlab.platypus import (
 )
 
 from . import __version__
+from .analysis.proof import frames_text
 from .models import AnalysisResult
 
 _SEVERITY_LABEL = {
@@ -81,6 +82,11 @@ def _styles():
                                textColor=_INK, leading=13),
         "detail": ParagraphStyle("detail", parent=base["Normal"], fontSize=9,
                                  textColor=_MUTED, leading=12, spaceAfter=2.5 * mm),
+        "detail_with_proof": ParagraphStyle("detail_with_proof", parent=base["Normal"], fontSize=9,
+                                            textColor=_MUTED, leading=12, spaceAfter=0.8 * mm),
+        "proof": ParagraphStyle("proof", parent=base["Normal"], fontSize=8,
+                                textColor=_MUTED, leading=10.5, leftIndent=4 * mm,
+                                spaceAfter=3 * mm),
         "cell": ParagraphStyle("cell", parent=base["Normal"], fontSize=8.5,
                                textColor=_INK, leading=11),
         "footer": ParagraphStyle("footer", parent=base["Normal"], fontSize=8,
@@ -213,6 +219,9 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
            datetime.now().strftime(T("%d/%m/%Y %H:%M", "%Y-%m-%d %H:%M")), __version__),
         styles["meta"],
     ))
+    if analysis.file.sha256:
+        flow.append(Paragraph(T("SHA-256 de la captura: %s", "SHA-256 of the capture: %s")
+                              % _esc(analysis.file.sha256), styles["meta"]))
 
     flow.append(Paragraph(T("Resumen", "Summary"), styles["h2"]))
     flow.append(_table([
@@ -249,7 +258,28 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
                 severity,
             ))
             flow.append(Paragraph(
-                _esc((issue.detail_en or issue.detail) if en else issue.detail), styles["detail"]))
+                _esc((issue.detail_en or issue.detail) if en else issue.detail),
+                styles["detail_with_proof" if issue.proof else "detail"]))
+            if issue.proof:
+                flow.append(Paragraph(
+                    "%s: %s<br/>%s" % (T("Filtro de Wireshark", "Wireshark filter"),
+                                       _esc(issue.proof.filter), _esc(frames_text(issue.proof, lang))),
+                    styles["proof"]))
+        if any(issue.proof for issue in analysis.issues):
+            flow.append(Paragraph(T("Cómo comprobar estos avisos", "How to check these problems"), styles["h2"]))
+            flow.append(Paragraph(
+                T("Abre la misma captura en Wireshark y pega el filtro de cada aviso en la barra de "
+                  "filtros: deben salir las tramas indicadas. %s",
+                  "Open the same capture in Wireshark and paste each filter into the filter bar: the "
+                  "frames listed should appear. %s")
+                % (T("El SHA-256 de la primera página permite confirmar que es el mismo archivo.",
+                     "The SHA-256 on the first page confirms it is the same file.")
+                   if analysis.file.sha256 else ""), styles["body"]))
+            if analysis.decode_as:
+                flow.append(Paragraph(
+                    T("El análisis usó estas reglas de «Decode As», que también hay que aplicar: %s",
+                      "The analysis used these Decode As rules, which must be applied too: %s")
+                    % _esc(", ".join(analysis.decode_as)), styles["body"]))
 
     if diagnosis and re.search(r"(?m)^#{1,6}\s", diagnosis):
         flow.append(Paragraph(T("Investigación asistida por IA", "AI-assisted investigation"), styles["h2"]))

@@ -246,7 +246,7 @@ class LocalCaptures:
             severities[issue.severity] = severities.get(issue.severity, 0) + 1
         return {
             "capture_id": capture_id,
-            "file": analysis.file.model_dump(),
+            "file": analysis.file.model_dump(exclude={"sha256"}),
             "summary": analysis.summary.model_dump(),
             "capture_quality": analysis.capture_quality.model_dump(
                 exclude={"notes": {"__all__": {"title", "detail"}}}),

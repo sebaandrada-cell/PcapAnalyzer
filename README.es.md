@@ -233,7 +233,7 @@ modelo. `--root` limita las carpetas legibles. Necesita Python 3.10+ y
 
 ### Informe PDF y capturas grandes (Fase 4)
 
-- `POST /report` — genera un **informe PDF** en el idioma de la interfaz (ES/EN) (resumen, problemas con severidad, diagnóstico IA si se generó, protocolos, top talkers, conversaciones, túneles) listo para entregar a un cliente. En la UI: botón "⇩ Exportar informe" de la cabecera.
+- `POST /report` — genera un **informe PDF** en el idioma de la interfaz (ES/EN) (resumen, problemas con severidad, diagnóstico IA si se generó, protocolos, top talkers, conversaciones, túneles) listo para entregar a un cliente. Cada problema lleva el filtro de Wireshark que lo muestra y las tramas que salen con él, y la cabecera, el SHA-256 de la captura tal como se subió: quien reciba el informe puede comprobarlo con su copia. En la UI: botón "⇩ Exportar informe" de la cabecera.
 - `POST /analyze/async` + `GET /jobs/{id}` — análisis en segundo plano para capturas grandes; la UI lo usa automáticamente para archivos de más de 20 MB. En modo `token`, se ejecuta en un pool local; en modo Supabase, el estado y el worker se comparten mediante Postgres/Storage.
 
 ### Autenticación, cuotas y límites (modo `token`)
@@ -244,7 +244,7 @@ Todos los endpoints excepto `GET /health` requieren `Authorization: Bearer <toke
 
 Cuotas predeterminadas por token: 30 solicitudes/minuto para operaciones de análisis, IA e informes (las consultas de estado del trabajo no consumen esa cuota) y hasta 2 análisis concurrentes. La cola global admite hasta 4 trabajos en espera, con hasta 1 GiB combinado de capturas pendientes, y rechaza nuevas solicitudes con `429` cuando se llena. Se conservan como máximo 20 resultados asíncronos (`MAX_RETAINED_JOBS`). `MAX_UPLOAD_MB` limita la subida comprimida y `MAX_DECOMPRESSED_MB` limita el tamaño expandido de archivos gzip y zstd.
 
-El motor aplica límites por sección (`MAX_CONVERSATIONS`, `MAX_TRACKED_TALKERS`, `MAX_TIME_SERIES_BUCKETS`, `MAX_DNS_TRANSACTIONS`, `MAX_HTTP_REQUESTS`, `MAX_TLS_SESSIONS`, `MAX_TLS_ALERTS`, `MAX_FRAGMENT_GROUPS`, `MAX_DHCP_TRANSACTIONS`, `MAX_ARP_CLAIMS`, `MAX_ARP_STORM_SENDERS`, `MAX_ARP_STORM_TARGETS` y `MAX_ISSUES`). Si alcanza uno, `meta.truncated_sections` lo identifica y el dashboard avisa que esos resultados son parciales. Estos topes de memoria siguen configurados por proceso; Supabase comparte identidad, cuotas de API, acceso a trabajos, almacenamiento temporal y cola de análisis entre réplicas.
+El motor aplica límites por sección (`MAX_CONVERSATIONS`, `MAX_TRACKED_TALKERS`, `MAX_TIME_SERIES_BUCKETS`, `MAX_DNS_TRANSACTIONS`, `MAX_HTTP_REQUESTS`, `MAX_TLS_SESSIONS`, `MAX_TLS_ALERTS`, `MAX_FRAGMENT_GROUPS`, `MAX_DHCP_TRANSACTIONS`, `MAX_ARP_CLAIMS`, `MAX_ARP_STORM_SENDERS`, `MAX_ARP_STORM_TARGETS` y `MAX_ISSUES`). El filtro de comprobación se calcula para los primeros `PROOF_MAX_ISSUES` problemas (100, los más graves primero) con una pasada más de `tshark`; con `0` se desactiva. Si alcanza uno, `meta.truncated_sections` lo identifica y el dashboard avisa que esos resultados son parciales. Estos topes de memoria siguen configurados por proceso; Supabase comparte identidad, cuotas de API, acceso a trabajos, almacenamiento temporal y cola de análisis entre réplicas.
 
 ## Uso
 

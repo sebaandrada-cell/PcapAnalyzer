@@ -21,6 +21,9 @@ Severity = Literal["critical", "warning", "info"]
 class FileInfo(BaseModel):
     name: str
     size_bytes: int
+    # Of the file as the user has it (before decompressing it or adding TLS
+    # keys). None when the analysis did not see that file.
+    sha256: Optional[str] = None
 
 
 class Summary(BaseModel):
@@ -355,6 +358,18 @@ class Tunnel(BaseModel):
     handshakes: int = 0      # answered handshakes seen (IKE init, WireGuard, OpenVPN)
 
 
+class IssueProof(BaseModel):
+    """How anyone can check an issue on the same capture (analysis/proof.py)."""
+
+    filter: str  # Wireshark display filter
+    frames: int  # frames it matches
+    first_frame: int
+    last_frame: int
+    # True when the filter covers only the first conversations of the issue.
+    partial: bool = False
+    command: str = ""  # tshark command that lists those frames
+
+
 class Issue(BaseModel):
     """Common output of every detector (see CLAUDE.md conventions)."""
 
@@ -368,6 +383,7 @@ class Issue(BaseModel):
     detail_en: Optional[str] = None
     conversation: Optional[str] = None
     evidence: Dict[str, object] = Field(default_factory=dict)
+    proof: Optional[IssueProof] = None
 
 
 class SessionInfo(BaseModel):

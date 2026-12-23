@@ -29,7 +29,8 @@ from typing import Dict, List, Optional, Sequence
 
 from . import __version__, config
 from .analysis import analyze_pcap
-from .capture_files import CaptureFileError, ZSTD_MAGIC, decompress_zstd, looks_like_capture
+from .analysis.proof import frames_text
+from .capture_files import CaptureFileError, ZSTD_MAGIC, decompress_zstd, file_sha256, looks_like_capture
 from .decode_as import DecodeAsError, parse_rules as parse_decode_as
 from .i18n import use_lang
 from .models import AnalysisResult, Issue
@@ -50,6 +51,8 @@ _TEXT = {
         "title": "Análisis de {name}",
         "window": "Ventana",
         "packets": "{count} paquetes",
+        "sha256": "SHA-256",
+        "proof": "Filtro",
         "quality": "Calidad de la captura",
         "verdict": {"good": "buena", "fair": "con matices", "poor": "limitada"},
         "findings": "Avisos",
@@ -66,6 +69,8 @@ _TEXT = {
         "title": "Analysis of {name}",
         "window": "Window",
         "packets": "{count} packets",
+        "sha256": "SHA-256",
+        "proof": "Filter",
         "quality": "Capture quality",
         "verdict": {"good": "good", "fair": "with caveats", "poor": "limited"},
         "findings": "Findings",
@@ -156,6 +161,8 @@ def render_text(analysis: AnalysisResult, lang: str, limit: int, markdown: bool)
         else _duration(analysis.summary.duration_seconds)
     window += " · " + words["packets"].format(count=analysis.summary.packets)
     lines.append(("**%s:** %s" if markdown else "%s: %s") % (words["window"], window))
+    if analysis.file.sha256:
+        lines.append(("**%s:** %s" if markdown else "%s: %s") % (words["sha256"], analysis.file.sha256))
     verdict = words["verdict"].get(analysis.capture_quality.verdict, analysis.capture_quality.verdict)
     lines.append(("**%s:** %s" if markdown else "%s: %s") % (words["quality"], verdict))
     lines.append("")
@@ -172,6 +179,10 @@ def render_text(analysis: AnalysisResult, lang: str, limit: int, markdown: bool)
             head += " — " + ("`%s`" % conversation.replace("`", "'") if markdown else conversation)
         lines.append(head)
         lines.append("  " + esc(_detail(issue, lang)))
+        if issue.proof:
+            # Built by the analysis from checked values, so it needs no escaping.
+            shown_filter = "`%s`" % issue.proof.filter if markdown else issue.proof.filter
+            lines.append("  %s: %s (%s)" % (words["proof"], shown_filter, frames_text(issue.proof, lang)))
     if len(shown) < len(issues):
         lines.append(words["more"].format(count=len(issues) - len(shown)))
     lines.append("")
@@ -218,7 +229,8 @@ def analyze_file(tshark: str, path: str, decode_as: Sequence[str], lang: str) ->
             except CaptureFileError as exc:
                 raise CliError(exc.en if lang == "en" else exc.es)
         with use_lang(lang):
-            return analyze_pcap(tshark, temp_path or real, os.path.basename(real), size, decode_as=rules)
+            return analyze_pcap(tshark, temp_path or real, os.path.basename(real), size,
+                                decode_as=rules, sha256=file_sha256(real))
     except TsharkTimeoutError:
         raise CliError(words["timeout"])
     except TsharkError:

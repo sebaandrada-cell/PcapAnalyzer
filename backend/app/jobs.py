@@ -61,7 +61,8 @@ class JobStore:
     def submit(self, tshark_path: str, pcap_path: str, filename: str,
                size_bytes: int, owner_id: str,
                decode_as: Optional[List[str]] = None,
-               tls_keys: int = 0) -> Job:
+               tls_keys: int = 0,
+               sha256: Optional[str] = None) -> Job:
         job = Job(
             id=uuid.uuid4().hex,
             filename=filename,
@@ -97,7 +98,7 @@ class JobStore:
                 # language the upload asked for.
                 self._executor.submit(contextvars.copy_context().run, self._run, job,
                                       tshark_path, pcap_path, filename, size_bytes,
-                                      list(decode_as or ()), tls_keys)
+                                      list(decode_as or ()), tls_keys, sha256)
             except Exception:
                 del self._jobs[job.id]
                 raise
@@ -114,7 +115,8 @@ class JobStore:
     def _run(self, job: Job, tshark_path: str, pcap_path: str,
              filename: str, size_bytes: int,
              decode_as: Optional[List[str]] = None,
-             tls_keys: int = 0) -> None:
+             tls_keys: int = 0,
+             sha256: Optional[str] = None) -> None:
         with self._lock:
             job.status = "running"
         result: Optional[AnalysisResult] = None
@@ -125,6 +127,7 @@ class JobStore:
                 original_filename=filename, size_bytes=size_bytes,
                 decode_as=decode_as,
                 tls_keys=tls_keys,
+                sha256=sha256,
             )
             self._attach_session(result, job.owner_id, pcap_path, filename)
         except Exception as exc:

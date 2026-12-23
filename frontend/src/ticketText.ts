@@ -8,7 +8,7 @@
 // trusted: control characters are removed, and in Markdown the characters that
 // would turn into links, HTML or table cells are escaped.
 // Pure module: `node --test src/ticketText.test.ts`.
-import type { AnalysisResult, Issue, Severity, TcpConversation } from './api.ts'
+import type { AnalysisResult, Issue, IssueProof, Severity, TcpConversation } from './api.ts'
 import { isPrivateIp } from './hostOutput.ts'
 import { GUIDE_STEPS, evidenceRows, issueGuide, type Guide } from './issueGuide.ts'
 import { sortForSymptom, symptomRelevance, type Symptom } from './symptoms.ts'
@@ -150,6 +150,28 @@ function conversationMetrics(conv: TcpConversation, t: Translate): string {
   return parts.join(', ')
 }
 
+/** "42 tramas, de la 10 a la 93", also used by the issue list. */
+export function framesText(proof: IssueProof, t: Translate): string {
+  const text = proof.frames === 1
+    ? t('issues.proofFrame', { first: proof.first_frame })
+    : t('issues.proofFrames', { count: proof.frames, first: proof.first_frame, last: proof.last_frame })
+  return proof.partial ? `${text}; ${t('issues.proofPartial')}` : text
+}
+
+/**
+ * Filter and frames of an issue. A filter that would not work once pasted is
+ * left out (cut by length, or with its private addresses replaced by labels):
+ * the frame numbers are still enough to find the packets.
+ */
+function proofText(issue: Issue, opts: TicketOptions, t: Translate, w: Writer): string | null {
+  if (!issue.proof) return null
+  const { filter } = issue.proof
+  const masked = opts.maskInternal && maskPrivateIps(filter, new Map()) !== filter
+  const frames = framesText(issue.proof, t)
+  if (masked || oneLine(filter) !== filter) return frames
+  return `${t('ticket.filter')} ${w.code(filter)} (${frames})`
+}
+
 function captureLine(result: AnalysisResult, w: Writer, t: Translate): string {
   const parts = [w.v(result.file.name)]
   const start = utcStamp(result.summary.start_time_epoch)
@@ -165,6 +187,7 @@ function ticketBody(result: AnalysisResult, ranked: Issue[], opts: TicketOptions
   w.heading(t('ticket.titleTicket'))
   if (symptom) w.field(t('ticket.symptom'), t(`symptoms.${symptom}.label`))
   w.field(t('ticket.capture'), captureLine(result, w, t))
+  if (result.file.sha256) w.field('SHA-256', w.v(result.file.sha256))
 
   const top = ranked[0]
   w.heading(t('ticket.cause'), 3)
@@ -184,6 +207,8 @@ function ticketBody(result: AnalysisResult, ranked: Issue[], opts: TicketOptions
       if (issue.conversation) parts.push(w.code(oneLine(issue.conversation)))
       const evidence = evidenceSummary(issue)
       if (evidence) parts.push(w.v(evidence))
+      const proof = proofText(issue, opts, t, w)
+      if (proof) parts.push(proof)
       w.item(parts.join(' — '))
     }
     if (ranked.length > TICKET_MAX_EVIDENCE) w.para(t('ticket.more', { count: ranked.length - TICKET_MAX_EVIDENCE }))
@@ -209,6 +234,7 @@ function vendorBody(result: AnalysisResult, ranked: Issue[], opts: TicketOptions
     ? `${start} → ${end} (${duration(result.summary.duration_seconds)})`
     : duration(result.summary.duration_seconds))
   w.field(t('ticket.capture'), captureLine(result, w, t))
+  if (result.file.sha256) w.field('SHA-256', w.v(result.file.sha256))
 
   const location = result.network_location
   const point: string[] = []
@@ -238,6 +264,8 @@ function vendorBody(result: AnalysisResult, ranked: Issue[], opts: TicketOptions
       const evidence = evidenceSummary(issue)
       if (evidence) parts.push(w.v(evidence))
     }
+    const proof = proofText(issue, opts, t, w)
+    if (proof) parts.push(proof)
     w.item(parts.join(' — '))
   }
 
