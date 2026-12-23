@@ -398,7 +398,7 @@ class SessionInfo(BaseModel):
 class QualityNote(BaseModel):
     """One limitation of the capture itself (not a network problem)."""
 
-    code: str  # duplicate_frames | one_way | capture_drops | truncated_frames | midstream | malformed_packets | cut_short
+    code: str  # duplicate_frames | one_way | capture_drops | truncated_frames | midstream | malformed_packets | cut_short | tshark_crash
     severity: Literal["info", "warning"]
     title: str
     detail: str

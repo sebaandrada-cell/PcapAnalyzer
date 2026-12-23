@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import shutil
 import tempfile
 import threading
 import gzip
@@ -445,6 +446,8 @@ def analyze(
             decode_as=rules,
             tls_keys=len(key_lines),
             sha256=digest.hexdigest(),
+            # The session must keep the copy tshark can read.
+            on_repaired=lambda path: shutil.move(path, tmp_path),
         )
         _attach_session(result, principal, tmp_path, filename)
         return result

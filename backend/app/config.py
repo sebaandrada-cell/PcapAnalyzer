@@ -35,6 +35,9 @@ MAX_DECOMPRESSED_MB = _int_env("MAX_DECOMPRESSED_MB", 500)
 # under 40 MB.
 MAX_ANALYSIS_JSON_MB = _int_env("MAX_ANALYSIS_JSON_MB", 64)
 TSHARK_TIMEOUT_S = _int_env("TSHARK_TIMEOUT_S", 300)
+# Packets that make tshark itself crash are left out and the rest is analysed
+# (app/crash_repair.py). With more than these, the capture is refused (0 = always).
+TSHARK_MAX_CRASH_PACKETS = _int_env("TSHARK_MAX_CRASH_PACKETS", 10)
 # TLS key log (SSLKEYLOGFILE) sent with the upload (app/tls_keylog.py)
 MAX_TLS_KEYLOG_KB = _int_env("MAX_TLS_KEYLOG_KB", 5120)
 API_TOKENS: List[str] = [

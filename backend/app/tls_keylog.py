@@ -67,10 +67,10 @@ def parse_keylog(data: bytes) -> List[str]:
     return lines
 
 
-def find_editcap(tshark_path: str) -> Optional[str]:
-    """editcap ships with tshark (same folder in every package we know of)."""
+def find_editcap(tshark_path: str, tool: str = "editcap") -> Optional[str]:
+    """editcap (and mergecap) ship with tshark (same folder in every package we know of)."""
     folder = os.path.dirname(tshark_path)
-    for name in ("editcap", "editcap.exe"):
+    for name in (tool, tool + ".exe"):
         candidate = os.path.join(folder, name)
         if os.path.isfile(candidate):
             return candidate

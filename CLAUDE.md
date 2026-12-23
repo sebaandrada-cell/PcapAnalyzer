@@ -65,6 +65,13 @@ Patrones que el motor debe detectar, con severidad:
   pasada `io,stat`) y el comando; el informe, el SHA-256 de la captura subida.
   Un detector nuevo necesita su filtro en `proof.py` (lo exige
   `tests/test_proof.py`). Los filtros solo llevan valores validados.
+- **Capturas que cierran tshark** (`app/crash_repair.py`): si tshark muere por
+  una señal, se busca el paquete, se deja con un solo byte (editcap y mergecap,
+  misma numeración de tramas) y se analiza el resto; nota `tshark_crash` con las
+  tramas. Hasta `TSHARK_MAX_CRASH_PACKETS` (10). De las 46 capturas públicas de
+  Wireshark que cerraban tshark 4.2.2 se analizan 45 (la otra agota la memoria);
+  4.4.20 aún se cierra con 17 y 4.6.11 con ninguna. Son capturas sintéticas que
+  Wireshark hizo para probar esos fallos.
 
 ### Publicado
 

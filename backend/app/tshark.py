@@ -275,6 +275,14 @@ class TsharkError(RuntimeError):
     pass
 
 
+class TsharkCrashError(TsharkError):
+    """tshark was killed by a signal."""
+
+    def __init__(self, message: str, signal: int) -> None:
+        super().__init__(message)
+        self.signal = signal
+
+
 class TsharkTimeoutError(TsharkError):
     pass
 
@@ -299,11 +307,11 @@ def clean_stderr(stderr: str, pcap_path: str) -> str:
 
 def _exit_error(returncode: int, stderr: str, pcap_path: str) -> TsharkError:
     if returncode < 0:  # killed by a signal: a bug in tshark, not in the capture
-        return TsharkError(tr(
+        return TsharkCrashError(tr(
             "tshark se cerró de forma inesperada (señal %d) al leer esta captura. Suele ser un "
             "fallo de esa versión de Wireshark: actualízala y vuelve a probar.",
             "tshark crashed (signal %d) while reading this capture. It is usually a bug in that "
-            "Wireshark version: update it and try again.") % -returncode)
+            "Wireshark version: update it and try again.") % -returncode, -returncode)
     return TsharkError(tr("tshark terminó con código %d: %s", "tshark exited with code %d: %s") % (
         returncode, clean_stderr(stderr, pcap_path)))
 
