@@ -1,0 +1,54 @@
+name: Wrong or missed finding / Aviso erróneo o no detectado
+description: PcapAnalyzer reported something that is not real, or missed a problem you know is there.
+title: "[detection] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks, this is the feedback that helps most. You can write in English or Spanish.
+
+        **Issues are public.** Do not attach a capture with credentials, customer data or internal
+        addresses you would not publish. A description of the packets is enough to start.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong? / ¿Qué ha fallado?
+      options:
+        - It reported a problem that is not real / Avisó de un problema que no existe
+        - It missed a problem / No detectó un problema
+        - Right problem, wrong severity or explanation / Problema correcto, gravedad o explicación incorrectas
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: Which finding, and what is really happening? / ¿Qué aviso y qué pasa en realidad?
+      description: Title of the finding (if any), the real cause if you know it, and how you found out.
+      placeholder: '"High TCP retransmissions" on a mirror port that duplicates every frame.'
+    validations:
+      required: true
+  - type: textarea
+    id: packets
+    attributes:
+      label: The packets that show it / Los paquetes que lo demuestran
+      description: A few lines of the packet list or a Wireshark display filter, with addresses changed.
+      render: text
+  - type: input
+    id: where
+    attributes:
+      label: Where was the capture taken? / ¿Dónde se hizo la captura?
+      placeholder: Client PC, mirror port, FortiGate sniffer, access point in monitor mode...
+  - type: input
+    id: version
+    attributes:
+      label: PcapAnalyzer and tshark versions / Versiones de PcapAnalyzer y tshark
+      placeholder: 1.8.0, tshark 4.6.9
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy / Privacidad
+      options:
+        - label: Nothing here contains credentials or customer data. / Aquí no hay credenciales ni datos de clientes.
+          required: true
