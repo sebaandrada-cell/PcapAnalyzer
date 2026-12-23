@@ -70,7 +70,9 @@ Patrones que el motor debe detectar, con severidad:
   diagnóstico (`/diagnose`), con `think` desactivado; investigación, `/query` y
   `/ai/config-intent` responden 503. En ese modo `get_client()` devuelve None:
   nada puede ir a Anthropic aunque haya clave. Probado con qwen3.5 4B y 9B en
-  CPU y tres capturas sintéticas; falta probarlo en el Mac y con capturas reales.
+  CPU y tres capturas sintéticas. El Mac del dueño (M3, 8 GB) no puede: el 4B
+  llevó la memoria a crítico al cargar (2026-12-23). Falta un equipo con 16 GB
+  o más y capturas reales.
 
 ### Publicado
 

@@ -514,8 +514,11 @@ instalación paga solo su propio uso, con su propia clave.
   red. La investigación y las preguntas siguen necesitando la API de Anthropic: en las
   pruebas los modelos pequeños inventaban filtros y tardaban hasta 50 minutos. Sin GPU
   (4 núcleos), un diagnóstico tardó entre 3 y 5 minutos con `qwen3.5:9b` y cerca de 1,5
-  con `qwen3.5:4b`, que cometió más errores. Probado solo con capturas sintéticas. Otros
-  ajustes: `LLM_LOCAL_MODEL`, `LLM_LOCAL_CONTEXT` (24576 tokens) y `LLM_LOCAL_TIMEOUT_S`
+  con `qwen3.5:4b`, que cometió más errores. Probado solo con capturas sintéticas.
+  **Memoria:** usa un equipo con 16 GB de RAM o más (es una estimación: solo
+  `qwen3.5:9b` ocupa unos 7 GB). En un Mac de 8 GB con otras aplicaciones abiertas,
+  hasta `qwen3.5:4b` llevó la memoria a nivel crítico al cargarse, así que ahí no lo
+  recomendamos. Otros ajustes: `LLM_LOCAL_MODEL`, `LLM_LOCAL_CONTEXT` (24576 tokens) y `LLM_LOCAL_TIMEOUT_S`
   (1500).
 - **Log de uso (opcional).** `LOG_USAGE=1` escribe en el log del backend una línea
   JSON por llamada al modelo, solo con recuentos de tokens. Nunca registra preguntas,

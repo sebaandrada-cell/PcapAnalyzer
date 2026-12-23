@@ -133,7 +133,7 @@ Puedes ponerlas en el `.env` de la raíz:
 | `ANTHROPIC_API_KEY` | *(vacío)* | Clave para el diagnóstico con IA real |
 | `LLM_MODEL` | `claude-opus-5-5` | Modelo de IA a usar |
 | `LLM_LOCAL_URL` | *(vacío)* | Servidor Ollama para el diagnóstico local (con Docker, `http://host.docker.internal:11434`); nada va a Anthropic. Necesita `LLM_DEMO=0` |
-| `LLM_LOCAL_MODEL` | `qwen3.5:9b` | Modelo de Ollama |
+| `LLM_LOCAL_MODEL` | `qwen3.5:9b` | Modelo de Ollama (recomendado: 16 GB de RAM o más) |
 | `SESSION_TTL_MINUTES` | `60` | Minutos de inactividad hasta borrar la captura cifrada |
 | `AGENT_MAX_TOOL_CALLS` | `25` | Consultas a la captura por pregunta |
 | `SESSION_MAX_TOKENS` | `2000000` | Tokens máximos por sesión |
