@@ -60,3 +60,10 @@ test('network or server texts exist in both languages', () => {
     assert.notEqual(translate('en', key), key, `en ${key}`)
   }
 })
+
+test('the unreadable frames note of the two capture points names the point and the frames', () => {
+  for (const lang of ['es', 'en'] as const) {
+    const text = translate(lang, 'twoPoints.unreadable', { point: 'B', frames: '3, 7' })
+    assert.match(text, / B: 3, 7\./)
+  }
+})

@@ -474,6 +474,9 @@ class TwoPointCapture(BaseModel):
     packets: int
     start_epoch: Optional[float] = None
     end_epoch: Optional[float] = None
+    # Frames that crash tshark and whose headers could not be read either: they are
+    # not compared, so at the other point their pair may look lost.
+    unreadable_frames: List[int] = Field(default_factory=list)
 
 
 class TwoPointDirection(BaseModel):

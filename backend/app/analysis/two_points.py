@@ -13,12 +13,15 @@ clock offset). Only the time both captures cover is compared.
 """
 from __future__ import annotations
 
+import os
 import statistics
+import time
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from typing import Deque, Dict, Iterable, List, Optional, Tuple
 
 from .. import config
+from ..crash_repair import extract_frame, is_repairable, repair
 from ..models import (
     TwoPointCapture,
     TwoPointDirection,
@@ -26,16 +29,25 @@ from ..models import (
     TwoPointOnlyFlow,
     TwoPointResult,
 )
+from ..tshark import TsharkCrashError, TsharkError, iter_packets
 from ..tshark import field as tfield
-from ..tshark import iter_packets
 
 FIELDS = [
-    "frame.time_epoch",
+    "frame.number", "frame.time_epoch",
     "ip.src", "ip.dst", "ip.id", "ip.proto", "ip.len", "ip.ttl", "ip.dsfield.dscp",
     "ipv6.src", "ipv6.dst", "ipv6.nxt", "ipv6.plen", "ipv6.hlim",
     "tcp.srcport", "tcp.dstport", "tcp.seq_raw", "tcp.ack_raw", "tcp.len", "tcp.flags",
     "tcp.options.mss_val", "tcp.options.wscale.shift",
     "udp.srcport", "udp.dstport", "udp.length",
+]
+
+# What a pass needs to reach the fields above. A packet that crashes tshark almost
+# always does so in an application protocol: with only these enabled it is read.
+HEADER_PROTOCOLS = [
+    "frame", "eth", "ethertype", "vlan", "ieee8021ad", "llc", "sll", "null", "raw",
+    "ppp", "pppoes", "mpls", "gre", "erspan", "vxlan", "geneve", "radiotap", "wlan",
+    "ip", "ipv6", "ipv6.hopopts", "ipv6.routing", "ipv6.fraghdr", "ipv6.dstopts",
+    "tcp", "udp",
 ]
 
 Endpoint = Tuple[str, int]
@@ -80,47 +92,110 @@ def _int(value: Optional[str], base: int = 10) -> Optional[int]:
         return None
 
 
-def read_packets(tshark_path: str, path: str) -> Tuple[List[Pkt], bool]:
-    """TCP/UDP packets of a capture (first TWO_POINTS_MAX_PACKETS), and whether it was cut."""
-    packets: List[Pkt] = []
-    cut = False
+def _packet(layers: dict) -> Optional[Pkt]:
+    v6 = tfield(layers, "ip.src") is None
+    src = tfield(layers, "ipv6.src" if v6 else "ip.src")
+    dst = tfield(layers, "ipv6.dst" if v6 else "ip.dst")
+    t = tfield(layers, "frame.time_epoch")
+    if src is None or dst is None or t is None:
+        return None
+    is_tcp = tfield(layers, "tcp.srcport") is not None
+    sport = _int(tfield(layers, "tcp.srcport" if is_tcp else "udp.srcport"))
+    dport = _int(tfield(layers, "tcp.dstport" if is_tcp else "udp.dstport"))
+    if sport is None or dport is None:
+        return None
+    l4len = (_int(tfield(layers, "tcp.len")) if is_tcp else _int(tfield(layers, "udp.length"))) or 0
+    return Pkt(
+        t=float(t),
+        proto=6 if is_tcp else 17,
+        src=src.lower(), dst=dst.lower(), sport=sport, dport=dport,
+        ip_id=None if v6 else _int(tfield(layers, "ip.id")),
+        ip_len=_int(tfield(layers, "ipv6.plen" if v6 else "ip.len")) or 0,
+        ttl=_int(tfield(layers, "ipv6.hlim" if v6 else "ip.ttl")),
+        dscp=None if v6 else _int(tfield(layers, "ip.dsfield.dscp")),
+        seq=_int(tfield(layers, "tcp.seq_raw")) if is_tcp else None,
+        ack=_int(tfield(layers, "tcp.ack_raw")) if is_tcp else None,
+        l4len=l4len,
+        flags=_int(tfield(layers, "tcp.flags")) or 0 if is_tcp else 0,
+        mss=_int(tfield(layers, "tcp.options.mss_val")) if is_tcp else None,
+        wscale=_int(tfield(layers, "tcp.options.wscale.shift")) if is_tcp else None,
+    )
+
+
+@dataclass
+class PointPackets:
+    """TCP/UDP packets of one capture, in time order."""
+
+    packets: List[Pkt]
+    cut: bool = False  # it had more than TWO_POINTS_MAX_PACKETS
+    # Frames that crash tshark even when it only reads their headers.
+    unreadable_frames: List[int] = field(default_factory=list)
+
+
+def _read(tshark_path: str, path: str) -> Tuple[PointPackets, int]:
+    """The packets, and the number of the frame where reading stopped (0 = the end)."""
+    result = PointPackets(packets=[])
+    stopped = 0
     gen = iter_packets(tshark_path, path, display_filter="tcp or udp", fields=FIELDS)
     try:
         for layers in gen:
-            if len(packets) >= config.TWO_POINTS_MAX_PACKETS:
-                cut = True
+            if len(result.packets) >= config.TWO_POINTS_MAX_PACKETS:
+                result.cut = True
+                stopped = _int(tfield(layers, "frame.number")) or 0
                 break
-            v6 = tfield(layers, "ip.src") is None
-            src = tfield(layers, "ipv6.src" if v6 else "ip.src")
-            dst = tfield(layers, "ipv6.dst" if v6 else "ip.dst")
-            t = tfield(layers, "frame.time_epoch")
-            if src is None or dst is None or t is None:
-                continue
-            is_tcp = tfield(layers, "tcp.srcport") is not None
-            sport = _int(tfield(layers, "tcp.srcport" if is_tcp else "udp.srcport"))
-            dport = _int(tfield(layers, "tcp.dstport" if is_tcp else "udp.dstport"))
-            if sport is None or dport is None:
-                continue
-            l4len = (_int(tfield(layers, "tcp.len")) if is_tcp else _int(tfield(layers, "udp.length"))) or 0
-            packets.append(Pkt(
-                t=float(t),
-                proto=6 if is_tcp else 17,
-                src=src.lower(), dst=dst.lower(), sport=sport, dport=dport,
-                ip_id=None if v6 else _int(tfield(layers, "ip.id")),
-                ip_len=_int(tfield(layers, "ipv6.plen" if v6 else "ip.len")) or 0,
-                ttl=_int(tfield(layers, "ipv6.hlim" if v6 else "ip.ttl")),
-                dscp=None if v6 else _int(tfield(layers, "ip.dsfield.dscp")),
-                seq=_int(tfield(layers, "tcp.seq_raw")) if is_tcp else None,
-                ack=_int(tfield(layers, "tcp.ack_raw")) if is_tcp else None,
-                l4len=l4len,
-                flags=_int(tfield(layers, "tcp.flags")) or 0 if is_tcp else 0,
-                mss=_int(tfield(layers, "tcp.options.mss_val")) if is_tcp else None,
-                wscale=_int(tfield(layers, "tcp.options.wscale.shift")) if is_tcp else None,
-            ))
+            packet = _packet(layers)
+            if packet is not None:
+                result.packets.append(packet)
     finally:
         gen.close()
-    packets.sort(key=lambda p: p.t)
-    return packets, cut
+    return result, stopped
+
+
+def _read_headers(tshark_path: str, path: str, frame: int, timeout_s: int) -> Optional[Pkt]:
+    """One packet that crashes tshark, read without its application protocol."""
+    single = extract_frame(tshark_path, path, frame, timeout_s)
+    if single is None:
+        return None
+    try:
+        for layers in iter_packets(tshark_path, single, timeout_s=timeout_s, fields=FIELDS,
+                                   only_protocols=HEADER_PROTOCOLS):
+            return _packet(layers)
+    except TsharkError:
+        pass
+    finally:
+        os.unlink(single)
+    return None
+
+
+def read_packets(tshark_path: str, path: str) -> PointPackets:
+    """TCP/UDP packets of a capture (first TWO_POINTS_MAX_PACKETS).
+
+    A packet that crashes tshark must not go missing here: at the other point it
+    would look lost on the way. The rest is read from a copy without its content
+    and its headers, all this comparison needs, are read apart.
+    """
+    try:
+        result, _ = _read(tshark_path, path)
+    except TsharkCrashError as crash:
+        repaired = repair(tshark_path, path, fields=FIELDS) if is_repairable(crash) else None
+        if repaired is None:
+            raise
+        try:
+            result, stopped = _read(tshark_path, repaired.path)
+        finally:
+            os.unlink(repaired.path)
+        deadline = time.monotonic() + config.TSHARK_TIMEOUT_S
+        for frame in repaired.blanked_frames:
+            if stopped and frame >= stopped:
+                break
+            remaining = int(deadline - time.monotonic())
+            packet = _read_headers(tshark_path, path, frame, remaining) if remaining > 0 else None
+            if packet is None:
+                result.unreadable_frames.append(frame)
+            else:
+                result.packets.append(packet)
+    result.packets.sort(key=lambda p: p.t)
+    return result
 
 
 # ------------------------------------------------------------------ matching
@@ -258,9 +333,12 @@ def _client_flow(directed: List[tuple], by_flow: Dict[tuple, List[Pkt]]) -> tupl
 
 
 def compare_points(tshark_path: str, path_a: str, path_b: str, name_a: str, name_b: str) -> TwoPointResult:
-    a, cut_a = read_packets(tshark_path, path_a)
-    b, cut_b = read_packets(tshark_path, path_b)
-    return compare_packets(a, b, name_a, name_b, cut=cut_a or cut_b)
+    a = read_packets(tshark_path, path_a)
+    b = read_packets(tshark_path, path_b)
+    result = compare_packets(a.packets, b.packets, name_a, name_b, cut=a.cut or b.cut)
+    result.point_a.unreadable_frames = a.unreadable_frames
+    result.point_b.unreadable_frames = b.unreadable_frames
+    return result
 
 
 def compare_packets(a: List[Pkt], b: List[Pkt], name_a: str, name_b: str, cut: bool = False) -> TwoPointResult:

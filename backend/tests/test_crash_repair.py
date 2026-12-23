@@ -16,8 +16,11 @@ import pytest
 
 from app import config, crash_repair
 from app.analysis import analyze_pcap
-from app.tshark import TsharkCrashError, TsharkError, find_tshark
+from app.analysis.two_points import FIELDS as POINT_FIELDS
+from app.analysis.two_points import HEADER_PROTOCOLS, compare_points
+from app.tshark import TsharkCrashError, TsharkError, find_tshark, iter_packets
 from tests.pcap_builder import MAC_A, MAC_B, dns_query, dns_response, udp, write_pcap
+from tests.test_two_points import _scenario
 
 pytestmark = pytest.mark.skipif(find_tshark() is None, reason="tshark not installed")
 
@@ -27,7 +30,7 @@ _WRAPPER = """#!%(python)s
 import os, signal, subprocess, sys
 real, args = %(real)r, sys.argv[1:]
 bad = b""
-if "-r" in args:
+if "-r" in args and not (%(headers_ok)r and "--only-protocols" in args):
     bad = subprocess.run(
         [real, "-r", args[args.index("-r") + 1], "-n", "-Y", 'frame contains "%(mark)s"',
          "-T", "fields", "-e", "frame.number"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
@@ -40,12 +43,15 @@ os.kill(os.getpid(), signal.%(signal)s)
 """
 
 
-def _crashing_tshark(folder, signal: str = "SIGSEGV") -> str:
+def _crashing_tshark(folder, signal: str = "SIGSEGV", headers_ok: bool = True) -> str:
+    """``headers_ok``: the bug is in an application protocol, so a pass that only
+    dissects the headers survives."""
     real = os.path.realpath(find_tshark())
     folder.mkdir()
     path = folder / "tshark"
     path.write_text(_WRAPPER % {"python": sys.executable, "real": real,
-                                "mark": MARK.decode(), "signal": signal})
+                                "mark": MARK.decode(), "signal": signal,
+                                "headers_ok": headers_ok})
     path.chmod(0o755)
     for tool in ("editcap", "mergecap"):
         os.symlink(os.path.join(os.path.dirname(find_tshark()), tool), folder / tool)
@@ -199,3 +205,87 @@ def test_background_job(client, tmp_path, workdir, monkeypatch):
         time.sleep(0.1)
     assert state["status"] == "done", state
     assert [n["code"] for n in state["result"]["capture_quality"]["notes"]].count("tshark_crash") == 1
+
+
+# ---------------------------------------------------- two capture points
+
+def _mark(packets, *indexes):
+    """The same packets, with the payload of some of them crashing tshark."""
+    marked = [(t, frame.replace(b"x" * len(MARK), MARK, 1) if i in indexes else frame)
+              for i, (t, frame) in enumerate(packets)]
+    assert [i for i, (_, frame) in enumerate(marked) if MARK in frame] == sorted(indexes)
+    return marked
+
+
+def _with_payload(packets):
+    return [i for i, (_, frame) in enumerate(packets) if b"x" * 100 in frame]
+
+
+def _compare(tshark, tmp_path, a, b):
+    write_pcap(str(tmp_path / "a.pcap"), a)
+    write_pcap(str(tmp_path / "b.pcap"), b)
+    return compare_points(tshark, str(tmp_path / "a.pcap"), str(tmp_path / "b.pcap"), "a.pcap", "b.pcap")
+
+
+@pytest.mark.parametrize("nat", [False, True])
+def test_a_crashing_packet_is_not_taken_for_a_lost_one(tmp_path, workdir, nat):
+    a, b = _scenario(nat=nat, offset=5.0, lost_ids={13})
+    clean = _compare(find_tshark(), tmp_path, a, b)
+    tshark = _crashing_tshark(tmp_path / "bin")
+    only_b = _compare(tshark, tmp_path, a, _mark(b, *_with_payload(b)[2:4]))
+    assert only_b == clean and only_b.lost_a_to_b == 1
+    # The fourth data segment (IP ID 13) is the one that never reaches B.
+    lost_one = _compare(tshark, tmp_path, _mark(a, _with_payload(a)[3]), b)
+    assert lost_one == clean
+    assert os.listdir(workdir) == []
+
+
+def test_headers_alone_give_the_same_fields(tmp_path):
+    a, _ = _scenario(nat=False, offset=0.0)
+    vlan = [(t, frame[:12] + b"\x81\x00\x00\x0a" + frame[12:]) for t, frame in a]
+    write_pcap(str(tmp_path / "a.pcap"), a + vlan)
+    whole, headers = (
+        list(iter_packets(find_tshark(), str(tmp_path / "a.pcap"), fields=POINT_FIELDS, only_protocols=only))
+        for only in (None, HEADER_PROTOCOLS))
+    assert whole == headers and any("tcp_options_mss_val" in layers for layers in headers)
+
+
+def test_packets_whose_headers_crash_too_are_reported(tmp_path, workdir):
+    a, b = _scenario(nat=False, offset=5.0)
+    bad = _with_payload(b)[4]
+    result = _compare(_crashing_tshark(tmp_path / "bin", headers_ok=False), tmp_path, a, _mark(b, bad))
+    assert result.point_a.unreadable_frames == []
+    assert result.point_b.unreadable_frames == [bad + 1]
+    assert result.point_b.packets == len(b) - 1
+    assert os.listdir(workdir) == []
+
+
+def test_two_points_with_too_many_crashing_packets(tmp_path, workdir, monkeypatch):
+    monkeypatch.setattr(config, "TSHARK_MAX_CRASH_PACKETS", 1)
+    a, b = _scenario(nat=False, offset=0.0)
+    with pytest.raises(TsharkCrashError):
+        _compare(_crashing_tshark(tmp_path / "bin"), tmp_path, a, _mark(b, *_with_payload(b)[:2]))
+    assert os.listdir(workdir) == []
+
+
+def test_crashing_packets_past_the_packet_limit_are_not_added(tmp_path, workdir, monkeypatch):
+    a, b = _scenario(nat=False, offset=0.0)
+    tshark = _crashing_tshark(tmp_path / "bin")
+    first, last = _with_payload(b)[0], _with_payload(b)[-1]
+    monkeypatch.setattr(config, "TWO_POINTS_MAX_PACKETS", first + 3)
+    result = _compare(tshark, tmp_path, a, _mark(b, first, last))
+    assert result.truncated and result.point_b.unreadable_frames == []
+    assert result.point_b.end_epoch < b[last][0]
+
+
+def test_two_points_endpoint(client, tmp_path, workdir, monkeypatch):
+    monkeypatch.setenv(config.TSHARK_PATH_ENV, _crashing_tshark(tmp_path / "bin"))
+    a, b = _scenario(nat=False, offset=1.0, lost_ids={15})
+    write_pcap(str(tmp_path / "a.pcap"), a)
+    write_pcap(str(tmp_path / "b.pcap"), _mark(b, _with_payload(b)[0]))
+    with open(tmp_path / "a.pcap", "rb") as fa, open(tmp_path / "b.pcap", "rb") as fb:
+        response = client.post("/compare-points", files={"point_a": ("a", fa), "point_b": ("b", fb)},
+                               headers={"Authorization": "Bearer test-token"})
+    assert response.status_code == 200, response.text
+    assert response.json()["lost_a_to_b"] == 1
+    assert [name for name in glob.glob(str(workdir / "*")) if os.path.isfile(name)] == []

@@ -403,6 +403,7 @@ export interface TwoPointCapture {
   packets: number
   start_epoch: number | null
   end_epoch: number | null
+  unreadable_frames: number[]
 }
 
 export interface TwoPointDirection {
