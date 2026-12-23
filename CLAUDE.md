@@ -58,28 +58,32 @@ Patrones que el motor debe detectar, con severidad:
 
 Última actualización: 2026-12-23.
 
-### Preparado, sin publicar
-
-- **Versión 1.9.0** (PR #130, #132 y #133; 58 detectores, 25 comprobaciones).
-  Fusionar su PR despliega la demo de Vercel; publicar necesita el OK del dueño.
-- **Lista blanca de la IA campo a campo** (PR #132): también Ethernet, ICMP,
-  ARP, HTTP, registros TLS, Wi-Fi y certificados.
-- **Informe con pruebas** (`app/analysis/proof.py`): cada aviso lleva el filtro
-  de Wireshark que lo muestra, las tramas que salen (contadas por tshark en una
-  pasada `io,stat`) y el comando; el informe, el SHA-256 de la captura subida.
-  Un detector nuevo necesita su filtro en `proof.py` (lo exige
-  `tests/test_proof.py`). Los filtros solo llevan valores validados.
-- **Capturas que cierran tshark** (`app/crash_repair.py`): si tshark muere por
-  una señal, se busca el paquete, se deja con un solo byte (editcap y mergecap,
-  misma numeración de tramas) y se analiza el resto; nota `tshark_crash` con las
-  tramas. Hasta `TSHARK_MAX_CRASH_PACKETS` (10). De las 46 capturas públicas de
-  Wireshark que cerraban tshark 4.2.2 se analizan 45 (la otra agota la memoria);
-  4.4.20 aún se cierra con 17 y 4.6.11 con ninguna. Son capturas sintéticas que
-  Wireshark hizo para probar esos fallos.
-
 ### Publicado
 
-- **Versión 1.8.1** (commit `95bee07`, PR #128), gratis bajo Apache 2.0.
+- **Versión 1.9.0** (commit `0b34f6b`, PR #134), gratis bajo Apache 2.0.
+  Paquete `pcapanalyzer-1.9.0.tar.gz`, sha256
+  `ee7be50bec7283a2edd9ba8dd65917a8387b3701883e8394b7bdb35674c92090`
+  (879047 bytes, construido en el Mac; descarga de GitHub verificada el
+  2026-12-23).
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.9.0
+  - Demo, ficha y archivo de Gumroad comprobados el 2026-12-23.
+- Novedades de la 1.9.0 (PR #130, #132 y #133; 58 detectores, 25
+  comprobaciones):
+  - **Lista blanca de la IA campo a campo** (PR #132): también Ethernet, ICMP,
+    ARP, HTTP, registros TLS, Wi-Fi y certificados.
+  - **Informe con pruebas** (`app/analysis/proof.py`): cada aviso lleva el filtro
+    de Wireshark que lo muestra, las tramas que salen (contadas por tshark en una
+    pasada `io,stat`) y el comando; el informe, el SHA-256 de la captura subida.
+    Un detector nuevo necesita su filtro en `proof.py` (lo exige
+    `tests/test_proof.py`). Los filtros solo llevan valores validados.
+  - **Capturas que cierran tshark** (`app/crash_repair.py`): si tshark muere por
+    una señal, se busca el paquete, se deja con un solo byte (editcap y mergecap,
+    misma numeración de tramas) y se analiza el resto; nota `tshark_crash` con las
+    tramas. Hasta `TSHARK_MAX_CRASH_PACKETS` (10). De las 46 capturas públicas de
+    Wireshark que cerraban tshark 4.2.2 se analizan 45 (la otra agota la memoria);
+    4.4.20 aún se cierra con 17 y 4.6.11 con ninguna. Son capturas sintéticas que
+    Wireshark hizo para probar esos fallos.
+- Versión 1.8.1 (commit `95bee07`, PR #128).
   Paquete `pcapanalyzer-1.8.1.tar.gz`, sha256
   `04aed218a5326b5232d6554dc3a1532141994a1d6ca66e4604dc7a051f617d93`
   (854238 bytes, construido en el Mac; descarga de GitHub verificada el
@@ -194,8 +198,8 @@ Patrones que el motor debe detectar, con severidad:
    lo no listado cuenta como contenido. Tapa lo que pasaba antes
    (`ip.reassembled.data`, `tcp.proc.*`, opciones DHCP de fabricante con
    contraseñas, TXT/HINFO/CAA, PSK/SRP de TLS). Los nombres (consultas DNS,
-   SNI, hostname DHCP) siguen visibles, como en el resumen. En desarrollo para
-   la versión siguiente, el mismo sistema para el resto: `eth.`, `arp.`,
+   SNI, hostname DHCP) siguen visibles, como en el resumen. En la 1.9.0 (PR #132),
+   el mismo sistema para el resto: `eth.`, `arp.`,
    `icmp.`, `icmpv6.`, `http.request.`, `http.response.`, `tls.record.`,
    `wlan.fc.`, `wlan.qbss.`, `wlan_radio.`, `x509af.` y `x509ce.`. Tapa el
    relleno de Ethernet, los datos de eco y extensiones ICMP, y el SID, las URI
