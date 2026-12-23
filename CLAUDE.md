@@ -65,6 +65,13 @@ Patrones que el motor debe detectar, con severidad:
   pasada `io,stat`) y el comando; el informe, el SHA-256 de la captura subida.
   Un detector nuevo necesita su filtro en `proof.py` (lo exige
   `tests/test_proof.py`). Los filtros solo llevan valores validados.
+- **Capturas que cierran tshark** (`app/crash_repair.py`): si tshark muere por
+  una señal, se busca el paquete, se deja con un solo byte (editcap y mergecap,
+  misma numeración de tramas) y se analiza el resto; nota `tshark_crash` con las
+  tramas. Hasta `TSHARK_MAX_CRASH_PACKETS` (10). De las 46 capturas públicas de
+  Wireshark que cerraban tshark 4.2.2 se analizan 45 (la otra agota la memoria);
+  4.4.20 aún se cierra con 17 y 4.6.11 con ninguna. Son capturas sintéticas que
+  Wireshark hizo para probar esos fallos.
 
 ### Publicado
 
@@ -193,7 +200,7 @@ Patrones que el motor debe detectar, con severidad:
 6. VoIP (PR #87) y Wi-Fi (PR #88): umbrales provisionales (`SIP_*`, `RTP_*`,
    `WIFI_*`) fijados con capturas sintéticas. Recalibrar con una llamada real
    de centralita y con una captura Wi-Fi real en modo monitor (macOS lo
-   permite). tshark 4.6 da como un tercio menos de jitter que 4.2.
+   permite). El jitter sale casi igual con tshark 4.2, 4.4 y 4.6.
    Ampliación Wi-Fi (1.7.0: 4-way handshake, roaming, velocidad baja,
    canal saturado): umbrales `WIFI_HANDSHAKE_*`, `WIFI_ROAM_*`,
    `WIFI_LOW_RATE_MBPS` y `WIFI_CHANNEL_BUSY_*` también provisionales.

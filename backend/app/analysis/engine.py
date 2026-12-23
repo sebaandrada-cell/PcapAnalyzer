@@ -8,15 +8,17 @@ the raw material for issue detection. Detection rules themselves live in
 from __future__ import annotations
 
 import logging
+import os
 import re
 import time
 from array import array
 from bisect import bisect_left
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from .. import __version__, config
+from ..crash_repair import RepairedCapture, is_repairable, repair
 from ..decode_as import parse_rules as parse_decode_as
 from ..detectors import build_issues
 from ..detectors.tls_alerts import _TLS_ALERT_NAMES
@@ -59,6 +61,7 @@ from ..models import (
 from ..tshark import (
     EXECUTABLE_DOWNLOAD_FIELDS,
     ROW_FIELDS,
+    TsharkCrashError,
     TsharkError,
     executable_download_filter,
     field as fget,
@@ -491,6 +494,8 @@ class CaptureState:
     dns_queries_seen: int = 0
     # The file ends in the middle of a packet (tshark.iter_packets).
     cut_short: bool = False
+    # Packets blanked because they make tshark crash (app/crash_repair.py).
+    crash_frames: List[int] = field(default_factory=list)
 
 
 def _sanitize(value: str, max_len: int = 255) -> str:
@@ -1017,7 +1022,9 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     dst = fget(layers, "ip.dst") or fget(layers, "ipv6.dst")
 
     cap_len = _opt_int(fget(layers, "frame.cap_len"))
-    if cap_len is not None and cap_len < length:
+    if cap_len is not None and cap_len < length and (
+            not state.crash_frames
+            or _opt_int(fget(layers, "frame.number")) not in state.crash_frames):
         state.truncated_frames += 1
 
     # A copy of a frame seen a moment ago (port mirror, several interfaces) is
@@ -1852,16 +1859,57 @@ def analyze_pcap(
     decode_as: Optional[List[str]] = None,
     tls_keys: int = 0,
     sha256: Optional[str] = None,
+    on_repaired: Optional[Callable[[str], None]] = None,
 ) -> AnalysisResult:
     """Run the full single-pass analysis over a capture file.
 
     ``decode_as`` are validated "Decode As" rules (app/decode_as.py), applied
     to every tshark pass over this capture. ``sha256`` is the hash of the file
     the user has, which may not be the one at ``pcap_path``.
+
+    If some packet makes tshark crash, the analysis runs on a temporary copy
+    without its content. ``on_repaired`` receives (and then owns) that copy:
+    whoever keeps the capture for later passes must keep the copy instead.
     """
+    decode_as = parse_decode_as(decode_as)
+
+    def analyze(path: str, repaired: Optional[RepairedCapture] = None) -> AnalysisResult:
+        return _analyze(tshark_path, path, original_filename, size_bytes, decode_as,
+                        tls_keys, sha256, repaired)
+
+    try:
+        return analyze(pcap_path)
+    except TsharkCrashError as crash:
+        repaired = repair(tshark_path, pcap_path, decode_as) if is_repairable(crash) else None
+        if repaired is None:
+            raise
+    keep = False
+    try:
+        result = analyze(repaired.path, repaired)
+        if on_repaired is not None:
+            on_repaired(repaired.path)
+            keep = True
+        return result
+    finally:
+        if not keep and os.path.exists(repaired.path):
+            os.unlink(repaired.path)
+
+
+def _analyze(
+    tshark_path: str,
+    pcap_path: str,
+    original_filename: str,
+    size_bytes: int,
+    decode_as: List[str],
+    tls_keys: int,
+    sha256: Optional[str],
+    repaired: Optional[RepairedCapture],
+) -> AnalysisResult:
     started = time.monotonic()
     state = CaptureState()
-    decode_as = parse_decode_as(decode_as)
+    if repaired is not None:
+        state.cut_short = repaired.cut_short
+        state.crash_frames = repaired.blanked_frames
 
     def cut_short() -> None:
         state.cut_short = True

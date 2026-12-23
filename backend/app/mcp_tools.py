@@ -220,10 +220,11 @@ class LocalCaptures:
                     temp_path = decompress_zstd(real)
                 except CaptureFileError as exc:
                     raise McpToolError(exc.en if self.lang == "en" else exc.es)
-        pcap_path = temp_path or real
+        repaired: List[str] = []  # the copy to keep when tshark crashes with the original
         try:
             analysis = analyze_pcap(
-                self.tshark_path, pcap_path, os.path.basename(real), size, decode_as=rules)
+                self.tshark_path, temp_path or real, os.path.basename(real), size, decode_as=rules,
+                on_repaired=repaired.append)
         except TsharkTimeoutError:
             self._discard(temp_path)
             raise McpToolError("The analysis took longer than the maximum time.")
@@ -233,6 +234,10 @@ class LocalCaptures:
         except BaseException:
             self._discard(temp_path)
             raise
+        if repaired:
+            self._discard(temp_path)
+            temp_path = repaired[0]
+        pcap_path = temp_path or real
         now = time.time()
         capture_id = secrets.token_hex(6)
         session = Session(

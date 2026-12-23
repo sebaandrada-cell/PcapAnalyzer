@@ -283,6 +283,26 @@ def build_capture_quality(state) -> CaptureQuality:
             ),
         ))
 
+    if state.crash_frames:
+        count = len(state.crash_frames)
+        frames = ", ".join(str(n) for n in state.crash_frames)
+        notes.append(QualityNote(
+            code="tshark_crash",
+            severity="warning",
+            title="Paquetes que esta versión de tshark no puede leer (%d)" % count,
+            detail=(
+                "tshark se cierra al leer estas tramas: %s. Se han dejado fuera y se ha "
+                "analizado el resto. Es un fallo de tshark, no de la red: suele "
+                "desaparecer al actualizar Wireshark." % frames
+            ),
+            title_en="Packets this tshark version cannot read (%d)" % count,
+            detail_en=(
+                "tshark crashes when it reads these frames: %s. They were left out and the "
+                "rest was analysed. It is a bug in tshark, not a network problem: updating "
+                "Wireshark usually fixes it." % frames
+            ),
+        ))
+
     severities = {note.severity for note in notes}
     return CaptureQuality(
         verdict="poor" if "warning" in severities else "fair" if notes else "good",

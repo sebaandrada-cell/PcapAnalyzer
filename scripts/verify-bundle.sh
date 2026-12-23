@@ -56,7 +56,8 @@ run_checks() {
   [ "$(json 'print(d["auth"]["enabled"] and d["auth"]["mode"] == "token")')" = True ] \
     && ok "autenticación por token activa" || ko "la autenticación por token no está activa"
   [ "$(json 'print(d["tshark"]["available"])')" = True ] \
-    && ok "tshark disponible en el contenedor" || ko "tshark no disponible"
+    && ok "tshark disponible en el contenedor ($(json 'print(d["tshark"]["version"])'))" \
+    || ko "tshark no disponible"
   [ "$(json 'print(d["ai"]["model"])')" = demo ] \
     && ok "IA en modo demo, sin clave de Anthropic" || ko "la IA no está en modo demo"
 

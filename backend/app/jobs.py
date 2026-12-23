@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextvars
 import logging
 import os
+import shutil
 import threading
 import time
 import uuid
@@ -128,6 +129,8 @@ class JobStore:
                 decode_as=decode_as,
                 tls_keys=tls_keys,
                 sha256=sha256,
+                # The session must keep the copy tshark can read.
+                on_repaired=lambda path: shutil.move(path, pcap_path),
             )
             self._attach_session(result, job.owner_id, pcap_path, filename)
         except Exception as exc:
