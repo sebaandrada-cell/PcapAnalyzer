@@ -174,6 +174,17 @@ own use, with its own key.
   actually used.
 - **Cheaper model.** `LLM_MODEL` selects another model, for example
   `LLM_MODEL=claude-sonnet-5-5`.
+- **Local AI with Ollama (diagnosis only).** Nothing is sent to Anthropic, even if a
+  key is configured. Install [Ollama](https://ollama.com), run `ollama pull qwen3.5:9b`
+  and set `LLM_DEMO=0` and `LLM_LOCAL_URL` in `.env`: `http://host.docker.internal:11434`
+  with `./start.sh` (Docker) or `http://localhost:11434` with `./start-local.sh`. On
+  Linux with Docker, Ollama must also listen outside `127.0.0.1` (`OLLAMA_HOST`); do not
+  leave that port open to the network. The investigation and the questions still need the
+  Anthropic API: in our tests small models made up filters and took up to 50 minutes.
+  Without a GPU (4 CPU cores) a diagnosis took 3 to 5 minutes with `qwen3.5:9b` and about
+  1.5 with `qwen3.5:4b`, which made more mistakes. Tested with synthetic captures only.
+  Other settings: `LLM_LOCAL_MODEL`, `LLM_LOCAL_CONTEXT` (24576 tokens) and
+  `LLM_LOCAL_TIMEOUT_S` (1500).
 - **Usage log (optional).** `LOG_USAGE=1` writes one JSON line per model call to the
   backend log, with token counts only. It never records questions, answers, tool
   results or anything from the capture, and the log stays on your machine.

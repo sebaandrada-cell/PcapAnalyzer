@@ -8,7 +8,9 @@ from typing import Any, Dict, Optional
 from .. import config, pricing
 from ..guards import llm_budget
 from ..models import AnalysisResult
+from . import local
 from .context import build_llm_context
+from .errors import AIServiceError, AIUnavailableError
 from .prompts import (
     CONFIG_INTENT_SCHEMA,
     CONFIG_TEMPLATE_FIELDS,
@@ -18,18 +20,6 @@ from .prompts import (
     query_system,
 )
 from ..i18n import tr
-
-
-class AIUnavailableError(RuntimeError):
-    """No credentials configured for the AI layer."""
-
-
-class AIServiceError(RuntimeError):
-    """The API call failed or returned an unusable response."""
-
-    def __init__(self, message: str, status_code: int = 502):
-        super().__init__(message)
-        self.status_code = status_code
 
 
 # Principal whose daily euro budget pays for the calls made in this context
@@ -129,12 +119,16 @@ def diagnose(analysis: AnalysisResult, lang: str = "es") -> Dict[str, Any]:
         from .demo import demo_diagnosis
 
         return demo_diagnosis(analysis, lang)
-    client = _require_client()
+    # The local mode never touches the Anthropic client nor the euro budget.
+    client = None if local.enabled() else _require_client()
     context = build_llm_context(analysis)
     user_content = (
         "Analyze this capture summary and produce the diagnosis:\n\n"
         + json.dumps(context, ensure_ascii=False)
     )
+    if client is None:
+        answer = local.chat(diagnosis_system(lang), user_content)
+        return {"diagnosis": answer["text"], "model": answer["model"], "usage": answer["usage"]}
     text, response = _call(client, system=diagnosis_system(lang), user_content=user_content)
     return {
         "diagnosis": text.strip(),

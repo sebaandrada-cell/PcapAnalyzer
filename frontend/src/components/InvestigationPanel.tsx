@@ -7,6 +7,7 @@ import { initialState, reduce, type Turn } from '../investigationState'
 import { estimateCostUsd } from '../pricing'
 import { useSettings } from '../settings'
 import EvidenceText from './EvidenceText'
+import LocalDiagnosis from './LocalDiagnosis'
 import SessionBar from './SessionBar'
 
 interface Props {
@@ -36,7 +37,10 @@ export default function InvestigationPanel({
     () => initialState(session?.id ?? null, session?.expires_at ?? null, session?.content_allowed ?? false),
   )
   const [draft, setDraft] = useState('')
-  const [model, setModel] = useState<string | null>(null)
+  // undefined until /health answers: the automatic investigation waits for it,
+  // because with a local AI there is no investigation to start.
+  const [ai, setAi] = useState<{ model: string | null; local: boolean } | undefined>(undefined)
+  const model = ai?.model ?? null
   const startedFor = useRef<string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const reportRef = useRef('')
@@ -46,13 +50,14 @@ export default function InvestigationPanel({
     [result.packet_list.rows],
   )
 
-  // The model id only matters for the cost estimate.
+  // The model id (for the cost estimate) and whether the AI runs locally.
   useEffect(() => {
     if (demo) return
     fetch(`${API_BASE}/health`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((h: { ai?: { model?: string | null } } | null) => setModel(h?.ai?.model ?? null))
-      .catch(() => setModel(null))
+      .then((h: { ai?: { model?: string | null; local?: boolean } } | null) =>
+        setAi({ model: h?.ai?.model ?? null, local: h?.ai?.local === true }))
+      .catch(() => setAi({ model: null, local: false }))
   }, [demo])
 
   const refreshSession = useCallback(async () => {
@@ -112,10 +117,10 @@ export default function InvestigationPanel({
 
   // Automatic investigation, once per session.
   useEffect(() => {
-    if (!session || demo || startedFor.current === session.id) return
+    if (!session || demo || ai === undefined || ai.local || startedFor.current === session.id) return
     startedFor.current = session.id
     void send(INVESTIGATE_SENTINEL, null)
-  }, [session, demo, send])
+  }, [session, demo, ai, send])
 
   // Abort the stream on a real unmount only. React's development StrictMode
   // mounts, unmounts and mounts again synchronously; aborting in that fake
@@ -223,6 +228,38 @@ export default function InvestigationPanel({
           </p>
         )}
       </div>
+    )
+  }
+
+  if (!demo && ai?.local && model) {
+    return (
+      <section className="investigation" aria-label={t('localAi.title')}>
+        <h2>{t('localAi.title')}</h2>
+        <p className="card-sub">{t('localAi.subtitle')}</p>
+        {session && (
+          <SessionBar
+            expiresAt={state.expiresAt}
+            expired={state.expired}
+            contentAllowed={state.contentAllowed}
+            onToggleContent={toggleContent}
+            costUsd={null}
+            totalTokens={0}
+            onDelete={remove}
+            onExpired={() => dispatch({ type: 'expired' })}
+            streaming={false}
+            demo={false}
+            local
+          />
+        )}
+        <LocalDiagnosis
+          result={result}
+          model={model}
+          knownProtocols={knownProtocols}
+          onShowPackets={onShowPackets}
+          onSelectPacket={onSelectPacket}
+          onReportText={onReportText}
+        />
+      </section>
     )
   }
 

@@ -57,6 +57,16 @@ const es: Dict = {
     error: 'No se pudo cargar la demo.',
     back: 'Volver',
   },
+  localAi: {
+    title: 'Diagnóstico con IA local',
+    subtitle: 'Un modelo que se ejecuta con Ollama lee el resumen del análisis y propone la causa y el siguiente paso.',
+    notice: 'Modelo: {model}. El resumen de la captura va solo al servidor Ollama que has configurado, no a Anthropic. Un modelo local se equivoca más: comprueba cada dato y cada comando antes de actuar.',
+    run: 'Generar diagnóstico',
+    again: 'Generar otra vez',
+    running: 'Generando…',
+    wait: 'Lleva {s} s. Sin tarjeta gráfica puede tardar varios minutos.',
+    only: 'Con la IA local no hay investigación ni preguntas: necesitan la API de Anthropic.',
+  },
   investigation: {
     title: 'Investigación con IA',
     subtitle: 'La IA investiga la captura con herramientas (filtros, flujos, estadísticas) y cita los paquetes que respaldan cada afirmación.',
@@ -2153,6 +2163,16 @@ const en: Dict = {
     loading: 'Loading the demo…',
     error: 'The demo could not be loaded.',
     back: 'Back',
+  },
+  localAi: {
+    title: 'Diagnosis with local AI',
+    subtitle: 'A model running on Ollama reads the analysis summary and suggests the cause and the next step.',
+    notice: 'Model: {model}. The capture summary goes only to the Ollama server you configured, not to Anthropic. A local model makes more mistakes: check every figure and command before you act.',
+    run: 'Generate diagnosis',
+    again: 'Generate again',
+    running: 'Generating…',
+    wait: 'Running for {s} s. Without a graphics card it can take several minutes.',
+    only: 'With the local AI there is no investigation and no questions: they need the Anthropic API.',
   },
   investigation: {
     title: 'AI investigation',

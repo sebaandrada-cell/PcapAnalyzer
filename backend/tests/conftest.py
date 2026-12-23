@@ -20,6 +20,7 @@ def _no_demo_mode(monkeypatch):
     from app import config
 
     monkeypatch.setattr(config, "LLM_DEMO", False)
+    monkeypatch.setattr(config, "LLM_LOCAL_URL", "")
 
 
 @pytest.fixture(autouse=True)

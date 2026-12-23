@@ -66,6 +66,12 @@ Patrones que el motor debe detectar, con severidad:
   Un detector nuevo necesita su filtro en `proof.py` (lo exige
   `tests/test_proof.py`). Los filtros solo llevan valores validados.
 
+- **IA local con Ollama** (`app/llm/local.py`, `LLM_LOCAL_URL`): solo el
+  diagnóstico (`/diagnose`), con `think` desactivado; investigación, `/query` y
+  `/ai/config-intent` responden 503. En ese modo `get_client()` devuelve None:
+  nada puede ir a Anthropic aunque haya clave. Probado con qwen3.5 4B y 9B en
+  CPU y tres capturas sintéticas; falta probarlo en el Mac y con capturas reales.
+
 ### Publicado
 
 - **Versión 1.8.1** (commit `95bee07`, PR #128), gratis bajo Apache 2.0.

@@ -83,7 +83,7 @@ class TestDemoEndpoints:
 
     def test_health_reports_demo_model(self, client, demo_mode):
         data = client.get("/health").json()
-        assert data["ai"] == {"available": True, "model": "demo", "hint": None}
+        assert data["ai"] == {"available": True, "model": "demo", "hint": None, "local": False}
 
 
 def test_demo_investigation_names_the_severity_in_the_reader_language():

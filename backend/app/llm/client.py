@@ -9,14 +9,17 @@ from typing import Optional
 
 from .. import config
 from ..i18n import tr
+from .local import investigation_hint
 
 _client = None
 _client_error: Optional[str] = None
 
 
 def get_client():
-    """Return a cached Anthropic client, or None when no credentials exist."""
+    """Return a cached Anthropic client, or None without credentials or in local mode."""
     global _client, _client_error
+    if config.LLM_LOCAL_URL:  # local AI: nothing may reach Anthropic, key or not
+        return None
     if _client is not None or _client_error is not None:
         return _client
     try:
@@ -44,11 +47,16 @@ def get_client():
 
 def availability() -> dict:
     if config.LLM_DEMO:
-        return {"available": True, "model": "demo", "hint": None}
+        return {"available": True, "model": "demo", "hint": None, "local": False}
+    if config.LLM_LOCAL_URL:
+        # Only the diagnosis works in this mode; the hint is what the agent
+        # and the other endpoints answer when they find no client.
+        return {"available": True, "model": config.LLM_LOCAL_MODEL, "hint": investigation_hint(), "local": True}
     client = get_client()
     return {
         "available": client is not None,
         "model": config.LLM_MODEL if client is not None else None,
+        "local": False,
         "hint": None if client is not None else tr(
             "La capa IA no está configurada: define ANTHROPIC_API_KEY en el "
             "entorno del backend (o inicia sesión con 'ant auth login') y "

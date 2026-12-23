@@ -37,6 +37,15 @@ test('legal texts exist in both languages', () => {
   }
 })
 
+test('local AI texts exist in both languages', () => {
+  for (const key of ['title', 'subtitle', 'notice', 'run', 'again', 'running', 'wait', 'only']) {
+    const es = translate('es', `localAi.${key}`, { model: 'm', s: 1 })
+    const en = translate('en', `localAi.${key}`, { model: 'm', s: 1 })
+    assert.notEqual(es, `localAi.${key}`)
+    assert.notEqual(es, en, key)
+  }
+})
+
 test('network location texts exist in both languages', () => {
   for (const key of ['netLocation.title', 'netLocation.portOf', 'netLocation.vlan', 'netLocation.portDescription',
     'netLocation.mgmt', 'netLocation.announcements', 'netLocation.announcementsOne', 'netLocation.several',

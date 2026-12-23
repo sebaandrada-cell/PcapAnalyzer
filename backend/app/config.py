@@ -206,6 +206,23 @@ TOP_TALKERS_LIMIT = _int_env("TOP_TALKERS_LIMIT", 10)
 LLM_MODEL = os.environ.get("LLM_MODEL", "claude-opus-5-5")
 LLM_MAX_TOKENS = _int_env("LLM_MAX_TOKENS", 4096)
 LLM_TIMEOUT_S = _int_env("LLM_TIMEOUT_S", 120)
+
+def parse_local_url(value: str) -> str:
+    """Base URL of the local AI server; raise ValueError when it is not one."""
+    value = value.strip().rstrip("/")
+    if value and not value.lower().startswith(("http://", "https://")):
+        raise ValueError("LLM_LOCAL_URL must start with http:// or https:// (got %r)." % value)
+    return value
+
+
+# Local AI (app/llm/local.py): base URL of an Ollama server, e.g.
+# http://localhost:11434. When set, the diagnosis runs there and nothing is
+# sent to Anthropic even if a key is configured. The context must hold the
+# capture summary and the answer; more context needs more memory.
+LLM_LOCAL_URL = parse_local_url(os.environ.get("LLM_LOCAL_URL", ""))
+LLM_LOCAL_MODEL = os.environ.get("LLM_LOCAL_MODEL", "").strip() or "qwen3.5:9b"
+LLM_LOCAL_CONTEXT = _int_env("LLM_LOCAL_CONTEXT", 24576)
+LLM_LOCAL_TIMEOUT_S = _int_env("LLM_LOCAL_TIMEOUT_S", 1500)
 # Demo mode: deterministic fake AI responses, no API calls or credentials.
 LLM_DEMO = os.environ.get("LLM_DEMO", "").lower() in ("1", "true", "yes")
 

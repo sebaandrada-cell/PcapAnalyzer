@@ -519,6 +519,19 @@ export async function exportReport(
 
 
 
+/** One-shot diagnosis; the app uses it only with a local AI (LLM_LOCAL_URL). */
+export async function requestDiagnosis(
+  analysis: AnalysisResult,
+  lang: 'es' | 'en',
+): Promise<{ diagnosis: string; model: string }> {
+  const response = await fetch(`${API_BASE}/diagnose`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...await authHeaders() },
+    body: JSON.stringify({ analysis, lang }),
+  })
+  return parseOrThrow<{ diagnosis: string; model: string }>(response)
+}
+
 // ---- investigation sessions -------------------------------------------------
 export const INVESTIGATE_SENTINEL = '__investigate__'
 

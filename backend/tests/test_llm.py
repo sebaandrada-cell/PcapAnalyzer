@@ -236,3 +236,123 @@ class TestConfigIntent:
         response = client.post("/ai/config-intent", json={"text": "vlan 20", "vendor": "fortios"})
         assert response.status_code == 503
         assert client.post("/ai/config-intent", json={"text": "vlan 20", "vendor": "cisco"}).status_code == 422
+
+
+class TestLocalAI:
+    """Diagnosis with an Ollama server (LLM_LOCAL_URL), without network."""
+
+    @pytest.fixture
+    def ollama(self, monkeypatch):
+        import httpx
+
+        from app import config
+        from app.llm import local
+
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")  # must not be used
+        monkeypatch.setattr(config, "LLM_LOCAL_URL", "http://ollama.test:11434")
+        monkeypatch.setattr(config, "LLM_LOCAL_MODEL", "qwen3.5:9b")
+        monkeypatch.setattr(config, "LLM_LOCAL_CONTEXT", 8192)
+        state = SimpleNamespace(requests=[], reply=httpx.Response(200, json={
+            "message": {"content": " **Qué está pasando**: pérdidas. "}, "done_reason": "stop",
+            "prompt_eval_count": 1200, "eval_count": 300}))
+
+        def handler(request):
+            state.requests.append(request)
+            if isinstance(state.reply, Exception):
+                raise state.reply
+            return state.reply
+
+        monkeypatch.setattr(local, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+        return state
+
+    def post(self, client, path="/diagnose", **extra):
+        return client.post(path, json={"analysis": make_analysis().model_dump(), **extra})
+
+    def test_diagnosis_runs_on_the_local_server(self, client, ollama):
+        response = self.post(client)
+        assert response.status_code == 200
+        assert response.json() == {
+            "diagnosis": "**Qué está pasando**: pérdidas.", "model": "qwen3.5:9b",
+            "usage": {"input_tokens": 1200, "output_tokens": 300}}
+        request, = ollama.requests
+        assert str(request.url) == "http://ollama.test:11434/api/chat"
+        assert "sk-ant-test" not in str(request.headers)
+        body = json.loads(request.content)
+        assert body["think"] is False and body["truncate"] is False
+        assert body["options"]["num_ctx"] == 8192
+        assert "sample.pcap" in body["messages"][1]["content"]
+
+    def test_costs_nothing_against_the_euro_budget(self, client, ollama, monkeypatch):
+        from app import config, guards
+
+        budget = guards.DailyBudget()
+        monkeypatch.setattr(service, "llm_budget", budget)
+        monkeypatch.setattr("app.llm.router.llm_budget", budget)
+        monkeypatch.setattr(config, "LLM_MAX_EUR_PER_DAY", 0.000001)
+        assert [self.post(client).status_code for _ in range(2)] == [200, 200]
+        assert budget._eur_global == 0
+
+    def test_nothing_reaches_anthropic_even_with_a_key(self, client, ollama):
+        assert llm_client.get_client() is None
+        response = self.post(client, "/query", question="retransmisiones")
+        assert response.status_code == 503 and "IA local" in response.json()["detail"]
+        assert ollama.requests == []
+        assert client.get("/health").json()["ai"] == {
+            "available": True, "model": "qwen3.5:9b", "local": True,
+            "hint": response.json()["detail"]}
+
+    def test_demo_mode_still_wins(self, client, ollama, monkeypatch):
+        from app import config
+
+        monkeypatch.setattr(config, "LLM_DEMO", True)
+        assert self.post(client).json()["model"] != "qwen3.5:9b"
+        assert ollama.requests == []
+        assert client.get("/health").json()["ai"]["local"] is False
+
+    @pytest.mark.parametrize("status, body, code, words", [
+        (404, {"error": "model 'x' not found"}, 502, "ollama pull qwen3.5:9b"),
+        (400, {"error": "request (6029 tokens) exceeds the available context size"}, 502, "LLM_LOCAL_CONTEXT"),
+        (500, {"error": "unexpected EOF"}, 502, "500"),
+        (200, {"unexpected": 1}, 502, "Ollama"),
+        (200, ["not an object"], 502, "Ollama"),
+        (200, {"message": {"content": ""}}, 502, "no devolvió texto"),
+        (200, {"message": {"content": "a"}, "done_reason": "length"}, 502, "truncó"),
+    ])
+    def test_bad_answers_say_what_to_do(self, client, ollama, status, body, code, words):
+        import httpx
+
+        ollama.reply = httpx.Response(status, json=body)
+        response = self.post(client)
+        assert response.status_code == code
+        assert words in response.json()["detail"]
+
+    def test_connection_problems(self, client, ollama):
+        import httpx
+
+        ollama.reply = httpx.ConnectError("refused")
+        response = self.post(client)
+        assert response.status_code == 503 and "Ollama" in response.json()["detail"]
+        ollama.reply = httpx.ReadTimeout("slow")
+        response = self.post(client)
+        assert response.status_code == 504 and "LLM_LOCAL_TIMEOUT_S" in response.json()["detail"]
+
+    def test_one_diagnosis_at_a_time(self, client, ollama):
+        from app.llm import local
+
+        with local._running:
+            assert self.post(client).status_code == 409
+        assert self.post(client).status_code == 200  # the lock is free again
+
+    def test_real_client_ignores_the_proxy_and_redirects(self):
+        from app.llm import local
+
+        with local._client() as http:
+            assert http.trust_env is False and http.follow_redirects is False
+
+    def test_url_is_validated(self):
+        from app import config
+
+        assert config.parse_local_url(" http://localhost:11434/ ") == "http://localhost:11434"
+        assert config.parse_local_url("") == ""
+        with pytest.raises(ValueError, match="LLM_LOCAL_URL"):
+            config.parse_local_url("localhost:11434")

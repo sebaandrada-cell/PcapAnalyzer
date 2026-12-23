@@ -8,6 +8,12 @@ services:
     environment:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - LLM_MODEL=${LLM_MODEL:-claude-opus-5-5}
+      # Local AI: an Ollama server for the diagnosis; nothing goes to Anthropic.
+      # From inside Docker your own computer is http://host.docker.internal:11434
+      - LLM_LOCAL_URL=${LLM_LOCAL_URL:-}
+      - LLM_LOCAL_MODEL=${LLM_LOCAL_MODEL:-qwen3.5:9b}
+      - LLM_LOCAL_CONTEXT=${LLM_LOCAL_CONTEXT:-24576}
+      - LLM_LOCAL_TIMEOUT_S=${LLM_LOCAL_TIMEOUT_S:-1500}
       # Demo mode: simulated AI answers, no key and no cost. It takes priority
       # over a real key, so set LLM_DEMO=0 once ANTHROPIC_API_KEY is filled in.
       - LLM_DEMO=${LLM_DEMO:-}
@@ -65,6 +71,9 @@ services:
       - AGENT_WORKERS=${AGENT_WORKERS:-2}
       - AGENT_EFFORT=${AGENT_EFFORT:-high}
       - AGENT_COMPACT_TOKENS=${AGENT_COMPACT_TOKENS:-150000}
+    # Docker Desktop defines this name by itself; plain Docker on Linux does not.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # Hardening: read-only image, no Linux capabilities, no privilege
     # escalation, a cap on processes. Uploads and investigation sessions are
     # written only to the TMPDIR volume; /tmp is a small tmpfs for the rest.

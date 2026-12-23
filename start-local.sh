@@ -131,9 +131,16 @@ fi
 
 AI_KEY="$(env_value ANTHROPIC_API_KEY)"
 AI_DEMO="$(env_value LLM_DEMO)"
-if [ -z "$AI_KEY" ] && [ -z "$AI_DEMO" ]; then
+AI_LOCAL="$(env_value LLM_LOCAL_URL)"
+case "$AI_DEMO" in 1|true|TRUE|True|yes|YES|Yes) DEMO_ON=1 ;; *) DEMO_ON=0 ;; esac
+if [ -z "$AI_KEY" ] && [ -z "$AI_LOCAL" ] && [ -z "$AI_DEMO" ]; then
   set_var LLM_DEMO 1
   say "Sin clave de Anthropic: modo demo activado (diagnóstico simulado, sin coste)."
+elif [ -n "$AI_LOCAL" ] && [ "$DEMO_ON" = 1 ]; then
+  say "AVISO: tienes LLM_LOCAL_URL pero LLM_DEMO=1 sigue activo, así que se usará el modo"
+  say "  demo. Para usar la IA local pon LLM_DEMO=0 en $ENV_FILE."
+  say "NOTE: LLM_LOCAL_URL is set but LLM_DEMO=1 is still on, so demo mode is used."
+  say "  Set LLM_DEMO=0 in $ENV_FILE to use the local AI."
 fi
 
 # ── 6. Run ───────────────────────────────────────────────────────────────
