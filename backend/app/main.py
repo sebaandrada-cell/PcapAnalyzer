@@ -20,11 +20,13 @@ from typing import Awaitable, Callable, List, Optional
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from starlette.background import BackgroundTask
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import FileResponse, JSONResponse
 
 from . import __version__, config
 from .analysis import analyze_pcap
+from .anonymize import AnonymizeError, CaptureFormatError, anonymize_capture
 from .auth import (
     Principal,
     analysis_concurrency,
@@ -120,7 +122,8 @@ async def authenticate_api_requests(
     """Reject unauthenticated uploads before FastAPI parses multipart bodies."""
     path = request.url.path
     protected = (
-        path in {"/analyze", "/analyze/async", "/compare-points", "/report", "/diagnose", "/query"}
+        path in {"/analyze", "/analyze/async", "/anonymize", "/compare-points", "/report", "/diagnose",
+                 "/query"}
         or path.startswith("/jobs/")
     )
     if protected and request.method in {"GET", "POST"}:
@@ -155,7 +158,7 @@ async def throttle_and_cap_body(
     path = request.url.path
     try:
         ip_limiter.check("all:" + ip, config.IP_MAX_REQUESTS_PER_MINUTE)
-        if path in {"/analyze", "/analyze/async", "/compare-points"}:
+        if path in {"/analyze", "/analyze/async", "/anonymize", "/compare-points"}:
             ip_limiter.check("up:" + ip, config.IP_MAX_UPLOADS_PER_MINUTE)
     except HTTPException as exc:
         return JSONResponse(
@@ -168,7 +171,7 @@ async def throttle_and_cap_body(
     # the capture. Everything else is small JSON.
     limit = (
         (config.MAX_UPLOAD_MB + 1) * 1024 * 1024
-        if path in {"/analyze", "/analyze/async"}
+        if path in {"/analyze", "/analyze/async", "/anonymize"}
         # Two captures in one request.
         else (2 * config.MAX_UPLOAD_MB + 1) * 1024 * 1024
         if path == "/compare-points"
@@ -214,6 +217,7 @@ app.add_middleware(
     allow_origins=config.CORS_ORIGINS,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept-Language"],
+    expose_headers=["X-Capture-Packets", "X-Capture-Blanked", "X-Capture-Cut-Short"],
 )
 
 
@@ -587,6 +591,73 @@ def compare_two_points(
         for path in paths:
             if os.path.exists(path):
                 os.unlink(path)
+        if slot:
+            analysis_concurrency.release(principal.tenant_id)
+
+
+def _remove_file(path: str) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+@app.post("/anonymize", response_class=FileResponse)
+def anonymize(
+    file: UploadFile = File(...),
+    principal: Principal = Depends(require_api_token_no_rate_limit),
+) -> FileResponse:
+    """A copy of the capture without addresses, names or contents (app/anonymize)."""
+    if principal.auth_mode == "supabase":
+        raise HTTPException(
+            status_code=501,
+            detail=tr(
+                "Exportar la captura anonimizada solo está disponible en la versión que se instala en tu equipo.",
+                "Exporting the anonymised capture is only available in the version you install on your machine.",
+            ),
+        )
+    source = _save_upload(file)
+    target = None
+    slot = False
+    try:
+        analysis_concurrency.acquire(principal.tenant_id)
+        slot = True
+        handle, target = tempfile.mkstemp(suffix=".pcapng")
+        os.close(handle)
+        result = anonymize_capture(source, target)
+        response = FileResponse(
+            target,
+            media_type="application/octet-stream",
+            # Not the original name: it often says whose network it is.
+            filename=tr("captura-anonimizada.pcapng", "anonymised-capture.pcapng"),
+            headers={
+                "Cache-Control": "no-store",
+                "X-Capture-Packets": str(result.packets),
+                "X-Capture-Blanked": str(result.blanked),
+                "X-Capture-Cut-Short": "1" if result.cut_short else "0",
+            },
+            background=BackgroundTask(_remove_file, target),
+        )
+        target = None  # deleted once sent
+        return response
+    except AnonymizeError as exc:
+        raise HTTPException(status_code=422, detail=tr(exc.es, exc.en)) from exc
+    except (CaptureFormatError, EOFError, OSError, zlib.error) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=tr("No se pudo leer la captura para anonimizarla.",
+                      "The capture could not be read to anonymise it."),
+        ) from exc
+    except TsharkTimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail=tr("Anonimizar la captura ha tardado más del tiempo máximo.",
+                      "Anonymising the capture took longer than the maximum time."),
+        ) from exc
+    finally:
+        _remove_file(source)
+        if target is not None:
+            _remove_file(target)
         if slot:
             analysis_concurrency.release(principal.tenant_id)
 

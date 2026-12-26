@@ -460,6 +460,30 @@ export async function comparePoints(pointA: File, pointB: File): Promise<TwoPoin
   return parseOrThrow<TwoPointResult>(response)
 }
 
+export interface AnonymizedCapture {
+  blob: Blob
+  packets: number
+  /** Packets of a link type that is not supported: only their time and size are kept. */
+  blanked: number
+}
+
+/** A copy of the capture without addresses, names or contents, to share it. */
+export async function anonymizeCapture(file: File): Promise<AnonymizedCapture> {
+  const form = new FormData()
+  form.append('file', file)
+  const response = await fetch(`${API_BASE}/anonymize`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: form,
+  })
+  if (!response.ok) await parseOrThrow<never>(response)
+  return {
+    blob: await response.blob(),
+    packets: Number(response.headers.get('X-Capture-Packets') ?? 0),
+    blanked: Number(response.headers.get('X-Capture-Blanked') ?? 0),
+  }
+}
+
 interface JobStatus {
   job_id: string
   status: 'queued' | 'running' | 'done' | 'error'

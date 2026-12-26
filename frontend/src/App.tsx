@@ -63,7 +63,8 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const [reportText, setReportText] = useState<string | null>(null)
   const [filterRequest, setFilterRequest] = useState<{ text: string; id: number } | null>(null)
   const [reference, setReference] = useState<AnalysisResult | null>(null)
-  // The analysed capture, kept for the two-point comparison (point A).
+  // The analysed capture, kept for the two-point comparison (point A) and the
+  // anonymised export.
   const [captureFile, setCaptureFile] = useState<File | null>(null)
   const [comparing, setComparing] = useState(false)
   const [compareError, setCompareError] = useState<string | null>(null)
@@ -226,7 +227,8 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       />
       {/* Hidden, not unmounted, in presentation mode: pasted logs and open panels survive it. */}
       <div hidden={presenting}>
-        <SectionNav sections={sections} issues={result.issues} result={result} />
+        <SectionNav sections={sections} issues={result.issues} result={result}
+          captureFile={demo ? null : captureFile} demo={Boolean(demo)} />
       </div>
       <VerdictCard result={result} symptom={symptom} onEvidence={showEvidence} />
       <div hidden={presenting}>

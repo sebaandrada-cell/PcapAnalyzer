@@ -56,7 +56,7 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-23.
+Última actualización: 2026-12-26.
 
 ### Publicado
 
@@ -182,6 +182,12 @@ Patrones que el motor debe detectar, con severidad:
   usa también `app/crash_repair.py`. El paquete apartado se relee solo con las
   cabeceras (`HEADER_PROTOCOLS` en `two_points.py`) para que no parezca perdido;
   si tampoco se puede, sale en `unreadable_frames`.
+- **Captura anonimizada** (`app/anonymize/`, `POST /anonymize`, botón en
+  «Exportar» y `python -m app.cli anonymize`): cada paquete empieza vacío y solo
+  se escribe lo reconocido. Para que la copia conserve algo de un protocolo
+  nuevo hay que añadirlo en `payloads.py`, campo a campo; ante la duda, fuera.
+  No escribir nunca el original y tapar encima. `verify-bundle.sh` pasa a 26
+  comprobaciones.
 
 ### Pendiente
 
