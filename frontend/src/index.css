@@ -2059,6 +2059,20 @@ h3.compare-section {
   color: var(--ink-muted);
   font-size: 11px;
 }
+.export-anon {
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+.export-anon h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.export-anon p {
+  margin: 0 0 8px;
+}
+.export-anon p:empty {
+  display: none;
+}
 .export-privacy {
   margin: 0 0 8px;
   padding: 8px 10px;

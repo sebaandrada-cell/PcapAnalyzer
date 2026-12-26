@@ -3,9 +3,12 @@ import type { AnalysisResult } from '../api'
 import { downloadPng, downloadText, NO_EXPORT_CLASS, tableRows } from '../exportDom'
 import { chartCsv, exportFileName, issuesToCsv, rowsToCsv } from '../exportData'
 import { useSettings } from '../settings'
+import AnonymizedExport from './AnonymizedExport'
 
 interface Props {
   result: AnalysisResult
+  captureFile: File | null
+  demo: boolean
 }
 
 interface Entry {
@@ -36,7 +39,7 @@ function collectEntries(summaryLabel: string): Entry[] {
   return entries
 }
 
-export default function ExportMenu({ result }: Props) {
+export default function ExportMenu({ result, captureFile, demo }: Props) {
   const issues = result.issues
   const captureName = result.file.name
   const { t, lang } = useSettings()
@@ -102,6 +105,7 @@ export default function ExportMenu({ result }: Props) {
       </button>
       {open && (
         <div className="export-panel" id="export-panel" ref={panel} role="region" aria-label={t('exportMenu.title')}>
+          <AnonymizedExport file={captureFile} demo={demo} />
           <p className="export-privacy">{t('exportMenu.privacy')}</p>
           <ul>
             {entries.map((entry) => (

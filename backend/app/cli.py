@@ -5,6 +5,7 @@ For MSP scripts and RMM checks:
     python -m app.cli analyze captura.pcapng                 # short summary
     python -m app.cli analyze captura.pcapng --markdown      # text for a ticket
     python -m app.cli analyze captura.pcapng --json          # machine readable
+    python -m app.cli anonymize captura.pcapng -o limpia.pcapng   # copy to share
 
 The capture is read in place and nothing is uploaded. The exit code follows
 the monitoring-plugin convention so an RMM can alert on it directly:
@@ -24,12 +25,14 @@ import json
 import os
 import re
 import sys
+import zlib
 from datetime import datetime, timezone
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from . import __version__, config
 from .analysis import analyze_pcap
 from .analysis.proof import frames_text
+from .anonymize import AnonymizeError, CaptureFormatError, anonymize_capture
 from .capture_files import CaptureFileError, ZSTD_MAGIC, decompress_zstd, file_sha256, looks_like_capture
 from .decode_as import DecodeAsError, parse_rules as parse_decode_as
 from .i18n import use_lang
@@ -64,6 +67,12 @@ _TEXT = {
         "not_capture": "El archivo no es un .pcap, .pcapng ni un .gz/.zst de uno.",
         "timeout": "El análisis ha tardado más del tiempo máximo.",
         "tshark": "tshark no ha podido leer la captura.",
+        "exists": "Ya existe un archivo con ese nombre: {path}",
+        "unreadable": "No se ha podido leer o escribir la captura.",
+        "anonymized": "{packets} paquetes en {path}",
+        "blanked": "{count} paquetes de un tipo no admitido van vacíos (solo hora y tamaño).",
+        "review": "Reduce el riesgo, no lo elimina: siguen a la vista la hora, los tamaños, los puertos y qué "
+                  "equipo habla con cuál. Revisa la copia antes de enviarla.",
     },
     "en": {
         "title": "Analysis of {name}",
@@ -82,6 +91,12 @@ _TEXT = {
         "not_capture": "The file is not a .pcap, .pcapng, or a .gz/.zst of one.",
         "timeout": "The analysis took longer than the maximum time.",
         "tshark": "tshark could not read the capture.",
+        "exists": "A file with that name already exists: {path}",
+        "unreadable": "The capture could not be read or written.",
+        "anonymized": "{packets} packets in {path}",
+        "blanked": "{count} packets of an unsupported kind are empty (only time and size).",
+        "review": "It reduces the risk, it does not remove it: times, sizes, ports and which machine talks to "
+                  "which are still visible. Review the copy before sending it.",
     },
 }
 
@@ -205,18 +220,58 @@ def render_json(analysis: AnalysisResult, full: bool) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
-def analyze_file(tshark: str, path: str, decode_as: Sequence[str], lang: str) -> AnalysisResult:
-    words = _TEXT[lang]
+def _open_capture(path: str, words: dict) -> Tuple[str, bytes]:
+    """Real path and first bytes of a usable capture file."""
     real = os.path.realpath(os.path.expanduser(path))
     if not os.path.isfile(real):
         raise CliError(words["not_found"].format(path=clean(path)))
-    size = os.path.getsize(real)
-    if size > config.MAX_UPLOAD_MB * 1024 * 1024:
+    if os.path.getsize(real) > config.MAX_UPLOAD_MB * 1024 * 1024:
         raise CliError(words["too_big"].format(mb=config.MAX_UPLOAD_MB))
     with open(real, "rb") as handle:
         head = handle.read(8)
     if not looks_like_capture(head):
         raise CliError(words["not_capture"])
+    return real, head
+
+
+def anonymize_file(path: str, output: str, lang: str) -> str:
+    """Write the anonymised copy; returns what to tell the person."""
+    words = _TEXT[lang]
+    real, head = _open_capture(path, words)
+    target = os.path.abspath(os.path.expanduser(output))
+    if os.path.lexists(target):
+        raise CliError(words["exists"].format(path=clean(output)))
+    temp_path: Optional[str] = None
+    done = False
+    try:
+        if head[:4] == ZSTD_MAGIC:
+            temp_path = decompress_zstd(real)
+        result = anonymize_capture(temp_path or real, target)
+        done = True
+    except (AnonymizeError, CaptureFileError) as exc:
+        raise CliError(exc.en if lang == "en" else exc.es)
+    except TsharkTimeoutError:
+        raise CliError(words["timeout"])
+    except (CaptureFormatError, EOFError, OSError, zlib.error):
+        raise CliError(words["unreadable"])
+    finally:
+        for leftover in (temp_path, None if done else target):
+            if leftover:
+                try:
+                    os.unlink(leftover)
+                except OSError:
+                    pass
+    lines = [words["anonymized"].format(packets=result.packets, path=target)]
+    if result.blanked:
+        lines.append(words["blanked"].format(count=result.blanked))
+    lines.append(words["review"])
+    return "\n".join(lines) + "\n"
+
+
+def analyze_file(tshark: str, path: str, decode_as: Sequence[str], lang: str) -> AnalysisResult:
+    words = _TEXT[lang]
+    real, head = _open_capture(path, words)
+    size = os.path.getsize(real)
     try:
         rules = parse_decode_as(list(decode_as))
     except DecodeAsError as exc:
@@ -266,12 +321,25 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument("--limit", type=int, default=20,
                          help="Findings shown in the text and Markdown outputs (0 = all). Default 20.")
     analyze.add_argument("--output", "-o", metavar="FILE", help="Write the result to FILE instead of stdout.")
+    anonymize = sub.add_parser(
+        "anonymize", help="Write a copy without addresses, names or contents, to share it. Does not need tshark.")
+    anonymize.add_argument("capture", help="Path of the capture file.")
+    anonymize.add_argument("--output", "-o", metavar="FILE", required=True,
+                           help="Path of the new .pcapng. An existing file is never overwritten.")
+    anonymize.add_argument("--lang", choices=("es", "en"), default="es", help="Language of the messages.")
     parser.add_argument("--version", action="version", version="PcapAnalyzer %s" % __version__)
     return parser
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command == "anonymize":
+        try:
+            sys.stdout.write(anonymize_file(args.capture, args.output, args.lang))
+        except CliError as exc:
+            sys.stderr.write(str(exc) + "\n")
+            return EXIT_ERROR
+        return EXIT_OK
     if args.full and args.format != "json":
         sys.stderr.write("--full only applies to --json.\n")
         return EXIT_ERROR

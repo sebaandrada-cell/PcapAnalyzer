@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import ipaddress
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple, Union
 
 from .. import config
 from ..models import GatewayGuess, NetworkLocation, NetworkNeighbor
@@ -70,6 +70,15 @@ def _ip_text(value: Optional[str]) -> str:
         return ""
 
 
+# Where the anonymised export (app/anonymize) puts public addresses. Both ranges
+# are reserved, so no real network uses them.
+_ANONYMISED_PUBLIC = (ipaddress.ip_network("240.0.0.0/4"), ipaddress.ip_network("2001:db8::/32"))
+
+
+def is_anonymised_public(ip: Union[ipaddress.IPv4Address, ipaddress.IPv6Address]) -> bool:
+    return any(ip in net for net in _ANONYMISED_PUBLIC)
+
+
 def _scope(addr: Optional[str]) -> Optional[str]:
     """'private', 'public' or None (multicast, link-local, unparsable...)."""
     if not addr:
@@ -82,6 +91,8 @@ def _scope(addr: Optional[str]) -> Optional[str]:
         return None
     if ip.version == 4 and ip == ipaddress.IPv4Address("255.255.255.255"):
         return None
+    if is_anonymised_public(ip):
+        return "public"
     if ip.is_private or (ip.version == 4 and ip in ipaddress.ip_network("100.64.0.0/10")):
         return "private"
     return "public" if ip.is_global else None

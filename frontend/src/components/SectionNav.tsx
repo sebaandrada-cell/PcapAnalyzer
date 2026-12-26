@@ -10,11 +10,13 @@ interface Props {
   issues: Issue[]
   /** Used by the export menu. */
   result: AnalysisResult
+  captureFile: File | null
+  demo: boolean
 }
 
 // Sticky menu with the report sections. The entry of the section on screen is
 // marked with aria-current.
-export default function SectionNav({ sections, issues, result }: Props) {
+export default function SectionNav({ sections, issues, result, captureFile, demo }: Props) {
   const { t } = useSettings()
   const [current, setCurrent] = useState<string | null>(null)
   const counts = severityCounts(issues)
@@ -84,7 +86,7 @@ export default function SectionNav({ sections, issues, result }: Props) {
           )
         })}
       </ul>
-      <ExportMenu result={result} />
+      <ExportMenu result={result} captureFile={captureFile} demo={demo} />
     </nav>
   )
 }

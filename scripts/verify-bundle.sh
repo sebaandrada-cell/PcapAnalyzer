@@ -153,6 +153,15 @@ run_checks() {
   else
     ko "/compare-points → $c"
   fi
+
+  echo "Captura anonimizada / anonymised capture"
+  # Same nginx location as /analyze. The answer is a pcapng: check its magic.
+  c=$(http -X POST "$base/anonymize" -H "$auth" -F "file=@$sample")
+  if [ "$c" = 200 ] && python3 -c 'import sys; sys.exit(0 if open(sys.argv[1],"rb").read(4) == bytes.fromhex("0a0d0d0a") else 1)' "$BODY"; then
+    ok "/anonymize → 200 (captura anonimizada)"
+  else
+    ko "/anonymize → $c"
+  fi
 }
 
 summary() {

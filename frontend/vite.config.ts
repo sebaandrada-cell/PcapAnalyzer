@@ -14,6 +14,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/analyze': 'http://127.0.0.1:8000',
+      '/anonymize': 'http://127.0.0.1:8000',
       '/compare-points': 'http://127.0.0.1:8000',
       '/health': 'http://127.0.0.1:8000',
       '/diagnose': 'http://127.0.0.1:8000',
