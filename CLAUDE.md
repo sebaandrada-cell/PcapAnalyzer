@@ -56,7 +56,7 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-26.
+Última actualización: 2026-12-27.
 
 ### Publicado
 
@@ -176,8 +176,10 @@ Patrones que el motor debe detectar, con severidad:
   estimación no medida; PR #118).
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
 
-### En main, sin publicar
+### Preparado, sin publicar
 
+- **Versión 1.10.0** (PR #137 y #139; 58 detectores, 26 comprobaciones).
+  Fusionar su PR despliega la demo de Vercel; publicar necesita el OK del dueño.
 - **Dos puntos de captura con paquetes que cierran tshark**: `/compare-points`
   usa también `app/crash_repair.py`. El paquete apartado se relee solo con las
   cabeceras (`HEADER_PROTOCOLS` en `two_points.py`) para que no parezca perdido;
