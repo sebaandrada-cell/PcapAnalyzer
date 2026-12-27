@@ -1,7 +1,7 @@
-# Plan de difusión — PcapAnalyzer (v6 · 23-dic-2026)
+# Plan de difusión — PcapAnalyzer (v6 · 27-dic-2026)
 
-**Producto:** PcapAnalyzer 1.9.0 · self-hosted · gratis (0 €) y de código abierto (Apache 2.0)
-**Código y descarga:** https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.9.0
+**Producto:** PcapAnalyzer 1.10.0 · self-hosted · gratis (0 €) y de código abierto (Apache 2.0)
+**Código y descarga:** https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.10.0
 (enlace preferente: Chrome marca la descarga de Gumroad como «peligrosa» y la de GitHub no)
 **Ficha en Gumroad (0 €):** https://sebaandrada6.gumroad.com/l/hspgx
 **Landing (ES/EN):** https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv
@@ -38,10 +38,10 @@ publica en nombre del dueño: le da el texto y él lo publica.
 
 | | |
 |---|---|
-| Paquete 1.9.0 (58 detectores) en GitHub Releases y Gumroad | ☑ 23-dic-2026, sha256 `ee7be50b…2090`, descarga de GitHub verificada |
+| Paquete 1.10.0 (58 detectores) en GitHub Releases y Gumroad | ☑ 27-dic-2026, sha256 `35be986c…8c66`, descarga de GitHub verificada |
 | Ficha de Gumroad a 0 €, con descripción, detalles de versión y portadas | ☑ |
 | Landing bilingüe con «Descargar gratis» apuntando a GitHub Releases | ☑ |
-| Demo web sin registro y sin backend, en la 1.9.0 | ☑ |
+| Demo web sin registro y sin backend, en la 1.10.0 | ☑ |
 | Política de privacidad y aviso legal en la demo (`#privacidad`) | ☑ |
 | `docker compose` probado de punta a punta (`scripts/verify-bundle.sh`) | ☑ en CI |
 | Capturas del producto (`marketing/`, carpeta del proyecto) y vídeo/GIF de 20 s | ☑ |

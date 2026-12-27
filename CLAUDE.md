@@ -60,7 +60,25 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.9.0** (commit `0b34f6b`, PR #134), gratis bajo Apache 2.0.
+- **Versión 1.10.0** (commit `1417780`, PR #140), gratis bajo Apache 2.0.
+  Paquete `pcapanalyzer-1.10.0.tar.gz`, sha256
+  `35be986c86f356e5a2e8faa8de5c9c563f0aa1797a272500c1cb67b437928c66`
+  (910328 bytes, construido en el Mac; descarga de GitHub verificada el
+  2026-12-27).
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.10.0
+  - Demo, ficha y archivo de Gumroad comprobados el 2026-12-27.
+- Novedades de la 1.10.0 (PR #137 y #139; 58 detectores, 26 comprobaciones):
+  - **Dos puntos de captura con paquetes que cierran tshark**: `/compare-points`
+    usa también `app/crash_repair.py`. El paquete apartado se relee solo con las
+    cabeceras (`HEADER_PROTOCOLS` en `two_points.py`) para que no parezca perdido;
+    si tampoco se puede, sale en `unreadable_frames`.
+  - **Captura anonimizada** (`app/anonymize/`, `POST /anonymize`, botón en
+    «Exportar» y `python -m app.cli anonymize`): cada paquete empieza vacío y solo
+    se escribe lo reconocido. Para que la copia conserve algo de un protocolo
+    nuevo hay que añadirlo en `payloads.py`, campo a campo; ante la duda, fuera.
+    No escribir nunca el original y tapar encima. `verify-bundle.sh` pasa a 26
+    comprobaciones.
+- Versión 1.9.0 (commit `0b34f6b`, PR #134).
   Paquete `pcapanalyzer-1.9.0.tar.gz`, sha256
   `ee7be50bec7283a2edd9ba8dd65917a8387b3701883e8394b7bdb35674c92090`
   (879047 bytes, construido en el Mac; descarga de GitHub verificada el
@@ -175,21 +193,6 @@ Patrones que el motor debe detectar, con severidad:
   que el resto (hasta ~1 € la investigación inicial, 0,10–0,50 € por pregunta,
   estimación no medida; PR #118).
 - El procedimiento de publicación está en `.claude/skills/publishing-a-release/SKILL.md`.
-
-### Preparado, sin publicar
-
-- **Versión 1.10.0** (PR #137 y #139; 58 detectores, 26 comprobaciones).
-  Fusionar su PR despliega la demo de Vercel; publicar necesita el OK del dueño.
-- **Dos puntos de captura con paquetes que cierran tshark**: `/compare-points`
-  usa también `app/crash_repair.py`. El paquete apartado se relee solo con las
-  cabeceras (`HEADER_PROTOCOLS` en `two_points.py`) para que no parezca perdido;
-  si tampoco se puede, sale en `unreadable_frames`.
-- **Captura anonimizada** (`app/anonymize/`, `POST /anonymize`, botón en
-  «Exportar» y `python -m app.cli anonymize`): cada paquete empieza vacío y solo
-  se escribe lo reconocido. Para que la copia conserve algo de un protocolo
-  nuevo hay que añadirlo en `payloads.py`, campo a campo; ante la duda, fuera.
-  No escribir nunca el original y tapar encima. `verify-bundle.sh` pasa a 26
-  comprobaciones.
 
 ### Pendiente
 
