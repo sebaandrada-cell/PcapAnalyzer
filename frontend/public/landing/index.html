@@ -336,7 +336,7 @@
       <p class="lead reveal d2" data-k="hero.lead">Drop a <code style="font-family:var(--mono);font-size:.9em">.pcap</code> and PcapAnalyzer tells you what is failing, why, and the next step. Detection engine + AI investigation. All on your own machine.</p>
       <div class="cta-row reveal d3">
         <a class="btn btn-primary" href="#pricing" data-buy data-k="hero.ctaBuy">Download free</a>
-        <a class="btn btn-ghost" href="https://pcap-analyzer-seven.vercel.app/#demo" target="_blank" rel="noopener" data-k="hero.ctaDemo">Try the demo, no sign-up</a>
+        <a class="btn btn-ghost" href="https://pcap-analyzer-seven.vercel.app/#demo" target="_blank" rel="noopener" data-k="hero.ctaDemo">Try the demo</a>
         <a class="btn btn-ghost" href="https://github.com/sebaandrada-cell/PcapAnalyzer" target="_blank" rel="noopener" data-k="hero.ctaGithub">Source on GitHub</a>
         <a class="btn btn-ghost" href="#how" data-k="hero.ctaHow">See how it works</a>
       </div>
@@ -445,7 +445,7 @@
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li1">The file is analyzed on your machine and kept encrypted only while the investigation session lasts; then it is deleted.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li2">AI is optional: it receives what its tools return (metadata; packet content only if you flip the switch), never the pcap.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li3">You use your own Anthropic API key (Anthropic does not train on that data and deletes it within 30 days) — or the demo mode, with no key at all. I receive nothing.</span></li>
-      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li4">No telemetry, no accounts, no external dependencies for the analysis.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li4">No telemetry and no external dependencies for the analysis.</span></li>
     </ul>
   </div>
 </section>
@@ -459,7 +459,7 @@
     <div class="pricecard">
       <span class="plan" data-k="price.plan">Apache 2.0 license</span>
       <div class="amount"><span class="cur">€</span><span class="num">0</span><span class="per" data-k="price.per">for personal and company use</span></div>
-      <p class="price-sub" data-k="price.sub">Full download · self-hosted · no subscription or sign-up</p>
+      <p class="price-sub" data-k="price.sub">Full download · runs on your own machine</p>
       <ul class="plist">
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li1">Full source + Docker Compose or no Docker (one-command start)</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li2">58-detector engine + AI investigation</span></li>
@@ -469,7 +469,7 @@
       <a class="btn btn-primary" href="#pricing" data-buy data-buy-final data-k="price.buy">Download free</a>
       <p class="price-note" data-k="price.note">You may use, modify and redistribute it under the Apache 2.0 license.</p>
       <p class="price-note"><a href="https://github.com/sebaandrada-cell/PcapAnalyzer" target="_blank" rel="noopener" data-k="price.github">Source code on GitHub →</a></p>
-      <p class="price-note"><a href="https://pcap-analyzer-seven.vercel.app/#demo" target="_blank" rel="noopener" data-k="price.demo">Want to see it first? Demo, no sign-up →</a></p>
+      <p class="price-note"><a href="https://pcap-analyzer-seven.vercel.app/#demo" target="_blank" rel="noopener" data-k="price.demo">Want to see it first? Open the demo →</a></p>
     </div>
   </div>
 </section>
@@ -500,7 +500,7 @@
         </tbody>
       </table>
     </div>
-    <p data-k="ck.app">The web application (pcap-analyzer) also stores the theme, packet coloring and, if you sign in, your session; details are in its own cookies policy.</p>
+    <p data-k="ck.app">The web application (pcap-analyzer) also stores the theme and packet coloring; details are in its own cookies policy.</p>
     <h3 data-k="ck.h3b">Legal basis</h3>
     <p data-k="ck.legal">This is storage strictly necessary to provide the service you request (language preference), so under art. 22.2 of the Spanish LSSI it does not require your consent, which is why there is no consent banner. If analytics or other third-party services were added in the future, your prior consent would be requested.</p>
     <h3 data-k="ck.h3c">How to delete it</h3>
@@ -559,7 +559,7 @@
       "hero.h1": "Encuentra el fallo de red en segundos, no en horas.",
       "hero.lead": "Sube un <code style=\"font-family:var(--mono);font-size:.9em\">.pcap</code> y PcapAnalyzer te dice qué falla, por qué, y el siguiente paso. Motor de detección + investigación con IA. Todo en tu propia máquina.",
       "hero.ctaBuy": "Descargar gratis",
-      "hero.ctaDemo": "Ver demo sin registro",
+      "hero.ctaDemo": "Ver la demo",
       "hero.ctaGithub": "Código en GitHub",
       "hero.ctaHow": "Ver cómo funciona",
       "hero.trust": "El pcap se analiza en tu equipo, se guarda cifrado solo mientras investigas y luego se borra.",
@@ -641,20 +641,20 @@
       "priv.li1": "El archivo se analiza en tu equipo y solo se guarda cifrado mientras dura la sesión de investigación; después se borra.",
       "priv.li2": "La IA es opcional: recibe lo que devuelven sus herramientas (metadatos; contenido de paquetes solo si activas el interruptor), nunca el pcap.",
       "priv.li3": "Usas tu propia clave de API de Anthropic (que no entrena con esos datos y los borra en 30 días) — o el modo demo, sin clave alguna. Yo no recibo nada.",
-      "priv.li4": "Sin telemetría, sin cuentas, sin dependencias externas para el análisis.",
+      "priv.li4": "Sin telemetría ni dependencias externas para el análisis.",
 
       "price.eyebrow": "Descarga",
       "price.h2": "Gratis y de código abierto.",
       "price.plan": "Licencia Apache 2.0",
       "price.per": "para uso personal y en tu empresa",
-      "price.sub": "Descarga completa · self-hosted · sin suscripción ni registro",
+      "price.sub": "Descarga completa · funciona en tu propio equipo",
       "price.li1": "Código completo + Docker Compose o sin Docker (arranque en un comando)",
       "price.li2": "Motor de 58 detectores + investigación con IA",
       "price.li3": "Vistas estilo Wireshark, informe PDF, interfaz ES/EN claro-oscuro",
       "price.li4": "Modo demo incluido — pruébalo sin clave de API",
       "price.buy": "Descargar gratis",
       "price.note": "Puedes usarla, modificarla y redistribuirla según la licencia Apache 2.0.",
-      "price.demo": "¿Prefieres verla antes? Demo sin registro →",
+      "price.demo": "¿Prefieres verla antes? Abre la demo →",
       "price.github": "Código fuente en GitHub →",
 
       "faq.eyebrow": "Dudas rápidas",
@@ -684,7 +684,7 @@
       "ck.dur": "Hasta que la borres",
       "ck.notice": "Recuerda que ya has cerrado el aviso de almacenamiento.",
       "ck.dur2": "Hasta que la borres",
-      "ck.app": "La aplicación web (pcap-analyzer) guarda además el tema, el coloreado de paquetes y, si inicias sesión, tu sesión; el detalle está en su propia política de cookies.",
+      "ck.app": "La aplicación web (pcap-analyzer) guarda además el tema y el coloreado de paquetes; el detalle está en su propia política de cookies.",
       "ck.h3b": "Base legal",
       "ck.legal": "Es almacenamiento estrictamente necesario para prestar el servicio que solicitas (preferencia de idioma), por lo que, conforme al art. 22.2 de la LSSI, no requiere tu consentimiento y por eso no hay banner de consentimiento. Si en el futuro se añadiera analítica u otros servicios de terceros, se pediría tu consentimiento previo.",
       "ck.h3c": "Cómo borrarlo",
