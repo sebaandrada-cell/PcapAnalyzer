@@ -275,7 +275,9 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         <TopTalkers result={result} names={names} onSelect={handleTalkerSelect} />
       </div>
       <div id={SECTION_TARGET.traffic} className="nav-target" tabIndex={-1}>
-        <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} marks={marks} />
+        <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} marks={marks}
+          rows={result.packet_list.rows} rowsComplete={!result.packet_list.truncated}
+          sessionId={demo ? null : (result.session?.id ?? null)} onShowPackets={presenting ? undefined : showPackets} />
       </div>
       <div hidden={presenting}>
         <CaptureProperties result={result} />

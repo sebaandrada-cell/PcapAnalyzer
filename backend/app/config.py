@@ -460,6 +460,10 @@ WINAUTH_SPN_MIN = _int_env("WINAUTH_SPN_MIN", 3)
 PACKET_QUERY_MAX_ROWS = _int_env("PACKET_QUERY_MAX_ROWS", 1000)
 PACKET_QUERY_WORKERS = _int_env("PACKET_QUERY_WORKERS", 2)  # concurrent tshark runs
 PACKET_QUERY_TIMEOUT_S = _int_env("PACKET_QUERY_TIMEOUT_S", 60)
+# Zoom of the traffic chart (analysis/traffic_zoom.py)
+TRAFFIC_ZOOM_BUCKETS = _int_env("TRAFFIC_ZOOM_BUCKETS", 240)
+TRAFFIC_ZOOM_MAX_PACKETS = _int_env("TRAFFIC_ZOOM_MAX_PACKETS", 500000)
+TRAFFIC_ZOOM_MIN_S = float(os.environ.get("TRAFFIC_ZOOM_MIN_S", 0.001))  # narrowest window
 # TCP graph of one conversation (analysis/stream_graph.py)
 TCPGRAPH_MAX_PACKETS = _int_env("TCPGRAPH_MAX_PACKETS", 200000)
 TCPGRAPH_BUCKETS = _int_env("TCPGRAPH_BUCKETS", 200)

@@ -55,6 +55,28 @@ class TimeSeriesPoint(BaseModel):
     packets: int
     bytes: int
     retransmissions: int
+    # Lowest and highest frame number of that second (0 in older results).
+    first_frame: int = 0
+    last_frame: int = 0
+
+
+class TrafficBucket(BaseModel):
+    t: float  # start of the bucket, seconds since capture start
+    packets: int
+    bytes: int
+    retransmissions: int
+    first_frame: int
+    last_frame: int
+
+
+class TrafficWindow(BaseModel):
+    """A closer look at part of the traffic chart (analysis/traffic_zoom.py). Sparse."""
+
+    start: float
+    end: float
+    width: float  # seconds per bucket
+    buckets: List[TrafficBucket] = Field(default_factory=list)
+    truncated: bool = False
 
 
 class TcpConversation(BaseModel):

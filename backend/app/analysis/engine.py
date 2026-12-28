@@ -425,7 +425,8 @@ class CaptureState:
     last_ts: Optional[float] = None
     proto_packets: Dict[str, int] = field(default_factory=dict)
     proto_bytes: Dict[str, int] = field(default_factory=dict)
-    # per-second buckets: second offset -> [packets, bytes, retransmissions]
+    # per-second buckets: second offset -> [packets, bytes, retransmissions,
+    # lowest and highest frame number]
     buckets: Dict[int, List[int]] = field(default_factory=dict)
     tcp_convs: Dict[int, ConvState] = field(default_factory=dict)
     udp_convs: Dict[int, ConvState] = field(default_factory=dict)
@@ -1091,16 +1092,18 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             talker["packets"] += 1
             talker["bytes_sent" if sent else "bytes_received"] += length
 
+    frame_number = _opt_int(fget(layers, "frame.number")) or 0
     bucket_key = int(ts - state.first_ts) if ts >= state.first_ts else 0
     bucket = state.buckets.get(bucket_key)
     if bucket is None:
         if len(state.buckets) < config.MAX_TIME_SERIES_BUCKETS:
-            bucket = state.buckets[bucket_key] = [0, 0, 0]
+            bucket = state.buckets[bucket_key] = [0, 0, 0, frame_number, frame_number]
         else:
             state.truncated_sections.add("time_series")
     if bucket is not None:
         bucket[0] += 1
         bucket[1] += length
+        bucket[3], bucket[4] = min(bucket[3], frame_number), max(bucket[4], frame_number)
 
     track_silence(state.silence, ts)
 
@@ -1698,7 +1701,8 @@ def _build_protocols(state: CaptureState) -> List[ProtocolStat]:
 
 def _build_time_series(state: CaptureState) -> List[TimeSeriesPoint]:
     return [
-        TimeSeriesPoint(t=second, packets=vals[0], bytes=vals[1], retransmissions=vals[2])
+        TimeSeriesPoint(t=second, packets=vals[0], bytes=vals[1], retransmissions=vals[2],
+                        first_frame=vals[3], last_frame=vals[4])
         for second, vals in sorted(state.buckets.items())
     ]
 

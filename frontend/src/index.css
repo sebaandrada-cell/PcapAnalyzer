@@ -528,6 +528,7 @@ button.link {
 }
 .legend {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
   margin-bottom: 8px;
   font-size: 13px;
@@ -908,6 +909,22 @@ button.link {
 .netapp-samples {
   color: var(--ink-muted);
   font-size: 12px;
+}
+.chart-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.chart-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.traffic-plot {
+  cursor: crosshair;
+  user-select: none;
 }
 .responses-current {
   font-size: 14px;
