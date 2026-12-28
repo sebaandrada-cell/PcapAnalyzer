@@ -82,6 +82,15 @@ def _content_types(values: Iterable[object]) -> List[int]:
     return found
 
 
+def _client_is_src(conv) -> bool:
+    """The SYN sender is the client; without its SYN, the higher port is."""
+    return conv.syn_ts is not None or conv.src_port >= conv.dst_port
+
+
+def server_end(conv) -> Tuple[str, int]:
+    return (conv.dst, conv.dst_port) if _client_is_src(conv) else (conv.src, conv.src_port)
+
+
 def track(state: TurnsState, conv, chain: List[str], ts: float, forward: bool, length: int,
           frame: int, record_types: Iterable[object], *, skip: bool, loss: bool) -> None:
     """One TCP segment. ``skip``: keep-alive or a copy; ``loss``: retransmission."""
@@ -104,9 +113,7 @@ def track(state: TurnsState, conv, chain: List[str], ts: float, forward: bool, l
     if turn.tls and not turn.started:
         return
 
-    # The SYN sender is the client; without its SYN, the higher port is.
-    client_is_src = conv.syn_ts is not None or conv.src_port >= conv.dst_port
-    if forward == client_is_src:
+    if forward == _client_is_src(conv):
         if turn.resp_ts is not None:
             busy = ts - turn.resp_last_ts <= max(conv.initial_rtt or 0.0, config.TURN_BUSY_S)
             if turn.tls and length <= _SMALL_RECORD and busy:
@@ -151,8 +158,7 @@ def finish(state: TurnsState, conv) -> None:
 
 
 def _keep(state: TurnsState, conv, wait: float) -> None:
-    client_is_src = conv.syn_ts is not None or conv.src_port >= conv.dst_port
-    key = (conv.dst, conv.dst_port) if client_is_src else (conv.src, conv.src_port)
+    key = server_end(conv)
     service = state.services.get(key)
     if service is None:
         if len(state.services) >= config.MAX_TURN_SERVICES:

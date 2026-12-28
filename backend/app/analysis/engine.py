@@ -31,7 +31,7 @@ from .topology import TopologyState, build as build_topology, track as track_top
 from .stability import StabilityState, track as track_stability, track_loop
 from .voip import RtpStream, VoipState, collect_rtp_streams, track as track_voip
 from .wifi import WifiState, track as track_wifi
-from .turns import TurnState, TurnsState, build as build_turns, drop_push_conversations, finish as finish_turn, track as track_turn
+from .turns import TurnState, TurnsState, build as build_turns, drop_push_conversations, finish as finish_turn, server_end, track as track_turn
 from .ruled_out import build as build_ruled_out
 from .response_split import ResponseSplitState, add_sample as add_response_sample, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
@@ -1191,8 +1191,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             keep_alive=field_present(layers, "tcp.analysis.keep_alive"),
             retransmission=field_present(layers, "tcp.analysis.retransmission"),
             mss=conv.mss_client if forward else conv.mss_server, rtt_s=conv.initial_rtt)
-        if "http" in chain and conv.syn_ts is not None:
-            state.http_servers.add((conv.dst, conv.dst_port))
+        if "http" in chain:
+            state.http_servers.add(server_end(conv))
         track_turn(
             state.turns, conv, chain, ts, forward, _opt_int(fget(layers, "tcp.len")) or 0,
             _opt_int(fget(layers, "frame.number")) or 0,
