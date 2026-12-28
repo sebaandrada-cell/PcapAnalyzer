@@ -25,7 +25,7 @@ def test_clean_and_markdown_escape_untrusted_text():
 
 @needs_tshark
 def test_summary_text_and_exit_code(sample_pcap, capsys):
-    code = cli.main(["analyze", str(sample_pcap)])
+    code = cli.main(["analyze", str(sample_pcap), "--lang", "es"])
     out = capsys.readouterr().out
     assert code == cli.EXIT_CRITICAL
     assert out.startswith("Análisis de sample.pcap")
@@ -36,8 +36,8 @@ def test_summary_text_and_exit_code(sample_pcap, capsys):
 
 
 @needs_tshark
-def test_markdown_in_english_with_limit(sample_pcap, capsys):
-    code = cli.main(["analyze", str(sample_pcap), "--markdown", "--lang", "en", "--limit", "1"])
+def test_markdown_defaults_to_english_with_limit(sample_pcap, capsys):
+    code = cli.main(["analyze", str(sample_pcap), "--markdown", "--limit", "1"])
     out = capsys.readouterr().out
     assert code == cli.EXIT_CRITICAL
     assert out.startswith("## Analysis of sample.pcap")
@@ -68,7 +68,7 @@ def test_errors_exit_3(tmp_path, capsys):
     assert cli.main(["analyze", str(not_capture)]) == cli.EXIT_ERROR
     assert cli.main(["analyze", str(not_capture), "--full"]) == cli.EXIT_ERROR
     err = capsys.readouterr().err
-    assert "No existe el archivo" in err
+    assert "No such file" in err
 
 
 def test_exit_code_ignores_info():

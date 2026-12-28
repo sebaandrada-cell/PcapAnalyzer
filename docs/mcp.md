@@ -67,7 +67,7 @@ después de `--env`, algunas versiones de Claude Code lo leen como otra variable
 | --- | --- |
 | `--root CARPETA` | Solo lee capturas dentro de esa carpeta. Se puede repetir. Sin ella, cualquier archivo que tu usuario pueda leer. |
 | `--allow-content` | Deja ver el contenido de los paquetes. Desactivado por defecto. |
-| `--lang en` | Avisos en inglés (por defecto, español). |
+| `--lang es` | Avisos en español (por defecto, inglés). |
 
 Si tshark no está en el `PATH`, añade `"TSHARK_PATH": "/ruta/a/tshark"` en `env`.
 El tamaño máximo de captura es el de la web (`MAX_UPLOAD_MB`, 200 MB por defecto), y

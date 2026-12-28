@@ -317,7 +317,7 @@ def _parser() -> argparse.ArgumentParser:
                               "packet list.")
     analyze.add_argument("--decode-as", action="append", default=[], metavar="RULE",
                          help="Wireshark 'Decode As' rule such as tcp.port==8443,http (repeatable).")
-    analyze.add_argument("--lang", choices=("es", "en"), default="es", help="Language of the findings.")
+    analyze.add_argument("--lang", choices=("es", "en"), default="en", help="Language of the findings.")
     analyze.add_argument("--limit", type=int, default=20,
                          help="Findings shown in the text and Markdown outputs (0 = all). Default 20.")
     analyze.add_argument("--output", "-o", metavar="FILE", help="Write the result to FILE instead of stdout.")
@@ -326,7 +326,7 @@ def _parser() -> argparse.ArgumentParser:
     anonymize.add_argument("capture", help="Path of the capture file.")
     anonymize.add_argument("--output", "-o", metavar="FILE", required=True,
                            help="Path of the new .pcapng. An existing file is never overwritten.")
-    anonymize.add_argument("--lang", choices=("es", "en"), default="es", help="Language of the messages.")
+    anonymize.add_argument("--lang", choices=("es", "en"), default="en", help="Language of the messages.")
     parser.add_argument("--version", action="version", version="PcapAnalyzer %s" % __version__)
     return parser
 

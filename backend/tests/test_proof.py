@@ -257,7 +257,7 @@ def test_sha256_is_the_one_of_the_uploaded_file(client, sample_pcap):
 
 @needs_tshark
 def test_command_line_shows_hash_and_filters(sample_pcap, capsys):
-    cli.main(["analyze", str(sample_pcap), "--markdown"])
+    cli.main(["analyze", str(sample_pcap), "--markdown", "--lang", "es"])
     out = capsys.readouterr().out
     assert "**SHA-256:** %s" % hashlib.sha256(sample_pcap.read_bytes()).hexdigest() in out
     assert "  Filtro: `tcp.stream == " in out
