@@ -125,14 +125,13 @@ it does not match.
     ```bash
     cd /Users/sebas/Documents/Claude/wireapp && diff <(grep -o 'data-k="[^"]*"' frontend/public/landing/index.html | sed 's/data-k="//;s/"//' | sort -u) <(grep -oE '^\s*"[a-zA-Z0-9_.-]+":' frontend/public/landing/index.html | tr -d ' ":' | sort -u) | grep '^[<>]'
     ```
-    Expected output, exactly these three lines and nothing else:
+    Expected output, exactly this line and nothing else:
     ```
     > ck.label
-    < ck.thDur
-    < ck.thPurpose
     ```
-    Any other `<` line is a key with no English text; any other `>` line is
-    an English text with no element. Fix before publishing.
+    The page opens in English: that text is in the HTML and the Spanish one in
+    the `ES` object. A `<` line is a key with no Spanish text; any other `>`
+    line is a Spanish text with no element. Fix before publishing.
 11. **Demo site.** In a browser, `https://pcap-analyzer-seven.vercel.app/#demo`
     renders the new build (footer shows X.Y.Z if demo data was regenerated).
 12. **Memory.** Update `pcapanalyzer-project-state.md` (version, sha256 and
