@@ -2018,7 +2018,7 @@ const es: Dict = {
     back: 'Volver',
     link: 'Cookies',
     intro:
-      'Esta aplicación no usa cookies de analítica, publicidad ni de terceros, y no hace seguimiento. Solo guarda en tu navegador unos pocos datos técnicos (localStorage y sessionStorage) para recordar tus ajustes y mantener tu acceso.',
+      'Esta aplicación no usa cookies de analítica, publicidad ni de terceros, y no hace seguimiento. Solo guarda en tu navegador unos pocos datos técnicos (localStorage, sessionStorage e IndexedDB) para recordar tus ajustes, mantener tu acceso y guardar lo que tú decidas guardar.',
     tableTitle: 'Qué se guarda',
     colKey: 'Clave',
     colPurpose: 'Finalidad',
@@ -2029,12 +2029,17 @@ const es: Dict = {
     lang: 'Idioma de la interfaz (es/en).',
     theme: 'Tema claro u oscuro.',
     rowColors: 'Si el listado de paquetes se colorea por protocolo.',
+    issueView: 'Vista elegida para los problemas (guiada o técnica).',
+    cmdVendor: 'Fabricante elegido para los comandos de cada aviso.',
+    symptom: 'Síntoma elegido antes de subir la captura.',
+    currentCase: 'Expediente abierto en esta pestaña.',
+    cases: 'Expedientes y líneas base que guardas tú, con los análisis y las notas. Pueden llevar datos de tus clientes; se quedan en este navegador.',
     apiToken: 'Token de acceso de la versión autoalojada (solo en esta pestaña).',
     auth: 'Sesión de inicio de sesión en la versión alojada (gestionada por Supabase; solo si inicias sesión).',
     notice: 'Recuerda que ya has cerrado el aviso de almacenamiento.',
     legalTitle: 'Base legal',
     legal:
-      'Es almacenamiento estrictamente necesario para prestar el servicio que solicitas (preferencias de idioma y tema, y autenticación), por lo que, conforme al art. 22.2 de la LSSI, no requiere tu consentimiento y por eso no hay banner de consentimiento. Si en el futuro se añadiera analítica u otros servicios de terceros, se pediría tu consentimiento previo.',
+      'Es almacenamiento estrictamente necesario para prestar el servicio que solicitas (tus ajustes, tu acceso y lo que decides guardar), por lo que, conforme al art. 22.2 de la LSSI, no requiere tu consentimiento y por eso no hay banner de consentimiento. Si en el futuro se añadiera analítica u otros servicios de terceros, se pediría tu consentimiento previo.',
     deleteTitle: 'Cómo borrarlo',
     delete:
       'Desde los ajustes de tu navegador (borrar datos del sitio), o con las herramientas de desarrollo (Aplicación, Almacenamiento local). Si lo borras, la app vuelve a los valores por defecto. El almacenamiento de sesión se elimina al cerrar la pestaña.',
@@ -2077,15 +2082,18 @@ const es: Dict = {
     contactTitle: 'Al usar el formulario de contacto',
     contact:
       'Se tratan el nombre (opcional), el correo y el mensaje que escribes, y tu IP y datos técnicos del navegador para la verificación anti-bots (Cloudflare Turnstile). El mensaje llega por correo al responsable a través de Resend. Solo se usa para responderte; no se añade a ninguna lista ni se usa para enviarte publicidad.',
+    downloadTitle: 'Al descargar desde Gumroad o escribir en GitHub',
+    download:
+      'Si descargas desde Gumroad, Gumroad pide tu correo y el responsable puede verlo en su panel, junto con el nombre si lo escribes. Solo se usa para gestionar la descarga; no se te envía publicidad. Gumroad trata además datos por su cuenta según su propia política de privacidad. La descarga desde GitHub Releases no da al responsable ningún dato tuyo. Si abres un aviso (issue) en GitHub, lo que escribas es público: no incluyas datos de clientes.',
     basisTitle: 'Finalidad y base jurídica',
     basis:
-      'Responder a tu mensaje, con tu consentimiento al enviarlo (art. 6.1.a RGPD), que puedes retirar cuando quieras. La verificación anti-bots y los registros del servidor se basan en el interés legítimo de mantener la web segura (art. 6.1.f RGPD).',
+      'Responder a tu mensaje, con tu consentimiento al enviarlo (art. 6.1.a RGPD), que puedes retirar cuando quieras. Entregarte la descarga de Gumroad que pides (art. 6.1.b RGPD). La verificación anti-bots y los registros del servidor se basan en el interés legítimo de mantener la web segura (art. 6.1.f RGPD).',
     recipientsTitle: 'Destinatarios y transferencias internacionales',
     recipients:
-      'Vercel Inc. (alojamiento), Resend (envío del correo) y Cloudflare, Inc. (Turnstile) actúan como encargados del tratamiento. Los tres están en Estados Unidos; las transferencias se amparan en las garantías que ofrece cada proveedor (Marco de Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo de la Comisión Europea). No se ceden datos a nadie más, salvo obligación legal.',
+      'Vercel Inc. (alojamiento), Resend (envío del correo) y Cloudflare, Inc. (Turnstile) actúan como encargados del tratamiento, y también Gumroad, Inc. para los datos de sus descargas. Todos están en Estados Unidos; las transferencias se amparan en las garantías que ofrece cada proveedor (Marco de Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo de la Comisión Europea). No se ceden datos a nadie más, salvo obligación legal.',
     retentionTitle: 'Cuánto tiempo',
     retention:
-      'Los mensajes se conservan mientras haga falta para atender la consulta y, como máximo, 12 meses. Los registros técnicos del servidor se guardan el tiempo limitado que fija Vercel.',
+      'Los mensajes se conservan mientras haga falta para atender la consulta y, como máximo, 12 meses. Resend guarda además el envío durante el tiempo limitado que fija su plan. Los datos de una descarga siguen en Gumroad hasta que pidas borrarlos o deje de ofrecerse allí el programa, salvo lo que Gumroad deba conservar por ley. Los registros técnicos del servidor se guardan el tiempo limitado que fija Vercel.',
     rightsTitle: 'Tus derechos',
     rights:
       'Puedes pedir acceso, rectificación, supresión, oposición, limitación o portabilidad de tus datos escribiendo al correo de contacto (o por el formulario si aún no está publicado). Si crees que no se han atendido bien, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).',
@@ -2094,8 +2102,9 @@ const es: Dict = {
       'La versión que descargas se ejecuta en tu propio equipo y no envía nada al autor: ni capturas, ni telemetría, ni datos de uso. Si activas la IA, usa tu propia clave de Anthropic y los datos van directamente de tu equipo a Anthropic, bajo tus condiciones con Anthropic.',
     termsTitle: 'Condiciones de uso',
     terms:
-      'PcapAnalyzer se ofrece «tal cual», sin garantías, según la licencia Apache 2.0. El diagnóstico es automático y orientativo: verifícalo antes de actuar. Analiza solo capturas que tengas derecho a hacer y tratar. Wireshark y el logotipo de la aleta son marcas registradas de la Wireshark Foundation; Anthropic y Claude son marcas de Anthropic, PBC. PcapAnalyzer es un proyecto independiente, no afiliado ni respaldado por ellas.',
+      'PcapAnalyzer se ofrece «tal cual», sin garantías, según la licencia Apache 2.0. El diagnóstico es automático y orientativo: verifícalo antes de actuar. Analiza solo capturas que tengas derecho a hacer y tratar. Wireshark y el logotipo de la aleta son marcas registradas de la Wireshark Foundation; Anthropic y Claude son marcas de Anthropic, PBC. FortiGate, Palo Alto, Cisco y los demás nombres de producto son marcas de sus titulares y se citan solo para indicar compatibilidad. PcapAnalyzer es un proyecto independiente, no afiliado ni respaldado por ninguna de estas empresas.',
     cookiesLink: 'Política de cookies y almacenamiento',
+    licensesLink: 'Licencias de terceros',
   },
   cookieNotice: {
     label: 'Aviso de almacenamiento',
@@ -4125,7 +4134,7 @@ const en: Dict = {
     back: 'Back',
     link: 'Cookies',
     intro:
-      'This application uses no analytics, advertising or third-party cookies and does no tracking. It only stores a few technical items in your browser (localStorage and sessionStorage) to remember your settings and keep you signed in.',
+      'This application uses no analytics, advertising or third-party cookies and does no tracking. It only stores a few technical items in your browser (localStorage, sessionStorage and IndexedDB) to remember your settings, keep you signed in and hold what you choose to save.',
     tableTitle: 'What is stored',
     colKey: 'Key',
     colPurpose: 'Purpose',
@@ -4136,12 +4145,17 @@ const en: Dict = {
     lang: 'Interface language (es/en).',
     theme: 'Light or dark theme.',
     rowColors: 'Whether the packet list is colored by protocol.',
+    issueView: 'View chosen for the findings (guided or technical).',
+    cmdVendor: 'Vendor chosen for the commands of each finding.',
+    symptom: 'Symptom chosen before uploading the capture.',
+    currentCase: 'Case open in this tab.',
+    cases: 'Cases and baselines you save yourself, with their analyses and notes. They may hold customer data; they stay in this browser.',
     apiToken: 'Access token of the self-hosted version (this tab only).',
     auth: 'Sign-in session in the hosted version (managed by Supabase; only if you sign in).',
     notice: 'Remembers that you dismissed the storage notice.',
     legalTitle: 'Legal basis',
     legal:
-      'This is storage strictly necessary to provide the service you request (language and theme preferences, and authentication), so under art. 22.2 of the Spanish LSSI it does not require your consent, which is why there is no consent banner. If analytics or other third-party services were added in the future, your prior consent would be requested.',
+      'This is storage strictly necessary to provide the service you request (your settings, your access and what you choose to save), so under art. 22.2 of the Spanish LSSI it does not require your consent, which is why there is no consent banner. If analytics or other third-party services were added in the future, your prior consent would be requested.',
     deleteTitle: 'How to delete it',
     delete:
       'From your browser settings (clear site data), or with the developer tools (Application, Local storage). If you delete it, the app returns to its defaults. Session storage is removed when you close the tab.',
@@ -4184,15 +4198,18 @@ const en: Dict = {
     contactTitle: 'When you use the contact form',
     contact:
       'The name (optional), email and message you write are processed, plus your IP and technical browser data for the anti-bot check (Cloudflare Turnstile). The message reaches the controller by email through Resend. It is only used to reply to you; it is not added to any list or used to send you advertising.',
+    downloadTitle: 'When you download from Gumroad or write on GitHub',
+    download:
+      'If you download from Gumroad, Gumroad asks for your email and the controller can see it in their dashboard, along with your name if you enter it. It is only used to manage the download; you are not sent advertising. Gumroad also processes data on its own account under its own privacy policy. Downloading from GitHub Releases gives the controller no data about you. If you open an issue on GitHub, what you write is public: do not include customer data.',
     basisTitle: 'Purpose and legal basis',
     basis:
-      'Replying to your message, based on your consent when you send it (GDPR art. 6.1.a), which you can withdraw at any time. The anti-bot check and the server logs rely on the legitimate interest of keeping the site secure (GDPR art. 6.1.f).',
+      'Replying to your message, based on your consent when you send it (GDPR art. 6.1.a), which you can withdraw at any time. Delivering the Gumroad download you ask for (GDPR art. 6.1.b). The anti-bot check and the server logs rely on the legitimate interest of keeping the site secure (GDPR art. 6.1.f).',
     recipientsTitle: 'Recipients and international transfers',
     recipients:
-      'Vercel Inc. (hosting), Resend (email delivery) and Cloudflare, Inc. (Turnstile) act as processors. All three are in the United States; the transfers rely on the safeguards each provider offers (EU-US Data Privacy Framework or the European Commission’s standard contractual clauses). Data is not shared with anyone else unless the law requires it.',
+      'Vercel Inc. (hosting), Resend (email delivery) and Cloudflare, Inc. (Turnstile) act as processors, and so does Gumroad, Inc. for the data of its downloads. All of them are in the United States; the transfers rely on the safeguards each provider offers (EU-US Data Privacy Framework or the European Commission’s standard contractual clauses). Data is not shared with anyone else unless the law requires it.',
     retentionTitle: 'How long',
     retention:
-      'Messages are kept as long as needed to handle the request and for 12 months at most. Server logs are kept for the limited time Vercel sets.',
+      'Messages are kept as long as needed to handle the request and for 12 months at most. Resend also keeps the sent email for the limited time its plan sets. The data of a download stays in Gumroad until you ask for its erasure or the program is no longer offered there, except what Gumroad must keep by law. Server logs are kept for the limited time Vercel sets.',
     rightsTitle: 'Your rights',
     rights:
       'You can ask for access, rectification, erasure, objection, restriction or portability of your data by writing to the contact email (or through the form while it is not published). If you think a request was not handled properly, you can complain to the Spanish Data Protection Agency (www.aepd.es) or to your local authority.',
@@ -4201,8 +4218,9 @@ const en: Dict = {
       'The version you download runs on your own computer and sends nothing to the author: no captures, no telemetry, no usage data. If you turn on the AI, it uses your own Anthropic key and data goes straight from your computer to Anthropic, under your own terms with Anthropic.',
     termsTitle: 'Terms of use',
     terms:
-      'PcapAnalyzer is provided “as is”, without warranties, under the Apache 2.0 license. The diagnosis is automatic and meant as a starting point: check it before you act. Only analyse captures you are allowed to make and process. Wireshark and the “fin” logo are registered trademarks of the Wireshark Foundation; Anthropic and Claude are trademarks of Anthropic, PBC. PcapAnalyzer is an independent project, not affiliated with or endorsed by them.',
+      'PcapAnalyzer is provided “as is”, without warranties, under the Apache 2.0 license. The diagnosis is automatic and meant as a starting point: check it before you act. Only analyse captures you are allowed to make and process. Wireshark and the “fin” logo are registered trademarks of the Wireshark Foundation; Anthropic and Claude are trademarks of Anthropic, PBC. FortiGate, Palo Alto, Cisco and the other product names are trademarks of their owners, mentioned only to indicate compatibility. PcapAnalyzer is an independent project, not affiliated with or endorsed by any of these companies.',
     cookiesLink: 'Cookie and storage policy',
+    licensesLink: 'Third-party licenses',
   },
   cookieNotice: {
     label: 'Storage notice',

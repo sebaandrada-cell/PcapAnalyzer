@@ -13,7 +13,7 @@ const OWNER = readLegalOwner({
 // site: the demo and its contact form. Reached through `#privacidad`.
 export default function PrivacyPolicy() {
   const { t } = useSettings()
-  const sections = ['visit', 'contact', 'basis', 'recipients', 'retention', 'rights', 'software', 'terms'] as const
+  const sections = ['visit', 'contact', 'download', 'basis', 'recipients', 'retention', 'rights', 'software', 'terms'] as const
   return (
     <main className="policy">
       <a className="policy-back" href="#">
@@ -53,7 +53,8 @@ export default function PrivacyPolicy() {
         </section>
       ))}
       <p>
-        <a href="#cookies">{t('privacy.cookiesLink')}</a>
+        <a href="#cookies">{t('privacy.cookiesLink')}</a> ·{' '}
+        <a href="/third-party-licenses.md">{t('privacy.licensesLink')}</a>
       </p>
     </main>
   )

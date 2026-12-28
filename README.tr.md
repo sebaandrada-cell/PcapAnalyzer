@@ -86,4 +86,4 @@ Teknik referans (JSON şeması, algılayıcı eşikleri, sınırlar, API hatalar
 
 [Apache License 2.0](LICENSE). Üçüncü taraf yazılımlar için [NOTICE](NOTICE) dosyasına bakın: tshark / Wireshark (GPL) ayrı bir program olarak çalışır ve PcapAnalyzer ile birlikte dağıtılmaz.
 
-Wireshark ve "yüzgeç" logosu Wireshark Foundation'ın tescilli ticari markalarıdır. Anthropic ve Claude, Anthropic, PBC'nin ticari markalarıdır. PcapAnalyzer bağımsız bir projedir; bu kuruluşlarla bağlantılı değildir ve onlar tarafından desteklenmez.
+Wireshark ve "yüzgeç" logosu Wireshark Foundation'ın tescilli ticari markalarıdır. Anthropic ve Claude, Anthropic, PBC'nin ticari markalarıdır. FortiGate, Palo Alto, Cisco ve diğer ürün adları sahiplerinin ticari markalarıdır ve yalnızca uyumluluğu belirtmek için anılır. PcapAnalyzer bağımsız bir projedir; bu kuruluşlarla bağlantılı değildir ve onlar tarafından desteklenmez.

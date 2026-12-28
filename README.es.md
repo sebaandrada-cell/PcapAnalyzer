@@ -528,7 +528,7 @@ instalación paga solo su propio uso, con su propia clave.
   datos. Anthropic trata los datos de la API según sus
   [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) y su Data
   Processing Addendum; por defecto no entrena con ellos y los borra en 30 días
-  ([detalle](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)),
+  ([detalle](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)),
   y están en servidores de EE. UU. El autor de PcapAnalyzer no recibe nada. Sin clave, o
   en modo demo, nada sale de tu equipo.
 - Analiza solo capturas que tengas derecho a hacer y a tratar.
@@ -546,5 +546,7 @@ copyright y el archivo [NOTICE](NOTICE). tshark/Wireshark (GPL) se ejecuta como 
 programa aparte y no se distribuye con PcapAnalyzer.
 
 Wireshark y el logotipo de la aleta son marcas registradas de la Wireshark Foundation.
-Anthropic y Claude son marcas de Anthropic, PBC. PcapAnalyzer es un proyecto
-independiente, no afiliado ni respaldado por ninguna de las dos.
+Anthropic y Claude son marcas de Anthropic, PBC. FortiGate, Palo Alto, Cisco y los demás
+nombres de producto son marcas de sus titulares y se citan solo para indicar
+compatibilidad. PcapAnalyzer es un proyecto independiente, no afiliado ni respaldado por
+ninguna de estas empresas.
