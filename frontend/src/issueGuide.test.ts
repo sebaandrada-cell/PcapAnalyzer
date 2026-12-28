@@ -1,3 +1,4 @@
+import { NEXT_STEP_KEYS, nextStepEn, nextStepEs } from './nextSteps.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -73,6 +74,7 @@ test('every family and guide is translated in both languages', () => {
   }
   for (const guide of GUIDES) {
     const keys = [`issueGuide.${guide}.why`, `issueGuide.${guide}.owner`]
+    keys.push(...NEXT_STEP_KEYS.map((key) => `nextStep.${guide}.${key}`))
     for (let step = 1; step <= GUIDE_STEPS; step++) keys.push(`issueGuide.${guide}.steps.${step}`)
     for (const key of keys) {
       const es = translate('es', key)
@@ -139,4 +141,16 @@ test('evidence rows are plain text, rounded and clipped', () => {
   assert.equal(byKey.samples, 'src=10.0.0.1 fragments_seen=2')
   assert.equal(byKey.long.length, 160)
   assert.ok(byKey.long.endsWith('…'))
+})
+
+test('confirm and discard read as the end of a sentence', () => {
+  // "Confirmed if ..." / "Se confirma si ...": lower case, one idea, a full stop.
+  for (const texts of [nextStepEs, nextStepEn]) {
+    for (const [guide, step] of Object.entries(texts)) {
+      for (const text of [step.confirm, step.discard, step.capture]) {
+        assert.match(text, /^[^A-ZÁÉÍÓÚ«].*\.$|^(UDP|ARP) .*\.$/, `${guide}: ${text}`)
+      }
+      assert.match(step.test, /\.$/, guide)
+    }
+  }
 })

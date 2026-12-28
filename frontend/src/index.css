@@ -2023,6 +2023,37 @@ h3.compare-section {
   margin: 6px 0 4px;
   color: var(--ink);
 }
+.issue-next {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+.issue-next > div {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 2px 14px;
+}
+.issue-next dt {
+  color: var(--ink-secondary);
+}
+.issue-next dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.issue-next .next-test dt,
+.issue-next .next-test dd {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .issue-next > div {
+    grid-template-columns: 1fr;
+  }
+}
+.issue-more-steps {
+  margin: 4px 0;
+}
 .issue-steps {
   margin: 4px 0;
   padding-left: 20px;
