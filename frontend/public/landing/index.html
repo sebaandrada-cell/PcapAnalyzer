@@ -128,6 +128,7 @@
   }
   .langtog button + button { border-left: 1px solid var(--border-strong); }
   .langtog button.active { background: var(--accent); color: #fff; }
+  .langtog { flex: none; }
 
   .btn {
     display: inline-flex; align-items: center; gap: 8px;
@@ -143,6 +144,12 @@
   .btn-ghost:hover { background: var(--surface-2); }
   .btn .price-tag { font-family: var(--mono); font-weight: 700; }
   .topbar .btn { padding: 8px 15px; font-size: 14px; }
+  @media (max-width: 480px) {
+    .topbar .wrap { padding-inline: 16px; }
+    .topbar .btn { padding: 8px 12px; font-size: 13px; }
+  }
+  /* The hero repeats this button right below. */
+  @media (max-width: 379px) { .topbar .btn { display: none; } }
 
   /* hero */
   .hero .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
