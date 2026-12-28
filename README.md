@@ -196,7 +196,7 @@ own use, with its own key.
   responsible for that data. Anthropic processes API data under its
   [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) and Data Processing
   Addendum; by default it does not train on it and deletes it within 30 days
-  ([details](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)).
+  ([details](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)).
   The author of PcapAnalyzer receives nothing. Without a key, or in demo mode, nothing
   leaves your machine.
 - Only analyse captures you are allowed to make and to process.
@@ -233,5 +233,7 @@ sections 7 and 8 of the license).
 Wireshark (GPL) runs as a separate program and is not distributed with PcapAnalyzer.
 
 Wireshark and the "fin" logo are registered trademarks of the Wireshark Foundation.
-Anthropic and Claude are trademarks of Anthropic, PBC. PcapAnalyzer is an independent
-project, not affiliated with or endorsed by either of them.
+Anthropic and Claude are trademarks of Anthropic, PBC. FortiGate, Palo Alto, Cisco and the
+other product names are trademarks of their owners, mentioned only to indicate
+compatibility. PcapAnalyzer is an independent project, not affiliated with or endorsed by
+any of them.

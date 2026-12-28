@@ -11,6 +11,8 @@ if (demoOnly !== undefined) process.env.VITE_DEMO_ONLY = demoOnly
 // to the FastAPI backend, so no CORS is involved during development.
 export default defineConfig({
   plugins: [react()],
+  // MIT/ISC licenses require their notice to travel with the bundled code.
+  build: { license: { fileName: 'third-party-licenses.md' } },
   server: {
     proxy: {
       '/analyze': 'http://127.0.0.1:8000',

@@ -10,11 +10,16 @@ export default function CookiePolicy() {
     { key: 'pcap.lang', purpose: t('cookies.lang'), duration: t('cookies.durPersistent'), demo: true },
     { key: 'pcap.theme', purpose: t('cookies.theme'), duration: t('cookies.durPersistent'), demo: true },
     { key: 'pcap.rowColors', purpose: t('cookies.rowColors'), duration: t('cookies.durPersistent'), demo: true },
+    { key: 'pcap.issueView', purpose: t('cookies.issueView'), duration: t('cookies.durPersistent'), demo: true },
+    { key: 'pcap.cmdVendor', purpose: t('cookies.cmdVendor'), duration: t('cookies.durPersistent'), demo: true },
+    { key: 'pcap.symptom (sessionStorage)', purpose: t('cookies.symptom'), duration: t('cookies.durSession'), demo: false },
+    { key: 'pcap.currentCase (sessionStorage)', purpose: t('cookies.currentCase'), duration: t('cookies.durSession'), demo: false },
+    { key: 'pcapanalyzer (IndexedDB)', purpose: t('cookies.cases'), duration: t('cookies.durPersistent'), demo: false },
     { key: 'pcap.apiToken (sessionStorage)', purpose: t('cookies.apiToken'), duration: t('cookies.durSession'), demo: false },
     { key: 'sb-…-auth-token', purpose: t('cookies.auth'), duration: t('cookies.durAuth'), demo: false },
     { key: 'pcap.noticeSeen', purpose: t('cookies.notice'), duration: t('cookies.durPersistent'), demo: true },
   ]
-  // The demo build has no sign-in and no API token: list only what it can store.
+  // The demo build has no sign-in, API token, upload screen or saved cases: list only what it can store.
   const rows = DEMO_ONLY ? all.filter((row) => row.demo) : all
   return (
     <main className="policy">

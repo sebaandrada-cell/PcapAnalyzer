@@ -45,7 +45,7 @@ publica en nombre del dueño: le da el texto y él lo publica.
 | Política de privacidad y aviso legal en la demo (`#privacidad`) | ☑ |
 | `docker compose` probado de punta a punta (`scripts/verify-bundle.sh`) | ☑ en CI |
 | Capturas del producto (`marketing/`, carpeta del proyecto) y vídeo/GIF de 20 s | ☑ |
-| Nota de marca (no afiliado a Wireshark) y descargo en la ficha de Gumroad | ☐ la pega el dueño |
+| Nota de marca (no afiliado a Wireshark) y descargo en la ficha de Gumroad | ☑ en la descripción de la 1.10.0 |
 
 ## 3. Lecciones de los canales
 
