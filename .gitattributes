@@ -1,3 +1,10 @@
+# Line endings. Git for Windows turns LF into CRLF by default, and then start.sh
+# (`bash\r: No such file or directory`) and what is copied into the Linux
+# containers break. Everything is LF, except the Windows start files.
+*       text=auto eol=lf
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+
 # Files that live in the repository but must NOT ship in the customer download.
 # scripts/build-release.sh builds the bundle with `git archive`, which honors
 # export-ignore, and then verifies the result.

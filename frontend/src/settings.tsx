@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { pickInitialLang, translate, type Lang } from './i18n'
 import { setFormatLang } from './format'
+import { onLoginToken, shareToken } from './loginLink'
+
+const TOKEN_KEY = 'pcap.apiToken'
 
 type Theme = 'light' | 'dark'
 
@@ -36,7 +39,7 @@ function initialTheme(): Theme {
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [theme, setThemeState] = useState<Theme>(initialTheme)
-  const [apiToken, setApiTokenState] = useState(() => sessionStorage.getItem('pcap.apiToken') ?? '')
+  const [apiToken, setApiTokenState] = useState(() => sessionStorage.getItem(TOKEN_KEY) ?? '')
 
   // Keep the <html data-theme> attribute and number-formatting locale in sync.
   useEffect(() => {
@@ -56,10 +59,20 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setThemeState(next)
   }, [])
   const setApiToken = useCallback((next: string) => {
-    if (next) sessionStorage.setItem('pcap.apiToken', next)
-    else sessionStorage.removeItem('pcap.apiToken')
+    if (next) sessionStorage.setItem(TOKEN_KEY, next)
+    else sessionStorage.removeItem(TOKEN_KEY)
     setApiTokenState(next)
   }, [])
+
+  // Token from the start script's one-time link, or from another open tab. It
+  // never replaces one this tab already has, except when the link brought it.
+  useEffect(
+    () => onLoginToken((token, source) => {
+      if (source === 'link' || !sessionStorage.getItem(TOKEN_KEY)) setApiToken(token)
+    }),
+    [setApiToken],
+  )
+  useEffect(() => shareToken(() => sessionStorage.getItem(TOKEN_KEY)), [])
 
   const value = useMemo<Settings>(
     () => ({

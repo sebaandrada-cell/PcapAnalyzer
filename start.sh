@@ -4,13 +4,14 @@
 #   ./start.sh
 #
 # What it does:
-#   1. Checks that Docker (with the compose plugin) is available.
+#   1. Checks that Docker (with the compose plugin) is installed and running.
 #   2. Makes sure .env has a real, random API_TOKENS value. It is generated the
 #      first time and never overwritten afterwards, and your other .env lines
-#      are left alone. The token is shown once, when it is created.
+#      are left alone.
 #   3. Runs `docker compose up --build`.
+#   4. When the app answers, opens the browser already signed in.
 #
-# Paste the token into the "Token API" field (top right) of the web UI.
+# On Windows, start.cmd does the same without Git Bash or WSL.
 set -eu
 
 cd "$(dirname "$0")"
@@ -23,6 +24,8 @@ PLACEHOLDER="replace-with-a-long-random-token"
 say() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
+. ./launcher/browser.sh
+
 # ── 1. Docker ────────────────────────────────────────────────────────────
 command -v docker >/dev/null 2>&1 || die "Docker no está instalado / Docker is not installed.
   Instálalo desde https://docs.docker.com/get-docker/ y vuelve a ejecutar ./start.sh"
@@ -34,6 +37,23 @@ elif command -v docker-compose >/dev/null 2>&1; then
 else
   die "Falta Docker Compose / Docker Compose is missing.
   Instala Docker Desktop, o el plugin 'docker compose'."
+fi
+
+if ! docker_error="$(docker info 2>&1 >/dev/null)"; then
+  case "$docker_error" in
+    *"permission denied"*) die "Tu usuario no tiene permiso para usar Docker / Your user is not allowed to use Docker.
+  Ejecuta:  sudo usermod -aG docker \"\$USER\"   cierra la sesión, vuelve a entrar y repite ./start.sh
+  Run that command, log out and back in, then run ./start.sh again." ;;
+  esac
+  case "$(uname -s)" in
+    Linux) die "Docker está instalado, pero no está en marcha / Docker is installed but not running.
+  Con Docker Engine:   sudo systemctl start docker
+  Con Docker Desktop:  ábrelo y espera a que diga «Engine running» / open it and wait for \"Engine running\".
+  Después repite ./start.sh / Then run ./start.sh again." ;;
+    *) die "Docker está instalado, pero no está abierto / Docker is installed but not open.
+  Abre Docker Desktop, espera a que abajo a la izquierda ponga «Engine running» y repite ./start.sh
+  Open Docker Desktop, wait for \"Engine running\" (bottom left) and run ./start.sh again." ;;
+  esac
 fi
 
 # ── 2. Token ─────────────────────────────────────────────────────────────
@@ -89,20 +109,7 @@ if [ -z "$TOKEN" ] || [ "$TOKEN" = "$PLACEHOLDER" ]; then
   TOKEN="$(new_token)"
   [ -n "$TOKEN" ] || die "No se pudo generar un token aleatorio / Could not generate a random token."
   set_var API_TOKENS "$TOKEN"
-  say ""
-  say "════════════════════════════════════════════════════════════════════"
-  say " Tu token de acceso / Your access token (se muestra una sola vez):"
-  say ""
-  say "   $TOKEN"
-  say ""
-  say " Pégalo en el campo «Token API» (arriba a la derecha) de la web."
-  say " Paste it in the \"API token\" field (top right) of the web UI."
-  say " Queda guardado en $ENV_FILE (solo legible por ti)."
-  say "════════════════════════════════════════════════════════════════════"
-  say ""
-else
-  say "Usando el token ya guardado en $ENV_FILE / Using the token already in $ENV_FILE"
-  say "  (para verlo: grep API_TOKENS $ENV_FILE)"
+  say "Token de acceso creado y guardado en $ENV_FILE / Access token created and saved in $ENV_FILE"
 fi
 
 # ── 3. AI mode ───────────────────────────────────────────────────────────
@@ -124,6 +131,11 @@ elif [ -n "$AI_KEY" ] && [ "$DEMO_ON" = 1 ]; then
 fi
 
 # ── 4. Run ───────────────────────────────────────────────────────────────
-PORT_NUM="$(env_value PCAPANALYZER_PORT)"
-say "Arrancando en / Starting on http://localhost:${PORT_NUM:-8080}  (Ctrl+C para parar / to stop)"
+# As in docker compose, the environment wins over .env.
+PORT_NUM="${PCAPANALYZER_PORT:-$(env_value PCAPANALYZER_PORT)}"
+PORT_NUM="${PORT_NUM:-8080}"
+say "Arrancando PcapAnalyzer. La primera vez tarda unos minutos; el navegador se abrirá solo."
+say "Starting PcapAnalyzer. The first time takes a few minutes; the browser will open by itself."
+say "Para parar / To stop: Ctrl+C"
+open_when_ready "$PORT_NUM" $COMPOSE exec -T backend python -m app.login_link
 exec $COMPOSE up --build

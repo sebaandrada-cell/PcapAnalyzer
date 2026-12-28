@@ -11,7 +11,8 @@
 #   2. Builds the web app into frontend/dist when it is missing or out of date.
 #   3. Creates .venv-local with uv and installs the backend's dependencies.
 #   4. Makes sure .env has a random API_TOKENS value (same as start.sh).
-#   5. Runs the backend, which also serves the web app, on 127.0.0.1 only.
+#   5. Runs the backend, which also serves the web app, on 127.0.0.1 only, and
+#      opens the browser already signed in.
 set -eu
 
 cd "$(dirname "$0")"
@@ -25,6 +26,8 @@ PLACEHOLDER="replace-with-a-long-random-token"
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+. ./launcher/browser.sh
 
 # ── 1. tshark ────────────────────────────────────────────────────────────
 if ! command -v tshark >/dev/null 2>&1; then
@@ -114,19 +117,7 @@ if [ -z "$TOKEN" ] || [ "$TOKEN" = "$PLACEHOLDER" ]; then
   TOKEN="$(new_token)"
   [ -n "$TOKEN" ] || die "No se pudo generar un token aleatorio / Could not generate a random token."
   set_var API_TOKENS "$TOKEN"
-  say ""
-  say "════════════════════════════════════════════════════════════════════"
-  say " Tu token de acceso / Your access token (se muestra una sola vez):"
-  say ""
-  say "   $TOKEN"
-  say ""
-  say " Pégalo en el campo «Token API» (arriba a la derecha) de la web."
-  say " Paste it in the \"API token\" field (top right) of the web UI."
-  say " Queda guardado en $ENV_FILE (solo legible por ti)."
-  say "════════════════════════════════════════════════════════════════════"
-  say ""
-else
-  say "Usando el token ya guardado en $ENV_FILE / Using the token already in $ENV_FILE"
+  say "Token de acceso creado y guardado en $ENV_FILE / Access token created and saved in $ENV_FILE"
 fi
 
 AI_KEY="$(env_value ANTHROPIC_API_KEY)"
@@ -148,5 +139,10 @@ chmod 700 "$WORK_TMP"
 
 say "Arrancando en / Starting on http://localhost:$PORT_NUM  (Ctrl+C para parar / to stop)"
 cd backend
-FRONTEND_DIST="$ROOT/$DIST" TMPDIR="$WORK_TMP" exec uv run --no-project --python "$ROOT/$VENV/bin/python" \
-  --env-file "$ROOT/$ENV_FILE" -- python -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT_NUM"
+export FRONTEND_DIST="$ROOT/$DIST" TMPDIR="$WORK_TMP"
+run_python() {
+  uv run --no-project --python "$ROOT/$VENV/bin/python" --env-file "$ROOT/$ENV_FILE" -- python "$@"
+}
+open_when_ready "$PORT_NUM" run_python -m app.login_link
+exec uv run --no-project --python "$ROOT/$VENV/bin/python" --env-file "$ROOT/$ENV_FILE" -- \
+  python -m uvicorn app.main:app --host 127.0.0.1 --port "$PORT_NUM"
