@@ -4,7 +4,7 @@
 **Código y descarga:** https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.10.1
 (enlace preferente: Chrome marca la descarga de Gumroad como «peligrosa» y la de GitHub no)
 **Ficha en Gumroad (0 €):** https://sebaandrada6.gumroad.com/l/hspgx
-**Landing (ES/EN):** https://pcap-analyzer-seven.vercel.app/landing (copia anterior, sigue abierta: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv)
+**Landing (ES/EN):** https://pcap-analyzer-seven.vercel.app/landing (copia anterior, con un aviso que lleva a la nueva: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv)
 **Demo sin registro:** https://pcap-analyzer-seven.vercel.app/#demo
 **Público:** sysadmins, MSPs y NOC de primer nivel. Gente que ya usa Wireshark y no
 quiere perder media hora leyendo paquetes.
