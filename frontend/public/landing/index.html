@@ -153,7 +153,8 @@
   /* hero */
   .hero .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
   @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; gap: 40px; } }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 18px; }
+  .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 28px 0 18px; }
+  .cta-link { padding: 11px 8px; font-size: 15px; font-weight: 650; color: var(--accent); }
   .trust { font-family: var(--mono); font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
   .trust svg { flex: none; }
 
@@ -336,9 +337,9 @@
       <p class="lead reveal d2" data-k="hero.lead">Drop a <code style="font-family:var(--mono);font-size:.9em">.pcap</code> and PcapAnalyzer tells you what is failing, why, and the next step. Detection engine + AI investigation. All on your own machine.</p>
       <div class="cta-row reveal d3">
         <a class="btn btn-primary" href="#pricing" data-buy data-k="hero.ctaBuy">Download free</a>
-        <a class="btn btn-ghost" href="https://pcap-analyzer-seven.vercel.app/#demo" target="_blank" rel="noopener" data-k="hero.ctaDemo">Try the demo</a>
         <a class="btn btn-ghost" href="https://github.com/sebaandrada-cell/PcapAnalyzer" target="_blank" rel="noopener" data-k="hero.ctaGithub">Source on GitHub</a>
         <a class="btn btn-ghost" href="#how" data-k="hero.ctaHow">See how it works</a>
+        <a class="cta-link" href="https://pcap-analyzer-seven.vercel.app/#demo" target="_blank" rel="noopener" data-k="hero.ctaDemo">See an example</a>
       </div>
       <p class="reveal d3" style="font-size:15px; margin:0 0 12px" data-k="hero.free">It’s free and you don’t need an account: download it and use it.</p>
       <p class="trust reveal d3">
@@ -470,7 +471,7 @@
       <a class="btn btn-primary" href="#pricing" data-buy data-buy-final data-k="price.buy">Download free</a>
       <p class="price-note" data-k="price.note">You may use, modify and redistribute it under the Apache 2.0 license.</p>
       <p class="price-note"><a href="https://github.com/sebaandrada-cell/PcapAnalyzer" target="_blank" rel="noopener" data-k="price.github">Source code on GitHub →</a></p>
-      <p class="price-note"><a href="https://pcap-analyzer-seven.vercel.app/#demo" target="_blank" rel="noopener" data-k="price.demo">Want to see it first? Open the demo →</a></p>
+      <p class="price-note"><a href="https://pcap-analyzer-seven.vercel.app/#demo" target="_blank" rel="noopener" data-k="price.demo">Want to see it first? See an example →</a></p>
     </div>
   </div>
 </section>
@@ -560,7 +561,7 @@
       "hero.h1": "Encuentra el fallo de red en segundos, no en horas.",
       "hero.lead": "Sube un <code style=\"font-family:var(--mono);font-size:.9em\">.pcap</code> y PcapAnalyzer te dice qué falla, por qué, y el siguiente paso. Motor de detección + investigación con IA. Todo en tu propia máquina.",
       "hero.ctaBuy": "Descargar gratis",
-      "hero.ctaDemo": "Ver la demo",
+      "hero.ctaDemo": "Ver un ejemplo",
       "hero.ctaGithub": "Código en GitHub",
       "hero.ctaHow": "Ver cómo funciona",
       "hero.free": "Es gratis y no necesitas crear una cuenta: la descargas y la usas.",
@@ -656,7 +657,7 @@
       "price.li4": "Modo demo incluido — pruébalo sin clave de API",
       "price.buy": "Descargar gratis",
       "price.note": "Puedes usarla, modificarla y redistribuirla según la licencia Apache 2.0.",
-      "price.demo": "¿Prefieres verla antes? Abre la demo →",
+      "price.demo": "¿Prefieres verla antes? Mira un ejemplo →",
       "price.github": "Código fuente en GitHub →",
 
       "faq.eyebrow": "Dudas rápidas",
