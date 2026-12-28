@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from typing import List, Tuple
 
+from .filter_syntax import FilterRefused, read_filter
+
 ALLOWED_PREFIXES: Tuple[str, ...] = (
     # Frame metadata, field by field: "frame." as a whole would also admit
     # every field a new Wireshark adds there (5.0 added the sending process),
@@ -399,42 +401,93 @@ def check_fields(fields: List[str], content_allowed: bool) -> List[str]:
 
 # ---- display filters with the content switch off ------------------------------
 # A filter is an oracle: "does any packet match?" can reveal content one byte
-# at a time (frame contains "P", data == 50:41...). Without the switch a filter
-# may only use header fields from the allowlist, never byte-level operators.
+# at a time (frame contains "P", 50:41 == data, len(data) > 5). Without the
+# switch a filter may only use header fields from the allowlist, never raw
+# bytes. filter_syntax.py reads the whole filter and refuses what it does not
+# understand, so a new spelling is blocked until someone adds it there.
 
 # Header fields useful for tunnel and protocol troubleshooting that may appear
 # in filters (not returned as values unless they are also in ALLOWED_PREFIXES).
+# Listed one by one, like ALLOWED_PREFIXES: these protocols also carry user
+# names, passwords (XAUTH), identities, keys and the tunnelled data.
+_IKE_FILTER_FIELDS: Tuple[str, ...] = (
+    "ispi", "rspi", "nextpayload", "version", "mjver", "mnver", "exchangetype", "flags", "flag_a",
+    "flag_c", "flag_e", "flag_i", "flag_r", "flag_v", "messageid", "length", "typepayload",
+    "criticalpayload", "payloadlength", "spi", "spisize", "spinum", "sa.doi",
+    "prop.number", "prop.protoid", "prop.transforms", "trans.number", "trans.id", "tf.type", "tf.id",
+    "ike.attr.type", "ike.attr.encryption_algorithm", "ike.attr.hash_algorithm",
+    "ike.attr.authentication_method", "ike.attr.group_description", "ike.attr.group_type",
+    "ike.attr.key_length", "ike.attr.life_type", "ike.attr.life_duration", "ike2.attr.type",
+    "ike2.attr.key_length", "ipsec.attr.type", "ipsec.attr.auth_algorithm", "ipsec.attr.encap_mode",
+    "ipsec.attr.group_description", "ipsec.attr.key_length", "ipsec.attr.life_type",
+    "ipsec.attr.life_duration", "ipsec.attr.ext_seq_nbr", "key_exchange.dh_group",
+    "id.type", "id.protoid", "id.port", "id.data.ipv4_addr", "id.data.ipv4_subnet",
+    "id.data.ipv4_range_start", "id.data.ipv4_range_end", "id.data.ipv6_addr", "id.data.ipv6_subnet",
+    "id.data.ipv6_range_start", "id.data.ipv6_range_end", "auth.method", "cert.encoding", "certreq.type",
+    "notify.doi", "notify.protoid", "notify.msgtype", "notify.data.accepted_dh_group",
+    "notify.data.dpd", "delete.doi", "delete.protoid", "delete.spi", "cfg.type", "cfg.identifier",
+    "cfg.attr.type", "cfg.attr.xauth.type", "cfg.attr.xauth.status", "cfg.attr.internal_ip4_address",
+    "cfg.attr.internal_ip4_netmask", "cfg.attr.internal_ip4_dns", "cfg.attr.internal_ip4_subnet_ip",
+    "cfg.attr.internal_ip4_subnet_netmask", "cfg.attr.internal_ip6_address",
+    "cfg.attr.internal_ip6_dns", "cfg.attr.internal_ip6_subnet_ip", "ts.number", "ts.type",
+    "ts.protoid", "ts.start_port", "ts.end_port", "ts.start_ipv4", "ts.end_ipv4", "ts.start_ipv6",
+    "ts.end_ipv6", "vid.fortinet", "vid.cisco_unity", "vid.cp", "frag", "fragment", "fragments",
+    "reassembled.in", "reassembled.length", "ike.nat_keepalive", "ike.nat_original_address_ipv4",
+    "ike.nat_original_address_ipv6",
+)
 FILTER_EXTRA_PREFIXES: Tuple[str, ...] = (
-    "esp.", "isakmp.", "ike.", "wg.", "openvpn.", "gre.", "l2tp.", "teredo.", "vxlan.",
+    # Wireshark 5.0 renamed isakmp to ike.
+    *("isakmp." + name for name in _IKE_FILTER_FIELDS),
+    *("ike." + name for name in _IKE_FILTER_FIELDS),
+    "esp.spi", "esp.sequence", "esp.sequence-analysis", "esp.pad_len", "esp.protocol",
+    "esp.icv_good", "esp.icv_bad",
+    "wg.type", "wg.sender", "wg.receiver", "wg.counter", "wg.stream", "wg.response_in",
+    "wg.response_to", "wg.keepalive", "wg.handshake_ok",
+    "openvpn.type", "openvpn.opcode", "openvpn.keyid", "openvpn.peerid", "openvpn.plen",
+    "openvpn.sessionid", "openvpn.rsessionid", "openvpn.pid", "openvpn.mpid",
+    "openvpn.mpidarraylength", "openvpn.mpidarrayelement", "openvpn.net_time", "openvpn.fragment",
+    "openvpn.fragments", "openvpn.reassembled.in", "openvpn.reassembled.length",
+    "gre.proto", "gre.flags", "gre.flags_and_version", "gre.key", "gre.sequence_number",
+    "gre.ack_number", "gre.checksum", "gre.offset", "gre.wccp",
+    "l2tp.type", "l2tp.version", "l2tp.flags", "l2tp.length", "l2tp.length_bit", "l2tp.seq_bit",
+    "l2tp.offset_bit", "l2tp.priority", "l2tp.offset", "l2tp.tunnel", "l2tp.session", "l2tp.ccid",
+    "l2tp.sid", "l2tp.Ns", "l2tp.Nr", "l2tp.result_code", "l2tp.zero_length_body_message",
+    "l2tp.avp.type", "l2tp.avp.length", "l2tp.avp.mandatory", "l2tp.avp.hidden",
+    "l2tp.avp.message_type", "l2tp.avp.error_code", "l2tp.avp.disconnect_code", "l2tp.avp.cause_code",
+    "l2tp.avp.assigned_tunnel_id", "l2tp.avp.assigned_session_id",
+    "l2tp.avp.assigned_control_conn_id", "l2tp.avp.local_session_id", "l2tp.avp.remote_session_id",
+    "l2tp.avp.receive_window_size", "l2tp.avp.proxy_authen_type",
+    "teredo.orig", "vxlan.",
     "ftp.request.command", "ftp.response.code", "smb2.cmd", "smb.cmd",
 )
 # _ws.expert.message repeats packet comments, so comparing it is an oracle too.
 _FILTER_BLOCKED: Tuple[str, ...] = URL_FIELDS + ("_ws.col.", "_ws.expert.message")
-_QUOTED = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
-_CONTENT_OPERATORS = re.compile(r"\b(contains|matches)\b|~|\[", re.IGNORECASE)
-_DOTTED = re.compile(r"(?<![\w.:])([A-Za-z_][\w-]*(?:\.[\w-]+)+)")
-_BARE_COMPARED = re.compile(
-    r"(?<![\w.:$])([A-Za-z_][\w-]*)\s*(===|!==|==|!=|<=|>=|<|>|\b(?:eq|ne|gt|lt|ge|le|in)\b)",
-    re.IGNORECASE,
-)
-_KEYWORDS = {"and", "or", "not", "xor", "true", "false"}
+
+
+def _check_filter_name(name: str, compared: bool) -> None:
+    """Raise FilterRefused unless ``name`` may be used in a filter without the switch."""
+    if "." not in name:
+        # A bare word: a protocol, whose value is its raw bytes.
+        if compared:
+            raise FilterRefused(
+                "%s without quotes stands for the raw bytes of a protocol; write a text value in quotes" % name)
+        return
+    if _is_content(name) or name.startswith(_FILTER_BLOCKED):
+        raise FilterRefused("field %s needs packet content" % name)
+    if not _matches(name, ALLOWED_PREFIXES + FILTER_EXTRA_PREFIXES):
+        raise FilterRefused("field %s is not a header field" % name)
+    if compared and name == "_ws.expert":  # a protocol despite the dot
+        raise FilterRefused("comparing protocol %s compares its raw bytes" % name)
 
 
 def check_filter(display_filter: str, content_allowed: bool) -> "str | None":
     """Why ``display_filter`` is not allowed without the content switch, or None."""
     if content_allowed:
         return None
-    text = _QUOTED.sub('""', display_filter)
-    if _CONTENT_OPERATORS.search(text):
-        return "byte-level operators (contains, matches, ~, slices) need packet content"
-    for name in _DOTTED.findall(text):
-        if _is_content(name) or name.startswith(_FILTER_BLOCKED):
-            return "field %s needs packet content" % name
-        if not _matches(name, ALLOWED_PREFIXES + FILTER_EXTRA_PREFIXES):
-            return "field %s is not a header field" % name
-    for name, _ in _BARE_COMPARED.findall(text):
-        if name.lower() not in _KEYWORDS:
-            return "comparing protocol %s compares its raw bytes" % name
+    try:
+        read_filter(display_filter, _check_filter_name)
+    except FilterRefused as exc:
+        return str(exc)
     return None
 
 
