@@ -50,9 +50,9 @@ good() { printf '  ✔ %s\n' "$*"; }
 echo "Verificando $OUT ..."
 
 # ── Must NOT ship ────────────────────────────────────────────────────────
-for p in .env backend/.env .git .claude CLAUDE.md PLAN-DIFUSION.md landing.html \
+for p in .env backend/.env .git .claude CLAUDE.md PLAN-DIFUSION.md \
          render.yaml scripts release backend/.venv frontend/node_modules frontend/dist \
-         frontend/public/demo frontend/api marketing; do
+         frontend/public/demo frontend/public/landing frontend/api marketing; do
   [ -e "$ROOT/$p" ] && bad "no debería incluirse: $p"
 done
 found_env="$(find "$ROOT" -name '.env' -o -name '*.pem' -o -name '*.key' -o -name '.webui_secret_key' 2>/dev/null | head -5)"

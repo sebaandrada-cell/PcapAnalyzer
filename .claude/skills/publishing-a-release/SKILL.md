@@ -25,7 +25,7 @@ the owner's explicit OK for that specific action, in that specific session.
   HEAD: merging it fast-forward gives the same commit, so the sha256 holds.
 - The bundle is reproducible: `git archive` + `gzip -n`, so the same commit
   gives the same bytes, and CI's bundle has the same content. Files marked
-  `export-ignore` (`.claude`, `PLAN-DIFUSION.md`, `landing.html`, `scripts`,
+  `export-ignore` (`.claude`, `PLAN-DIFUSION.md`, `frontend/public/landing/index.html`, `scripts`,
   `docs/superpowers`) and the memory directory do not change the bundle, so
   bookkeeping commits after the build do not invalidate the sha256. Record the
   commit the bundle was built from next to the sha256.
@@ -56,14 +56,14 @@ it does not match.
    `frontend/package.json` (`version`). `package-lock.json` stays at 0.0.0, do
    not touch it.
 3. **Public claims.** Grep the texts for numbers that may have changed and fix
-   them everywhere at once: `README.md`, `QUICKSTART.md`, `landing.html`,
+   them everywhere at once: `README.md`, `QUICKSTART.md`, `frontend/public/landing/index.html`,
    `PLAN-DIFUSION.md`, `marketing/linkedin.md`, and the Gumroad description.
    Current claims (1.4.0): **21 detectores**, **22 comprobaciones** del
    bundle, la muestra da **18 problemas**, investigación con IA, calidad de
    la captura, filtros reales de Wireshark sobre toda la captura. The count of checks is
    `grep -c 'ok "' scripts/verify-bundle.sh`. For a bug-fix release where
    nothing public changed, skip this step, step 10 and the Gumroad
-   description; `git diff --stat <previous release commit> -- landing.html
+   description; `git diff --stat <previous release commit> -- frontend/public/landing/index.html
    README.md QUICKSTART.md` tells you.
 4. **Demo data.** If detectors, the sample capture or demo texts changed:
    `backend/.venv/bin/python scripts/make-demo-data.py` (needs `LLM_DEMO=1`),
@@ -117,12 +117,14 @@ it does not match.
    It must equal the sha256 of step 6. Chrome keeps it as
    `Unconfirmed N.crdownload` (hash that file). Safari unpacks it to `.tar`:
    compare with `gunzip -c release/pcapanalyzer-X.Y.Z.tar.gz | shasum -a 256`.
-10. **Landing** (needs OK): source is `landing.html`, published as artifact
+10. **Landing** (needs OK): source is `frontend/public/landing/index.html`. The push to `main`
+    publishes it at https://pcap-analyzer-seven.vercel.app/landing; check it there.
+    The older copy is still linked from public places, so update it too: artifact
     `https://claude.ai/code/artifact/ab64246d-a88b-42d3-8fdb-617849352f6d`.
     `Artifact read` that url first, then publish with `url` so the link stays.
     Before publishing, ES/EN parity:
     ```bash
-    cd /Users/sebas/Documents/Claude/wireapp && diff <(grep -o 'data-k="[^"]*"' landing.html | sed 's/data-k="//;s/"//' | sort -u) <(grep -oE '^\s*"[a-zA-Z0-9_.-]+":' landing.html | tr -d ' ":' | sort -u) | grep '^[<>]'
+    cd /Users/sebas/Documents/Claude/wireapp && diff <(grep -o 'data-k="[^"]*"' frontend/public/landing/index.html | sed 's/data-k="//;s/"//' | sort -u) <(grep -oE '^\s*"[a-zA-Z0-9_.-]+":' frontend/public/landing/index.html | tr -d ' ":' | sort -u) | grep '^[<>]'
     ```
     Expected output, exactly these three lines and nothing else:
     ```
@@ -145,7 +147,7 @@ it does not match.
 |---|---|---|
 | Bundle | `release/pcapanalyzer-X.Y.Z.tar.gz` | build script ✔ + CI 22/22 + sha256 of real download |
 | Gumroad | `gumroad.com/products/hspgx/edit/content` | reload shows one file |
-| Landing | `landing.html` → artifact ab64246d… | parity diff, then publish with `url` |
+| Landing | `frontend/public/landing/index.html` → artifact ab64246d… | parity diff, then publish with `url` |
 | Demo site | push to `main` | `#demo` in browser |
 | Memory | `memory/pcapanalyzer-project-state.md` | sha256 and date written |
 
@@ -157,7 +159,7 @@ it does not match.
 - Saying "subido" without reloading the Gumroad page. Save can fail silently.
 - Quoting a sha256 from a previous build. Rebuild after any commit.
 - Updating the version but not the public numbers (or the reverse).
-- Forgetting `.claude`, `scripts`, `landing.html`, `PLAN-DIFUSION.md` are
+- Forgetting `.claude`, `scripts`, `frontend/public/landing/index.html`, `PLAN-DIFUSION.md` are
   `export-ignore`; a new internal file must be added to `.gitattributes`, and
   `scripts/build-release.sh` has a must-not-ship list to extend.
 - Treating the owner's OK for one public step as OK for the next one.

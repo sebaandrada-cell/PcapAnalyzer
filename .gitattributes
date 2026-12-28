@@ -4,7 +4,6 @@
 
 # Marketing / internal planning
 PLAN-DIFUSION.md  export-ignore
-landing.html      export-ignore
 
 # Agent tooling
 CLAUDE.md         export-ignore
@@ -19,6 +18,9 @@ scripts           export-ignore
 
 # Public demo data (hosted build only); the self-hosted download does not use it.
 frontend/public/demo  export-ignore
+
+# Product landing page, served by the public site at /landing.
+frontend/public/landing  export-ignore
 
 # Contact form function of our hosted beta (Vercel + Resend + Turnstile); names our domains.
 frontend/api  export-ignore

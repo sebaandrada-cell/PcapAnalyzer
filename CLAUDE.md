@@ -140,7 +140,9 @@ Patrones que el motor debe detectar, con severidad:
   - Gumroad: https://sebaandrada6.gumroad.com/l/hspgx (un solo archivo).
   - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.8.0
     (Chrome bloquea la descarga desde Gumroad como «peligrosa»; desde GitHub no).
-  - Landing: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv (fuente: `landing.html`).
+  - Landing: https://pcap-analyzer-seven.vercel.app/landing (fuente: `frontend/public/landing/index.html`; se
+    despliega con la demo al fusionar en `main`). Copia anterior, ya enlazada en
+    sitios públicos: https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv.
   - Demo web (Vercel, solo demo, sin backend): https://pcap-analyzer-seven.vercel.app/#demo
 - Novedades de la 1.8.0 (PR #104 a #114): herramientas de firewall
   (salidas pegadas de FortiGate, Palo Alto y Cisco ASA; sniffer de FortiGate a
