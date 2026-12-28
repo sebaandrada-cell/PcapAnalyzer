@@ -279,8 +279,8 @@ export const ASK_KINDS = ['loss', 'latency', 'blocked', 'mtu', 'vpn', 'dns', 'se
 export type AskKind = (typeof ASK_KINDS)[number]
 
 const ASK_BY_GUIDE: Partial<Record<Guide, AskKind>> = {
-  tcpLoss: 'loss', voip: 'loss', wifi: 'loss', tcpLatency: 'latency', tcpBlocked: 'blocked', icmp: 'blocked',
-  mtu: 'mtu', vpn: 'vpn', dns: 'dns', tcpReceiver: 'server', http: 'server', tlsHandshake: 'server',
+  tcpLoss: 'loss', voip: 'loss', wifi: 'loss', tcpLatency: 'latency', tcpBlocked: 'blocked', tcpIdle: 'blocked', outage: 'loss', icmp: 'blocked',
+  mtu: 'mtu', vpn: 'vpn', dns: 'dns', tcpReceiver: 'server', tcpTuning: 'server', http: 'server', tlsHandshake: 'server',
 }
 
 /** What to ask the provider for, by the kind of the main finding. */

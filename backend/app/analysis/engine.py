@@ -22,6 +22,7 @@ from ..crash_repair import RepairedCapture, is_repairable, repair
 from ..decode_as import parse_rules as parse_decode_as
 from ..detectors import build_issues
 from ..detectors.tls_alerts import _TLS_ALERT_NAMES
+from .pauses import PauseState, SilenceState, track as track_pause, track_silence
 from .proof import attach_proofs
 from .auth import AuthState, track as track_auth
 from .certs import CertInfo, der_from_field, fingerprint, parse_certificate
@@ -109,6 +110,12 @@ class ConvState:
     rst_ts: Optional[float] = None
     mss_client: Optional[int] = None
     mss_server: Optional[int] = None
+    # Options seen in the SYN / SYN-ACK; None = that packet is not in the capture.
+    wscale_client: Optional[bool] = None
+    wscale_server: Optional[bool] = None
+    sack_client: Optional[bool] = None
+    sack_server: Optional[bool] = None
+    pause: PauseState = field(default_factory=PauseState)  # analysis/pauses.py
     full_size_retrans: int = 0  # retransmissions of MSS-sized segments (PMTUD)
     # The conversation travels inside a tunnel the capture can see into (GRE,
     # decrypted ESP): the tunnel's key in CaptureState.tunnels.
@@ -478,6 +485,7 @@ class CaptureState:
     truncated_sections: set = field(default_factory=set)
     # TCP streams with a protocol readable inside TLS (keys from a key log).
     tls_decrypted_streams: Set[int] = field(default_factory=set)
+    silence: SilenceState = field(default_factory=SilenceState)  # analysis/pauses.py
     voip: VoipState = field(default_factory=VoipState)  # SIP dialogs (analysis/voip.py)
     wifi: WifiState = field(default_factory=WifiState)  # 802.11 in monitor mode (analysis/wifi.py)
     rtp_streams: List[RtpStream] = field(default_factory=list)  # second pass, -z rtp,streams
@@ -1078,6 +1086,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         bucket[0] += 1
         bucket[1] += length
 
+    track_silence(state.silence, ts)
+
     if duplicate:
         return
 
@@ -1140,12 +1150,18 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 conv.syn_ts = ts
             if mss is not None:
                 conv.mss_client = int(mss)
+            # A retry may drop options: the last SYN before the answer counts.
+            if not conv.synack_seen:
+                conv.wscale_client = field_present(layers, "tcp.options.wscale.shift")
+                conv.sack_client = field_present(layers, "tcp.options.sack_perm")
         if syn and ack:
             conv.synack_seen = True
             if conv.synack_ts is None:
                 conv.synack_ts = ts
             if mss is not None:
                 conv.mss_server = int(mss)
+            conv.wscale_server = field_present(layers, "tcp.options.wscale.shift")
+            conv.sack_server = field_present(layers, "tcp.options.sack_perm")
         reset = field_bool(layers, "tcp.flags.reset")
         if reset and conv.rst_ts is None:
             conv.rst_ts = ts
@@ -1153,6 +1169,12 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 and conv.client_rst_ts is None):
             conv.client_rst_ts = ts
         conv.payload_bytes += int(fget(layers, "tcp.len", "0") or 0)
+        track_pause(
+            conv.pause, ts, forward, _opt_int(fget(layers, "tcp.len")) or 0, ack=ack, syn=syn,
+            fin=field_bool(layers, "tcp.flags.fin"), reset=reset,
+            keep_alive=field_present(layers, "tcp.analysis.keep_alive"),
+            retransmission=field_present(layers, "tcp.analysis.retransmission"),
+            mss=conv.mss_client if forward else conv.mss_server, rtt_s=conv.initial_rtt)
         if field_present(layers, "tcp.analysis.ack_lost_segment"):
             conv.acked_unseen += 1
         if field_present(layers, "tcp.analysis.spurious_retransmission"):

@@ -12,7 +12,7 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number]
 
 export const GUIDES = [
-  'tcpBlocked', 'tcpLoss', 'tcpReceiver', 'tcpLatency', 'dns', 'tlsHandshake', 'tlsCert', 'http', 'dhcp', 'rogue',
+  'tcpBlocked', 'tcpLoss', 'tcpReceiver', 'tcpLatency', 'tcpIdle', 'tcpTuning', 'outage', 'dns', 'tlsHandshake', 'tlsCert', 'http', 'dhcp', 'rogue',
   'icmp', 'mtu', 'vpn', 'radius', 'windows', 'l2Addressing', 'l2Topology', 'security', 'voip', 'wifi',
   'services', 'routing', 'time', 'generic',
 ] as const
@@ -43,6 +43,7 @@ const EXACT_CATEGORY: Record<string, Category> = {
   captive_portal: 'http',
   ipv6_fallback: 'ip',
   asymmetric_route: 'ip',
+  periodic_outage: 'lan',
 }
 
 // Checked in order: the first prefix that matches wins.
@@ -74,6 +75,11 @@ const EXACT_GUIDE: Record<string, Guide> = {
   tcp_zero_window: 'tcpReceiver',
   tcp_window_full: 'tcpReceiver',
   tcp_slow_handshake: 'tcpLatency',
+  tcp_idle_cut: 'tcpIdle',
+  tcp_no_window_scaling: 'tcpTuning',
+  tcp_no_sack: 'tcpTuning',
+  tcp_delayed_ack_stalls: 'tcpTuning',
+  periodic_outage: 'outage',
   tls_suspicious_certificate: 'tlsCert',
   dhcp_rogue_server: 'rogue',
   ipv6_rogue_ra: 'rogue',
