@@ -60,14 +60,22 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.10.1, en preparación** (58 detectores, 26 comprobaciones). Arreglo
-  de privacidad: con «permitir contenido» apagado, la IA podía preguntar por el
-  contenido con filtros como `50:41 == data` o `len(data) > 5`, y por usuarios y
+- **Versión 1.10.1** (commit `a1aca13`, PR #143), gratis bajo Apache 2.0.
+  Paquete `pcapanalyzer-1.10.1.tar.gz`, sha256
+  `553e7c26d86dd08c6b9f05a9b64f9a3373b54097d4e05249b15b2c85f1cef7a6`
+  (918901 bytes, construido en el Mac; descarga de GitHub verificada el
+  2026-12-28).
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.10.1
+  - Ficha y archivo de Gumroad comprobados el 2026-12-28 (nombre y tamaño);
+    demo desplegada desde ese commit, según Vercel.
+- Novedades de la 1.10.1 (58 detectores, 26 comprobaciones): arreglo de
+  privacidad que afecta de la 1.5.3 a la 1.10.0. Con «permitir contenido»
+  apagado, la IA podía preguntar por el contenido con filtros como `50:41 == data` o `len(data) > 5`, y por usuarios y
   contraseñas XAUTH de IKE. `app/agent/filter_syntax.py` lee el filtro entero y
   rechaza lo que no entiende; los campos de túneles van uno a uno en
   `FILTER_EXTRA_PREFIXES`. Una forma nueva de la sintaxis se añade ahí, con su
   caso en `tests/test_filter_oracle.py`.
-- **Versión 1.10.0** (commit `1417780`, PR #140), gratis bajo Apache 2.0.
+- Versión 1.10.0 (commit `1417780`, PR #140).
   Paquete `pcapanalyzer-1.10.0.tar.gz`, sha256
   `35be986c86f356e5a2e8faa8de5c9c563f0aa1797a272500c1cb67b437928c66`
   (910328 bytes, construido en el Mac; descarga de GitHub verificada el
