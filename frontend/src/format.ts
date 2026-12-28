@@ -4,7 +4,7 @@
 
 import type { Lang } from './i18n'
 
-let activeLang: Lang = 'es'
+let activeLang: Lang = 'en'
 
 export function setFormatLang(lang: Lang): void {
   activeLang = lang

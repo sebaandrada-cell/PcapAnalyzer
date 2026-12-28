@@ -331,10 +331,10 @@ def test_endpoint(tmp_path, client, sample_pcap, monkeypatch):
 
 def test_command_line(tmp_path, sample_pcap, capsys):
     target = tmp_path / "clean.pcapng"
-    assert cli.main(["anonymize", str(sample_pcap), "-o", str(target)]) == cli.EXIT_OK
+    assert cli.main(["anonymize", str(sample_pcap), "-o", str(target), "--lang", "es"]) == cli.EXIT_OK
     assert "Reduce el riesgo" in capsys.readouterr().out
     before = target.read_bytes()
-    assert cli.main(["anonymize", str(sample_pcap), "-o", str(target), "--lang", "en"]) == cli.EXIT_ERROR
+    assert cli.main(["anonymize", str(sample_pcap), "-o", str(target)]) == cli.EXIT_ERROR
     assert "already exists" in capsys.readouterr().err
     assert target.read_bytes() == before
     empty = tmp_path / "empty.pcap"

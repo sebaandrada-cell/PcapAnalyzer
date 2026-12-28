@@ -4259,10 +4259,7 @@ export function translate(lang: Lang, key: string, params?: Record<string, strin
   return text
 }
 
-// Saved choice first; otherwise Spanish for Spanish browsers and English for
-// everyone else (the product is sold beyond Spain).
-export function pickInitialLang(stored: string | null, browserLanguages: readonly string[]): Lang {
-  if (stored === 'es' || stored === 'en') return stored
-  const first = (browserLanguages[0] ?? '').toLowerCase()
-  return first.startsWith('es') ? 'es' : 'en'
+// English unless the visitor picked Spanish, whatever the browser's language.
+export function pickInitialLang(stored: string | null): Lang {
+  return stored === 'es' ? 'es' : 'en'
 }

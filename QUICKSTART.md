@@ -151,7 +151,7 @@ Puedes ponerlas en el `.env` de la raíz:
   contenido de los paquetes, solo si activas «Permitir contenido».
 - **¿Necesito saber usar la terminal?** Solo para el arranque. El resto es en el
   navegador.
-- **Idioma y tema**: hay un selector claro/oscuro y español/inglés arriba a la derecha.
+- **Idioma y tema**: la app abre en inglés; arriba a la derecha hay un selector claro/oscuro y español/inglés, y recuerda lo que elijas.
 - **«Se requiere un token Bearer…»**: falta pegar el token en el campo «Token API»
   (arriba a la derecha). Lo tienes en `.env` (`grep API_TOKENS .env`).
 - **«Token Bearer inválido»**: el token pegado no coincide con el de `.env`.

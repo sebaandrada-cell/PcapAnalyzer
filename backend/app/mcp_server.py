@@ -40,7 +40,7 @@ def _parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
         "--root", action="append", default=[], metavar="FOLDER",
         help="Only read captures inside this folder (repeatable). Default: any file the user can read.",
     )
-    parser.add_argument("--lang", choices=("es", "en"), default="es", help="Language of the findings.")
+    parser.add_argument("--lang", choices=("es", "en"), default="en", help="Language of the findings.")
     return parser.parse_args(argv)
 
 

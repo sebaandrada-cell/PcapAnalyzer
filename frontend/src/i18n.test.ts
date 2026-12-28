@@ -2,16 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { pickInitialLang, translate } from './i18n.ts'
 
-test('a stored choice wins over the browser language', () => {
-  assert.equal(pickInitialLang('es', ['en-US']), 'es')
-  assert.equal(pickInitialLang('en', ['es-ES']), 'en')
+test('the stored language choice is kept', () => {
+  assert.equal(pickInitialLang('es'), 'es')
+  assert.equal(pickInitialLang('en'), 'en')
 })
 
-test('without a stored choice the browser language decides', () => {
-  assert.equal(pickInitialLang(null, ['es-AR', 'en']), 'es')
-  assert.equal(pickInitialLang(null, ['en-GB']), 'en')
-  assert.equal(pickInitialLang(null, ['de-DE', 'fr']), 'en')
-  assert.equal(pickInitialLang(null, []), 'en')
+test('without a valid stored choice the app opens in English', () => {
+  assert.equal(pickInitialLang(null), 'en')
+  assert.equal(pickInitialLang('fr'), 'en')
 })
 
 test('API fallback messages exist in both languages', () => {

@@ -22,10 +22,9 @@ function initialLang(): Lang {
   try {
     stored = localStorage.getItem('pcap.lang')
   } catch {
-    /* storage blocked: fall back to the browser language */
+    /* storage blocked: use the default language */
   }
-  const languages = navigator.languages?.length ? navigator.languages : [navigator.language ?? '']
-  return pickInitialLang(stored, languages)
+  return pickInitialLang(stored)
 }
 
 function initialTheme(): Theme {
