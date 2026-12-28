@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import struct
+import tempfile
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -109,6 +111,30 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
 
 
 # ---- privacy without the content switch ---------------------------------------
+# A classic pcap header with no packets.
+_EMPTY_PCAP = struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
+
+
+def _filter_error(ctx: ToolContext, display_filter: str) -> Optional[ToolResult]:
+    """Why ``display_filter`` cannot run (not valid, or not allowed), or None."""
+    if not display_filter:
+        return None
+    blocked = check_filter(display_filter, ctx.session.content_allowed)
+    try:
+        if blocked:
+            # A typo is reported as such, not as something the user has to
+            # allow. A refused filter never sees the packets, not even here.
+            with tempfile.NamedTemporaryFile(suffix=".pcap") as empty:
+                empty.write(_EMPTY_PCAP)
+                empty.flush()
+                validate_filter(empty.name, display_filter)
+        else:
+            validate_filter(ctx.pcap_path, display_filter)
+    except ToolError as exc:
+        return _error("invalid_filter", message=str(exc))
+    return _filter_not_allowed(blocked) if blocked else None
+
+
 def _filter_not_allowed(reason: str) -> ToolResult:
     return _error(
         "filter_not_allowed",
@@ -116,6 +142,8 @@ def _filter_not_allowed(reason: str) -> ToolResult:
         hint="Without 'allow packet content' filters may only use header fields "
              "(ip., tcp., udp., dns., tls.handshake., http.host...); ask the user to enable it.",
     )
+
+
 def _redact_expert_summary(group: str, summary: str) -> str:
     """An expert-info summary as the AI may see it without the content switch."""
     if group == COMMENT_EXPERT_GROUP:
@@ -158,13 +186,9 @@ def filter_packets(
             fields=rejected,
             hint="Solo cabeceras y metadatos; el contenido requiere que el usuario active «permitir contenido».",
         )
-    blocked = check_filter(display_filter, ctx.session.content_allowed)
-    if blocked:
-        return _filter_not_allowed(blocked)
-    try:
-        validate_filter(ctx.pcap_path, display_filter)
-    except ToolError as exc:
-        return _error("invalid_filter", message=str(exc))
+    refused = _filter_error(ctx, display_filter)
+    if refused:
+        return refused
 
     wanted = [f for f in fields if f != "frame.number"]
     redact = not ctx.session.content_allowed
@@ -253,14 +277,9 @@ def statistics(
     """Aggregates from ``tshark -z``: where is the traffic and where are the symptoms."""
     if kind not in STAT_KINDS:
         return _error("unknown_kind", kinds=list(STAT_KINDS))
-    blocked = check_filter(display_filter or "", ctx.session.content_allowed)
-    if blocked:
-        return _filter_not_allowed(blocked)
-    if display_filter:
-        try:
-            validate_filter(ctx.pcap_path, display_filter)
-        except ToolError as exc:
-            return _error("invalid_filter", message=str(exc))
+    refused = _filter_error(ctx, display_filter or "")
+    if refused:
+        return refused
     if kind == "io_per_interval":
         interval = max(1, min(int(interval_s), 3600))
         spec = "io,stat,%d" % interval + (",%s" % display_filter if display_filter else "")
@@ -482,7 +501,8 @@ TOOL_DEFINITIONS: List[Dict[str, Any]] = [
             "specific packets; prefer statistics/stream_detail for aggregates. Payload fields "
             "(tcp.payload, data.data, http.file_data...) need the user's content switch. Without it the "
             "display filter may only use header fields: no contains, matches, ~ or [slices], and no "
-            "comparisons on content fields, URLs or _ws.col.*." + _TRUNCATION_NOTE
+            "comparisons on content fields, URLs, _ws.col.* or a whole protocol (data, tcp). Write text "
+            "values in quotes." + _TRUNCATION_NOTE
         ),
         "strict": True,
         "input_schema": _schema({

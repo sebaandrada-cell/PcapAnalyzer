@@ -56,10 +56,17 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-27.
+Última actualización: 2026-12-28.
 
 ### Publicado
 
+- **Versión 1.10.1, en preparación** (58 detectores, 26 comprobaciones). Arreglo
+  de privacidad: con «permitir contenido» apagado, la IA podía preguntar por el
+  contenido con filtros como `50:41 == data` o `len(data) > 5`, y por usuarios y
+  contraseñas XAUTH de IKE. `app/agent/filter_syntax.py` lee el filtro entero y
+  rechaza lo que no entiende; los campos de túneles van uno a uno en
+  `FILTER_EXTRA_PREFIXES`. Una forma nueva de la sintaxis se añade ahí, con su
+  caso en `tests/test_filter_oracle.py`.
 - **Versión 1.10.0** (commit `1417780`, PR #140), gratis bajo Apache 2.0.
   Paquete `pcapanalyzer-1.10.0.tar.gz`, sha256
   `35be986c86f356e5a2e8faa8de5c9c563f0aa1797a272500c1cb67b437928c66`
