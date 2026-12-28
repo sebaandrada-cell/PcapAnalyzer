@@ -19,7 +19,8 @@ It runs on your own machine, so captures never leave your network.
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Time lost between packets: connections cut while idle by a firewall or NAT, 200 ms
-    delayed-ACK pauses, periodic outages, and missing window scaling or SACK.
+    delayed-ACK pauses, periodic outages, missing window scaling or SACK, and servers that are slow
+    to answer, measured without decrypting anything.
   - Path: PMTUD black holes, low MSS, IP fragmentation, ICMP errors, routing loops,
     IPsec packets fragmented after encryption or too big for the path, the tunnel MTU
     inferred from the capture, TCP inside a tunnel with an unclamped MSS, and tunnel

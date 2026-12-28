@@ -21,7 +21,7 @@ interface Weights {
 const WEIGHTS: Record<Symptom, Weights> = {
   slow: {
     guides: {
-      tcpLoss: 2, tcpReceiver: 2, tcpLatency: 2, tcpTuning: 2, outage: 2, mtu: 2, dns: 1, http: 1, wifi: 1,
+      tcpLoss: 2, tcpReceiver: 2, tcpLatency: 2, tcpTuning: 2, slowServer: 2, outage: 2, mtu: 2, dns: 1, http: 1, wifi: 1,
       tlsHandshake: 1, tcpIdle: 1,
       tcpBlocked: 0, l2Topology: 1,
     },

@@ -91,6 +91,7 @@ def build_llm_context(analysis: AnalysisResult) -> Dict[str, Any]:
             }
             for i in analysis.issues[:MAX_ISSUES]
         ],
+        "ruled_out": visible_dump(analysis.ruled_out),
         "issues_truncated": max(0, len(analysis.issues) - MAX_ISSUES),
         # Wireshark's own errors and warnings (already sorted, worst first).
         # Notes/chat are noise for a diagnosis and stay out of the summary.

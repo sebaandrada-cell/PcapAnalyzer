@@ -227,6 +227,39 @@ export interface ResponseSplit {
   verdict: 'fast' | 'server' | 'network' | 'both' | 'unknown'
 }
 
+export interface ServiceTiming {
+  server: string
+  port: number
+  name: string | null
+  encrypted: boolean
+  responses: number
+  median_ms: number
+  p95_ms: number
+  max_ms: number
+  network_ms: number | null
+}
+
+export interface ResponsePoint {
+  service: number
+  t: number
+  wait_ms: number
+  stream_id: number
+  frame: number
+}
+
+export interface ResponseTimes {
+  services: ServiceTiming[]
+  points: ResponsePoint[]
+  total_points: number
+}
+
+export interface RuledOutCheck {
+  code: 'loss' | 'blocked' | 'latency' | 'server' | 'receiver' | 'mtu' | 'dns' | 'tls' | 'dhcp' | 'addresses'
+  status: 'ok' | 'one_way' | 'no_data'
+  seen: number
+  value: number | null
+}
+
 export interface ServiceResponseTime {
   protocol: string
   samples: number
@@ -333,6 +366,8 @@ export interface AnalysisResult {
   network_location?: NetworkLocation
   // Absent in results from older versions.
   response_split?: ResponseSplit[]
+  response_times?: ResponseTimes
+  ruled_out?: RuledOutCheck[]
   decode_as?: string[]
   tls_decryption?: { keys: number; decrypted_streams: number } | null
   // Absent in results produced before 1.4.0 (e.g. an older demo.json).

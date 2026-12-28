@@ -12,7 +12,7 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number]
 
 export const GUIDES = [
-  'tcpBlocked', 'tcpLoss', 'tcpReceiver', 'tcpLatency', 'tcpIdle', 'tcpTuning', 'outage', 'dns', 'tlsHandshake', 'tlsCert', 'http', 'dhcp', 'rogue',
+  'tcpBlocked', 'tcpLoss', 'tcpReceiver', 'tcpLatency', 'tcpIdle', 'tcpTuning', 'outage', 'slowServer', 'dns', 'tlsHandshake', 'tlsCert', 'http', 'dhcp', 'rogue',
   'icmp', 'mtu', 'vpn', 'radius', 'windows', 'l2Addressing', 'l2Topology', 'security', 'voip', 'wifi',
   'services', 'routing', 'time', 'generic',
 ] as const
@@ -80,6 +80,7 @@ const EXACT_GUIDE: Record<string, Guide> = {
   tcp_no_sack: 'tcpTuning',
   tcp_delayed_ack_stalls: 'tcpTuning',
   periodic_outage: 'outage',
+  tcp_slow_response: 'slowServer',
   tls_suspicious_certificate: 'tlsCert',
   dhcp_rogue_server: 'rogue',
   ipv6_rogue_ra: 'rogue',

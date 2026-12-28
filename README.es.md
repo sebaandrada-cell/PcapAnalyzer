@@ -338,6 +338,7 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `tcp_window_full` | ≥ 3 veces el emisor llenó la ventana del receptor (`tcp.analysis.window_full`) | `warning` |
 | `tcp_resets` | RST **después** de un handshake completo, agregados (no cuenta el RST del cliente al SYN-ACK, que es `tcp_synack_rst`); `warning` si afecta a ≥ 10 conversaciones | `info` / `warning` |
 | `tcp_idle_cut` | Conversación en silencio ≥ `IDLE_CUT_MIN_S` (60 s) que, al volver a usarse, recibe un RST en `IDLE_CUT_RESET_WINDOW_S` (5 s) o ninguna respuesta a `IDLE_CUT_MIN_UNANSWERED` (3) envíos: sesión borrada por un firewall o NAT. Un extremo que cierra por su cuenta no cuenta | `warning` |
+| `tcp_slow_response` | Servicio TCP (cifrado o no) con ≥ `TURN_MIN_SLOW` (3) respuestas y ≥ 30 % que tardan ≥ `TURN_SLOW_S` (1 s) en empezar, descontada la ida y vuelta. No cuenta HTTP en claro (tiene su aviso), protocolos interactivos, esperas de más de 20 s ni conversaciones en las que los dos lados hablan sin turnos | `warning` |
 | `tcp_no_window_scaling` | Falta window scaling en el SYN o el SYN-ACK de una conversación con ≥ `TCPOPT_MIN_BYTES` (500 KB) y un techo de 64 KB por ida y vuelta por debajo de `TCPOPT_CEILING_MBPS` (20 Mbit/s) | `warning` |
 | `tcp_no_sack` | Conversaciones sin SACK con ≥ `TCPOPT_SACK_MIN_RETRANS` (5) retransmisiones, en un solo aviso | `info` |
 | `tcp_delayed_ack_stalls` | ≥ `DELACK_MIN_STALLS` (5) veces un trozo pequeño espera un ACK retardado (> `DELACK_MIN_S`, 100 ms, sobre la ida y vuelta) y el siguiente sale justo después (Nagle) | `warning` |

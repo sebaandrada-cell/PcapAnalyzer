@@ -295,6 +295,26 @@ ROUTING_LOOP_WINDOW_S = float(os.environ.get("ROUTING_LOOP_WINDOW_S", 2.0))
 ROUTING_LOOP_TRACK = _int_env("ROUTING_LOOP_TRACK", 4096)  # recent packet identities
 ROUTING_LOOP_MIN_COPIES = _int_env("ROUTING_LOOP_MIN_COPIES", 3)  # copies, each with lower TTL
 ROUTING_LOOP_CRIT_PACKETS = _int_env("ROUTING_LOOP_CRIT_PACKETS", 20)  # looping packets -> critical
+# Response time of any TCP service (analysis/turns.py). Provisional.
+TURN_SLOW_S = float(os.environ.get("TURN_SLOW_S", 1.0))  # server share of a slow answer
+TURN_MIN_SLOW = _int_env("TURN_MIN_SLOW", 3)
+TURN_MIN_SLOW_SHARE = float(os.environ.get("TURN_MIN_SLOW_SHARE", 0.3))
+TURN_LONG_POLL_S = float(os.environ.get("TURN_LONG_POLL_S", 20))  # longer: waiting for news
+TURN_MAX_WAIT_S = float(os.environ.get("TURN_MAX_WAIT_S", 300))
+TURN_UNPROMPTED_S = float(os.environ.get("TURN_UNPROMPTED_S", 1.0))
+TURN_MAX_UNPROMPTED_SHARE = float(os.environ.get("TURN_MAX_UNPROMPTED_SHARE", 0.2))
+TURN_BUSY_S = float(os.environ.get("TURN_BUSY_S", 0.05))  # an answer still arriving
+MAX_TURN_SERVICES = _int_env("MAX_TURN_SERVICES", 2000)
+MAX_TURN_SAMPLES = _int_env("MAX_TURN_SAMPLES", 100000)
+MAX_TURN_ROWS = _int_env("MAX_TURN_ROWS", 20)
+MAX_TURN_POINTS = _int_env("MAX_TURN_POINTS", 1500)
+
+# "Ruled out" list (analysis/ruled_out.py): traffic needed before saying it is fine.
+RULED_OUT_MIN_PACKETS = _int_env("RULED_OUT_MIN_PACKETS", 100)
+RULED_OUT_LOSS_PCT = float(os.environ.get("RULED_OUT_LOSS_PCT", 0.5))
+RULED_OUT_MIN_ANSWERS = _int_env("RULED_OUT_MIN_ANSWERS", 5)
+RULED_OUT_MTU_BYTES = _int_env("RULED_OUT_MTU_BYTES", 100000)
+
 # Network or server? (analysis/response_split.py)
 MAX_NETAPP_SERVERS = _int_env("MAX_NETAPP_SERVERS", 500)
 MAX_NETAPP_SAMPLES = _int_env("MAX_NETAPP_SAMPLES", 2000)   # per server and protocol

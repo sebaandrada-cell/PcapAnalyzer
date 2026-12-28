@@ -309,8 +309,27 @@ def healthy_ping() -> Packets:
     return _pings(lambda k: False)
 
 
+def healthy_long_poll() -> Packets:
+    """A browser tab that waits for news: the server answers when it has some."""
+    return _join([_https(51400 + i, T0 + i, 5, 25.0) for i in range(3)])
+
+
+def healthy_tls13_tickets() -> Packets:
+    """Session tickets half a second before the client asks for anything."""
+    convs = []
+    for i in range(5):
+        conv = Conv(51500 + i, 443, T0 + i)
+        conv.up(tls_data(53), 0.01)
+        conv.down(tls_data(250), 0.02)
+        conv.up(tls_data(300), 2)
+        conv.down(tls_data(900), 0.04)
+        conv.close()
+        convs.append(conv)
+    return _join(convs)
+
+
 FAULTS: Dict[str, Tuple[Callable[[], Packets], Optional[str]]] = {
-    "slow_https_server": (slow_https_server, None),
+    "slow_https_server": (slow_https_server, "tcp_slow_response"),
     "delayed_ack": (delayed_ack, "tcp_delayed_ack_stalls"),
     "idle_cut_with_reset": (idle_cut_with_reset, "tcp_idle_cut"),
     "idle_cut_in_silence": (idle_cut_in_silence, "tcp_idle_cut"),
@@ -334,4 +353,6 @@ HEALTHY: Dict[str, Callable[[], Packets]] = {
     "minute_poll": healthy_minute_poll,
     "steady_traffic": healthy_steady_traffic,
     "ping": healthy_ping,
+    "long_poll": healthy_long_poll,
+    "tls13_tickets": healthy_tls13_tickets,
 }

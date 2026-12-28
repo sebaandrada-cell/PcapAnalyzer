@@ -77,6 +77,8 @@ _NEXT_STEP_BY_TYPE = {
                              "que ningún equipo intermedio reescribe las opciones TCP.",
     "tcp_delayed_ack_stalls": "Pide al responsable de la aplicación que envíe cada petición de "
                               "una vez o active TCP_NODELAY.",
+    "tcp_slow_response": "Revisa la carga y los logs del servidor a la hora de las respuestas "
+                         "lentas; la espera no la pone la red.",
     "periodic_outage": "Cruza las horas de los cortes con los logs del switch, el punto de "
                        "acceso y el firewall.",
     "http_server_errors": "Revisa los logs de la aplicación y de sus dependencias "
@@ -226,6 +228,8 @@ _NEXT_STEP_BY_TYPE_EN = {
                              "that no device in between rewrites the TCP options.",
     "tcp_delayed_ack_stalls": "Ask the application owner to send each request in one write or "
                               "to set TCP_NODELAY.",
+    "tcp_slow_response": "Check the server load and logs at the time of the slow answers; the "
+                         "wait does not come from the network.",
     "periodic_outage": "Match the times of the cuts against the switch, access point and "
                        "firewall logs.",
     "http_server_errors": "Check the application logs and its dependencies (backend, "
