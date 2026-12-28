@@ -71,6 +71,10 @@ _STREAM_DETAIL = {
     "tcp_out_of_order": "tcp.analysis.out_of_order",
     "tcp_lost_segments": "(tcp.analysis.lost_segment || tcp.analysis.ack_lost_segment)",
     "tcp_resets": "tcp.flags.reset == 1",
+    "tcp_no_window_scaling": "tcp.flags.syn == 1",
+    "tcp_no_sack": "tcp.flags.syn == 1",
+    "tcp_idle_cut": "(tcp.time_delta >= %g || tcp.flags.reset == 1)" % config.IDLE_CUT_MIN_S,
+    "tcp_delayed_ack_stalls": "tcp.len == 0 && tcp.time_delta >= %g" % config.DELACK_MIN_S,
     "tls_legacy_version": "tls.handshake.type == 2",
     "tls_suspicious_certificate": "tls.handshake.type == 11",
     "disguised_executable_download": "http.response",
@@ -291,6 +295,7 @@ _BY_TYPE: Dict[str, Callable[[dict], Optional[str]]] = {
     "ospf_topology_change": lambda ev: "ospf.msg == 2",
     "fhrp_active_change": lambda ev: "vrrp" if ev.get("protocol") == "vrrp" else "hsrp",
     "routing_loop": lambda ev: _all(_ip(ev.get("src"), "src"), _ip(ev.get("dst"), "dst")),
+    "periodic_outage": lambda ev: _over("frame.time_delta", config.OUTAGE_MIN_S),
     "ip_fragments_incomplete": lambda ev: _FRAGMENT,
     "ip_fragmentation_high": lambda ev: _FRAGMENT,
     "ip_fragment_overlap": lambda ev: _all(

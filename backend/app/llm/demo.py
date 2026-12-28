@@ -71,6 +71,14 @@ _NEXT_STEP_BY_TYPE = {
                        "buffer a tiempo.",
     "tcp_slow_handshake": "Mide el RTT hacia el servidor y su carga: el SYN-ACK "
                           "tarda demasiado.",
+    "tcp_idle_cut": "Compara el silencio del aviso con el tiempo de inactividad de sesiones "
+                    "del firewall y activa el keepalive por debajo de ese límite.",
+    "tcp_no_window_scaling": "Activa window scaling en el extremo que no lo ofrece y comprueba "
+                             "que ningún equipo intermedio reescribe las opciones TCP.",
+    "tcp_delayed_ack_stalls": "Pide al responsable de la aplicación que envíe cada petición de "
+                              "una vez o active TCP_NODELAY.",
+    "periodic_outage": "Cruza las horas de los cortes con los logs del switch, el punto de "
+                       "acceso y el firewall.",
     "http_server_errors": "Revisa los logs de la aplicación y de sus dependencias "
                           "(backend, base de datos, proxy inverso) en el momento de "
                           "los errores 5xx.",
@@ -212,6 +220,14 @@ _NEXT_STEP_BY_TYPE_EN = {
                        "draining its buffer in time.",
     "tcp_slow_handshake": "Measure the RTT to the server and its load: the SYN-ACK "
                           "takes too long.",
+    "tcp_idle_cut": "Compare the silence in the finding with the firewall's session idle "
+                    "timeout and enable keepalives below that limit.",
+    "tcp_no_window_scaling": "Enable window scaling on the end that does not offer it and check "
+                             "that no device in between rewrites the TCP options.",
+    "tcp_delayed_ack_stalls": "Ask the application owner to send each request in one write or "
+                              "to set TCP_NODELAY.",
+    "periodic_outage": "Match the times of the cuts against the switch, access point and "
+                       "firewall logs.",
     "http_server_errors": "Check the application logs and its dependencies (backend, "
                           "database, reverse proxy) at the time of the 5xx errors.",
     "http_client_errors": "Identify which client and paths produce the 4xx: stale "

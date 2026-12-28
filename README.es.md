@@ -337,6 +337,11 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `tcp_lost_segments` | «Previous segment not captured»; `warning` si hay ACK duplicados o retransmisiones (pérdida confirmada), `info` si puede ser límite de la captura (también cuando el otro lado confirma los datos que faltan: los descartó el equipo que capturaba) | `info` / `warning` |
 | `tcp_window_full` | ≥ 3 veces el emisor llenó la ventana del receptor (`tcp.analysis.window_full`) | `warning` |
 | `tcp_resets` | RST **después** de un handshake completo, agregados (no cuenta el RST del cliente al SYN-ACK, que es `tcp_synack_rst`); `warning` si afecta a ≥ 10 conversaciones | `info` / `warning` |
+| `tcp_idle_cut` | Conversación en silencio ≥ `IDLE_CUT_MIN_S` (60 s) que, al volver a usarse, recibe un RST en `IDLE_CUT_RESET_WINDOW_S` (5 s) o ninguna respuesta a `IDLE_CUT_MIN_UNANSWERED` (3) envíos: sesión borrada por un firewall o NAT. Un extremo que cierra por su cuenta no cuenta | `warning` |
+| `tcp_no_window_scaling` | Falta window scaling en el SYN o el SYN-ACK de una conversación con ≥ `TCPOPT_MIN_BYTES` (500 KB) y un techo de 64 KB por ida y vuelta por debajo de `TCPOPT_CEILING_MBPS` (20 Mbit/s) | `warning` |
+| `tcp_no_sack` | Conversaciones sin SACK con ≥ `TCPOPT_SACK_MIN_RETRANS` (5) retransmisiones, en un solo aviso | `info` |
+| `tcp_delayed_ack_stalls` | ≥ `DELACK_MIN_STALLS` (5) veces un trozo pequeño espera un ACK retardado (> `DELACK_MIN_S`, 100 ms, sobre la ida y vuelta) y el siguiente sale justo después (Nagle) | `warning` |
+| `periodic_outage` | Toda la captura en silencio ≥ `OUTAGE_MIN_S` (2 s) al menos `OUTAGE_MIN_COUNT` (3) veces y a intervalos regulares, con el resto del tiempo ocupado y ≥ 2 conversaciones abiertas a ambos lados | `warning` |
 | `icmp_unreachable` | ICMP/ICMPv6 destino inalcanzable por reportador y código (puerto, host, red, prohibido por administración) | `warning` |
 | `icmp_ttl_exceeded` | ≥ 5 «TTL exceeded» (bucle de enrutamiento) o reensamblado agotado | `warning` |
 | `routing_loop` | El mismo paquete pasa ≥ `ROUTING_LOOP_MIN_COPIES` (3) veces por el punto de captura en `ROUTING_LOOP_WINDOW_S` (2 s), cada vez con el TTL más bajo: el tráfico da vueltas entre routers. Dos copias con TTL n y n-1 (router que captura en dos interfaces) no cuentan | `warning`; `critical` con ≥ `ROUTING_LOOP_CRIT_PACKETS` (20) paquetes en bucle |

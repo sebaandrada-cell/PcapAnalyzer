@@ -54,6 +54,9 @@ FIELDS: List[str] = [
     "tcp.dstport",
     "tcp.len",
     "tcp.options.mss_val",
+    # Options the SYN offers and the SYN-ACK accepts (detectors/tcp_options.py)
+    "tcp.options.wscale.shift",
+    "tcp.options.sack_perm",
     "tcp.flags.syn",
     "tcp.flags.ack",
     "tcp.flags.reset",
