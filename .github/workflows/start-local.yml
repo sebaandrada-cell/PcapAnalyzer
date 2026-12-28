@@ -5,9 +5,9 @@ name: Start without Docker
 on:
   push:
     branches: [main]
-    paths: ['start-local.sh', 'backend/**', 'frontend/**', 'scripts/verify-bundle.sh', '.github/workflows/start-local.yml']
+    paths: ['start-local.sh', 'launcher/**', 'backend/**', 'frontend/**', 'scripts/verify-bundle.sh', '.github/workflows/start-local.yml']
   pull_request:
-    paths: ['start-local.sh', 'backend/**', 'frontend/**', 'scripts/verify-bundle.sh', '.github/workflows/start-local.yml']
+    paths: ['start-local.sh', 'launcher/**', 'backend/**', 'frontend/**', 'scripts/verify-bundle.sh', '.github/workflows/start-local.yml']
   workflow_dispatch:
 
 permissions:

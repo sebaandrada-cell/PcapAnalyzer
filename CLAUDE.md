@@ -213,6 +213,15 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Pendiente
 
+0. En `main`, sin publicar: instalación más simple. `start.sh`, `start.cmd` /
+   `start.ps1` (Windows) y `start-local.sh` abren el navegador con el acceso ya
+   puesto mediante un código de un solo uso (`app/login_link.py`,
+   `POST /login/exchange`); el token nunca va en la dirección ni en la terminal.
+   Lo común de los `.sh` está en `launcher/browser.sh`; `scripts/test_launchers.py`
+   prueba los tres en Linux, macOS y Windows con un `docker` falso.
+   `build-release.sh` saca también un `.zip`; `verify-bundle.sh` pasa a 28
+   comprobaciones. Nadie lo ha probado aún en un Windows con Docker Desktop. Al
+   publicar: cambiar los pasos de la landing (paso 10 de la skill).
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.

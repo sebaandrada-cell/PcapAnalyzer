@@ -282,6 +282,16 @@ class StreamGraph(BaseModel):
     truncated: bool = False
 
 
+class LoginExchangeRequest(BaseModel):
+    """One-time code from the address the start script opened."""
+
+    code: str = Field(min_length=64, max_length=64)
+
+
+class LoginExchangeResponse(BaseModel):
+    token: str
+
+
 class AiVisibility(BaseModel):
     """What the AI agent may read, straight from the lists that enforce it
     (app/agent/fields.py and app/agent/masking.py)."""

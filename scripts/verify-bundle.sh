@@ -5,7 +5,8 @@
 #       Unpacks the bundle in a temp dir, runs the SHIPPED ./start.sh (needs
 #       Docker), waits for the stack and exercises it through the real nginx
 #       proxy. Tears everything down at the end. Used by CI, also runnable on
-#       any machine with Docker.
+#       any machine with Docker. A .zip works too, and VERIFY_START runs another
+#       start command ("pwsh -NoProfile -File start.ps1", the Windows one).
 #
 #   scripts/verify-bundle.sh --checks-only <base-url> <token> <sample.pcap> [--no-frontend]
 #       Only the HTTP assertions, against a stack that is already running.
@@ -181,21 +182,25 @@ fi
 
 # ── modo paquete completo ────────────────────────────────────────────────
 TARBALL="${1:-}"
-[ -n "$TARBALL" ] && [ -f "$TARBALL" ] || die "Uso: $0 <paquete.tar.gz>   (o --checks-only ...)"
+[ -n "$TARBALL" ] && [ -f "$TARBALL" ] || die "Uso: $0 <paquete.tar.gz|.zip>   (o --checks-only ...)"
 command -v docker >/dev/null 2>&1 || die "Docker no está instalado: esta comprobación lo necesita."
 docker compose version >/dev/null 2>&1 || die "Falta el plugin 'docker compose'."
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/pcap-verify.XXXXXX")"; BODY="$WORK/body"
-tar -xzf "$TARBALL" -C "$WORK"
+case "$TARBALL" in
+  *.zip) unzip -q "$TARBALL" -d "$WORK" || die "No se puede descomprimir $TARBALL." ;;
+  *) tar -xzf "$TARBALL" -C "$WORK" ;;
+esac
 BUNDLE_DIR="$(find "$WORK" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 [ -n "$BUNDLE_DIR" ] && [ -x "$BUNDLE_DIR/start.sh" ] || die "El paquete no trae un start.sh ejecutable."
 
 PORT="${VERIFY_PORT:-18080}"
 BASE="http://127.0.0.1:$PORT"
-export PCAPANALYZER_PORT="$PORT" COMPOSE_PROJECT_NAME=pcapverify
+export PCAPANALYZER_PORT="$PORT" COMPOSE_PROJECT_NAME=pcapverify PCAPANALYZER_NO_BROWSER=1
+START="${VERIFY_START:-./start.sh}"
 
-echo "Arrancando el paquete con su propio ./start.sh (la primera vez construye las imágenes)..."
-( cd "$BUNDLE_DIR" && exec ./start.sh ) > "$WORK/start.log" 2>&1 &
+echo "Arrancando el paquete con su propio $START (la primera vez construye las imágenes)..."
+( cd "$BUNDLE_DIR" && exec $START ) > "$WORK/start.log" 2>&1 &
 START_PID=$!
 
 deadline=$(( $(date +%s) + ${VERIFY_TIMEOUT_S:-900} ))
@@ -227,8 +232,17 @@ mode=$(python3 -c 'import os, sys; print(oct(os.stat(sys.argv[1]).st_mode & 0o77
 [ "$mode" = 0o600 ] && ok ".env con permisos 600" || ko ".env con permisos $mode (debería ser 0o600)"
 TOKEN="$(sed -n 's/^API_TOKENS=//p' "$ENV_FILE" | tail -n 1)"
 printf '%s' "$TOKEN" | grep -qE '^[0-9a-f]{64}$' && ok "token aleatorio de 64 caracteres hex" || ko "token con formato inesperado"
-count=$(grep -cF -- "$TOKEN" "$WORK/start.log")
-[ "$count" = 1 ] && ok "el token se muestra una sola vez y no aparece en los logs" || ko "el token aparece $count veces en la salida (debería ser 1)"
+grep -qF -- "$TOKEN" "$WORK/start.log" && ko "el token aparece en la salida" || ok "el token no aparece en la salida ni en los logs"
+CODE=""
+for _ in $(seq 1 30); do
+  CODE="$(sed -n 's/^.*#login=\([0-9a-f]\{64\}\).*$/\1/p' "$WORK/start.log" | tail -n 1)"
+  [ -n "$CODE" ] && break
+  sleep 1
+done
+c=$(http -X POST "$BASE/login/exchange" -H 'Content-Type: application/json' --data "{\"code\":\"$CODE\"}")
+[ "$c" = 200 ] && [ "$(json 'print(d["token"])')" = "$TOKEN" ] && ok "el enlace de acceso da el token" || ko "el enlace de acceso → $c"
+c=$(http -X POST "$BASE/login/exchange" -H 'Content-Type: application/json' --data "{\"code\":\"$CODE\"}")
+[ "$c" = 401 ] && ok "el enlace de acceso no sirve dos veces" || ko "el enlace de acceso, por segunda vez → $c"
 grep -q '^LLM_DEMO=1' "$ENV_FILE" && ok "modo demo activado por defecto" || ko "LLM_DEMO no está a 1"
 
 run_checks "$BASE" "$TOKEN" "" 1

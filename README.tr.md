@@ -26,7 +26,7 @@ Kendi makinenizde çalışır, böylece yakalamalar ağınızdan dışarı çık
 
 ## Hızlı başlangıç
 
-Docker Compose ile birlikte **Docker** gereklidir. Windows'ta betiği Git Bash veya WSL üzerinden çalıştırın.
+**Docker** kurulu ve açık olmalıdır (Mac ve Windows'ta Docker Desktop; 250 veya daha fazla çalışanı ya da yıllık 10 milyon dolar veya üzeri geliri olan şirketlerde ücretli abonelik gerekir). Windows'ta `./start.sh` yerine `start.cmd` dosyasına çift tıklayın.
 
 ```bash
 git clone https://github.com/sebaandrada-cell/PcapAnalyzer.git
@@ -34,7 +34,7 @@ cd PcapAnalyzer
 ./start.sh
 ```
 
-Betik rastgele bir erişim belirteci (token) oluşturur (bir kez gösterilir, `.env` dosyasında saklanır) ve uygulamayı başlatır. Derleme tamamlandığında <http://localhost:8080> adresini açın, belirteci sağ üstteki "API token" alanına yapıştırın ve bir yakalama yükleyin veya "Try the sample capture" seçeneğine tıklayın.
+Betik rastgele bir erişim belirteci (token) oluşturur, `.env` dosyasında saklar ve uygulamayı başlatır. Uygulama hazır olduğunda tarayıcınız <http://localhost:8080> adresinde oturum açılmış olarak açılır; bir yakalama yükleyin veya "Try the sample capture" seçeneğine tıklayın.
 
 Uygulama yalnızca `127.0.0.1` üzerinde dinler. Kimlik doğrulamalı bir ters proxy olmadan ağa açmayın: API, yapay zeka hesabınızı kullanabilir.
 Ayrıntılar, yapay zeka kurulumu ve sorun giderme için [QUICKSTART.md](QUICKSTART.md) dosyasına bakın.

@@ -84,23 +84,36 @@ It runs on your own machine, so captures never leave your network.
 
 ## Quick start
 
-You need **Docker** with Docker Compose. On Windows, run the script from Git Bash or WSL.
+You need **Docker**, installed and open (Docker Desktop on Mac and Windows; it needs a
+paid subscription in companies with 250+ employees or $10M+ in revenue).
 
 ```bash
 git clone https://github.com/sebaandrada-cell/PcapAnalyzer.git
 cd PcapAnalyzer
+```
+
+**Mac and Linux**
+
+```bash
 ./start.sh
 ```
 
-The script creates a random access token (shown once, stored in `.env`) and starts the
-app. When the build finishes, open <http://localhost:8080>, paste the token into the
-"API token" field (top right) and upload a capture, or click "Try the sample capture".
+**Windows:** double-click `start.cmd`, or run it from a terminal:
+
+```bat
+.\start.cmd
+```
+
+The first time takes a few minutes. When the app is ready your browser opens at
+<http://localhost:8080>, already signed in: upload a capture, or click "Try the sample
+capture". The random access token stays in `.env`; the browser gets it through a link that
+works once.
 
 The app listens on `127.0.0.1` only. Do not expose it on a network without an
 authenticated reverse proxy: the API can use your AI account.
-[QUICKSTART.md](QUICKSTART.md) has the details, the AI setup and troubleshooting.
+[QUICKSTART.md](QUICKSTART.md) has the step-by-step for each system, the AI setup and troubleshooting.
 
-### Without Docker
+### Without Docker (Mac and Linux)
 
 You need **tshark** (installed with Wireshark), [uv](https://docs.astral.sh/uv/) and,
 the first time only, Node 20+ to build the web app.

@@ -24,7 +24,7 @@ from starlette.background import BackgroundTask
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from . import __version__, config
+from . import __version__, config, login_link
 from .analysis import analyze_pcap
 from .anonymize import AnonymizeError, CaptureFormatError, anonymize_capture
 from .auth import (
@@ -38,7 +38,13 @@ from .agent.router import router as agent_router
 from .jobs import JobCapacityError, job_store
 from .llm.client import availability as ai_availability
 from .llm.router import router as ai_router
-from .models import AiVisibility, AnalysisResult, TwoPointResult
+from .models import (
+    AiVisibility,
+    AnalysisResult,
+    LoginExchangeRequest,
+    LoginExchangeResponse,
+    TwoPointResult,
+)
 from .analysis.two_points import compare_points
 from .sessions import session_info, session_store
 from .report import build_report
@@ -240,6 +246,22 @@ def ai_visibility() -> AiVisibility:
         masked_parameters=list(ai_masking.PARAMS),
         masked_schemes=list(ai_masking.SCHEMES),
     )
+
+
+@app.post("/login/exchange", response_model=LoginExchangeResponse)
+def login_exchange(body: LoginExchangeRequest, response: Response) -> LoginExchangeResponse:
+    """Swap the one-time code of the start script for the access token.
+
+    No Bearer token here, by design: the caller does not have it yet. The code
+    (256 random bits, single use, minutes of life) is the credential.
+    """
+    if not login_link.available() or not login_link.redeem(body.code):
+        raise HTTPException(
+            status_code=401,
+            detail=tr("El enlace de acceso ya se usó o ha caducado.", "The access link was already used or has expired."),
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return LoginExchangeResponse(token=config.API_TOKENS[0])
 
 
 @app.get("/health")

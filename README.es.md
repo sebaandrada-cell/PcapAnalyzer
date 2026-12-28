@@ -27,7 +27,7 @@ wireapp/
 │   ├── src/                  # api.ts, i18n.ts, componentes y tests (*.test.ts)
 │   └── api/contacto.js       # Función del formulario de contacto (solo web pública)
 ├── supabase/migrations/      # Esquema y políticas RLS del modo Supabase
-├── docker-compose.yml, start.sh   # Instalación propia
+├── docker-compose.yml, start.sh, start.cmd   # Instalación propia
 └── .github/workflows/        # CI: tests, gitleaks y comprobación del paquete
 ```
 
@@ -66,7 +66,7 @@ usuario (Vercel + Supabase + Render), sigue [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Con Docker (variante on-premise, Fase 4)
 
-Forma rápida: `./start.sh` (genera el token y activa el modo demo si no hay clave; ver [QUICKSTART.md](QUICKSTART.md)). Manual:
+Forma rápida: `./start.sh` en Mac y Linux, o doble clic en `start.cmd` en Windows. Genera el token, activa el modo demo si no hay clave y abre el navegador con el acceso ya puesto; los pasos de cada sistema están en [QUICKSTART.md](QUICKSTART.md). Manual:
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...   # opcional: habilita la capa IA
@@ -74,7 +74,7 @@ export API_TOKENS="$(openssl rand -hex 32)" # requerido para usar la API
 docker compose up --build
 ```
 
-Aplicación completa en <http://localhost:8080> (puerto configurable con `PCAPANALYZER_PORT`). Pega el mismo token en el campo **Token API** de la barra superior. El token se mantiene solo en la sesión de esa pestaña. El backend se construye con Python 3.12 + tshark y corre como usuario sin privilegios; nginx sirve el frontend y proxya la API. El puerto del frontend queda ligado a loopback por defecto; antes de exponerlo a una red, configura TLS y un proxy con controles de acceso.
+Aplicación completa en <http://localhost:8080> (puerto configurable con `PCAPANALYZER_PORT`). Pega el mismo token en el campo **Token API** de la barra superior. El token se mantiene en la sesión de la pestaña, y una pestaña nueva lo toma de otra que siga abierta. El backend se construye con Python 3.12 + tshark y corre como usuario sin privilegios; nginx sirve el frontend y proxya la API. El puerto del frontend queda ligado a loopback por defecto; antes de exponerlo a una red, configura TLS y un proxy con controles de acceso.
 
 ### Modo SaaS multi-tenant con Supabase
 
@@ -244,7 +244,7 @@ modelo. `--root` limita las carpetas legibles. Necesita Python 3.10+ y
 
 En modo Supabase, la UI usa Supabase Auth y la API verifica los JWT contra las claves públicas del proyecto. La membresía activa determina el tenant; se usa una cuota deslizante compartida y los trabajos se consultan por tenant. La clave service-role nunca se envía al navegador. Los detalles de despliegue están en «Modo SaaS multi-tenant con Supabase».
 
-Todos los endpoints excepto `GET /health` requieren `Authorization: Bearer <token>`. Configura `API_TOKENS` con uno o varios tokens de alta entropía separados por comas; no los guardes en el repositorio. La interfaz los envía en las peticiones y los conserva únicamente en `sessionStorage` de la pestaña. Los trabajos asíncronos solo son visibles para el token que los creó.
+Todos los endpoints excepto `GET /health`, `GET /ai/visibility` y `POST /login/exchange` requieren `Authorization: Bearer <token>`. Configura `API_TOKENS` con uno o varios tokens de alta entropía separados por comas; no los guardes en el repositorio. La interfaz los envía en las peticiones y los conserva únicamente en `sessionStorage` de la pestaña. `POST /login/exchange` cambia por el token un código de un solo uso que caduca a los `LOGIN_LINK_TTL_S` segundos (300); lo crea `python -m app.login_link`, que es lo que usan los scripts de arranque para no poner el token en la dirección. Los trabajos asíncronos solo son visibles para el token que los creó.
 
 Cuotas predeterminadas por token: 30 solicitudes/minuto para operaciones de análisis, IA e informes (las consultas de estado del trabajo no consumen esa cuota) y hasta 2 análisis concurrentes. La cola global admite hasta 4 trabajos en espera, con hasta 1 GiB combinado de capturas pendientes, y rechaza nuevas solicitudes con `429` cuando se llena. Se conservan como máximo 20 resultados asíncronos (`MAX_RETAINED_JOBS`). `MAX_UPLOAD_MB` limita la subida comprimida y `MAX_DECOMPRESSED_MB` limita el tamaño expandido de archivos gzip y zstd.
 

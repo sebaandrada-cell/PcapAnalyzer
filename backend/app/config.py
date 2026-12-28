@@ -45,6 +45,13 @@ API_TOKENS: List[str] = [
     for token in os.environ.get("API_TOKENS", "").split(",")
     if token.strip()
 ]
+# One-time login codes (app/login_link.py): the start scripts open the browser
+# with one, and the web app exchanges it for the first token of API_TOKENS.
+LOGIN_LINK_DIR = os.environ.get(
+    "LOGIN_LINK_DIR",
+    os.path.join(tempfile.gettempdir(), "pcapanalyzer", "login"),
+)
+LOGIN_LINK_TTL_S = _int_env("LOGIN_LINK_TTL_S", 300)
 API_MAX_REQUESTS_PER_MINUTE = _int_env("API_MAX_REQUESTS_PER_MINUTE", 30)
 API_MAX_JOBS_PER_TOKEN = _int_env("API_MAX_JOBS_PER_TOKEN", 2)
 # Abuse/cost guards (0 disables a limit). The IP limit runs before auth so
