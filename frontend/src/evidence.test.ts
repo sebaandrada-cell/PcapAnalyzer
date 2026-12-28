@@ -42,3 +42,11 @@ test('filter applicability uses the local engine', () => {
   assert.equal(filterApplicability('tls.handshake.type == 1', new Set()), 'copy-only')
   assert.equal(filterApplicability('tcp.port ==== 1', new Set()), 'copy-only')
 })
+
+test('a _(note)_ is emphasis, and other underscores stay as text', () => {
+  assert.deepEqual(parseInline('_(demo mode: set ANTHROPIC_API_KEY)_ then'), [
+    { kind: 'em', text: '(demo mode: set ANTHROPIC_API_KEY)' },
+    { kind: 'text', text: ' then' },
+  ])
+  assert.deepEqual(parseInline('host_a and _b_ and f_(x)'), [{ kind: 'text', text: 'host_a and _b_ and f_(x)' }])
+})

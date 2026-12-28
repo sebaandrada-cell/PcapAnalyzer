@@ -87,6 +87,7 @@ export default function FirewallLogs({ result, onSelectStream, onEntries }: Prop
           setTooBig(false)
           setText(event.target.value)
         }}
+        aria-label={t(result ? 'fwLogs.summary' : 'fwLogs.summaryStandalone')}
         placeholder={t('fwLogs.placeholder')}
         spellCheck={false}
         rows={6}

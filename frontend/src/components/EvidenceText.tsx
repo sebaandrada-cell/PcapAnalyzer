@@ -29,6 +29,8 @@ export default function EvidenceText({ text, knownProtocols, onShowPackets, onSe
     switch (inline.kind) {
       case 'bold':
         return <strong key={key}>{inline.text}</strong>
+      case 'em':
+        return <em key={key}>{inline.text}</em>
       case 'code':
         return <code key={key}>{inline.text}</code>
       case 'pkt': {

@@ -348,7 +348,7 @@ def demo_diagnosis(analysis: AnalysisResult, lang: str = "es") -> Dict[str, Any]
             for issue in issues[:2]
         )
         causes = "; ".join(
-            (issue.title_en if english and issue.title_en else issue.title).lower()
+            (issue.title_en if english and issue.title_en else issue.title)
             for issue in issues
         )
         next_steps = _NEXT_STEP_BY_TYPE_EN if english else _NEXT_STEP_BY_TYPE

@@ -47,7 +47,8 @@ FOOTERS = {
     "en": "_(Demo: text generated from the analysis itself, without AI. The full "
           "version uses your own Anthropic key for a real AI diagnosis.)_",
 }
-FOOTER_RE = re.compile(r"\n*_\((?:modo demo|demo mode)[^\n]*\)_\s*$", re.IGNORECASE)
+# Not only at the end: the investigation report opens with the diagnosis and its footer.
+FOOTER_RE = re.compile(r"\n*_\((?:modo demo|demo mode)[^\n]*\)_[ \t]*(?=\n|$)", re.IGNORECASE)
 
 
 def _fresh_session(client) -> "str | None":

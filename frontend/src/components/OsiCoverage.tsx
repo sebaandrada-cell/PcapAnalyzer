@@ -10,11 +10,12 @@ const LAYERS = [
   { key: 'l7', status: 'partial' },
 ] as const
 
+/** What a capture can and cannot tell, per layer. The same for every capture, so it starts folded. */
 export default function OsiCoverage() {
   const { t } = useSettings()
   return (
-    <section className="card osi-coverage" aria-labelledby="osi-coverage-title">
-      <h2 className="card-title" id="osi-coverage-title">{t('osi.title')}</h2>
+    <details className="capture-guide osi-coverage">
+      <summary>{t('osi.title')}</summary>
       <p className="chart-sub">{t('osi.note')}</p>
       <div className="osi-layers">
         {LAYERS.map(({ key, status }, index) => (
@@ -32,6 +33,6 @@ export default function OsiCoverage() {
           </article>
         ))}
       </div>
-    </section>
+    </details>
   )
 }

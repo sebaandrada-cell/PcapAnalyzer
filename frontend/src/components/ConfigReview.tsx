@@ -80,6 +80,7 @@ function ConfigInput({
           onTooBig(false)
           onChange(event.target.value)
         }}
+        aria-label={t('configReview.summaryStandalone')}
         placeholder={placeholder}
         spellCheck={false}
         autoComplete="off"
