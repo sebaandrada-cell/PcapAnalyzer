@@ -31,7 +31,7 @@ from ..sessions import Session, session_store
 from ..tshark import TsharkError, TsharkTimeoutError, find_tshark, install_instructions
 from .demo import DEMO_CHAT_REPLY, demo_investigation
 from .prompts import INVESTIGATE_SENTINEL
-from .runner import AgentLimitError, SessionGoneError, TurnCancelled, TurnEvent, run_turn
+from .runner import AgentLimitError, SessionGoneError, TurnCancelled, TurnEvent, emit_check, run_turn
 from .fields import redact_content_history
 from .tshark_run import ToolError, ToolTimeout, validate_filter
 from ..i18n import reset_lang, set_lang, tr
@@ -312,6 +312,12 @@ def _demo_stream(session: Session, request: ChatRequest) -> Iterator[str]:
             text = DEMO_CHAT_REPLY.get(request.lang, DEMO_CHAT_REPLY["es"])
         for paragraph in text.split("\n\n"):
             yield _sse("text", {"delta": paragraph + "\n\n"})
+        tshark_path = find_tshark()
+        if request.message == INVESTIGATE_SENTINEL and tshark_path is not None:
+            events: List[TurnEvent] = []
+            emit_check(session, tshark_path, text, request.lang, False, True, events.append)
+            for event in events:
+                yield _sse(event.type, event.data)
         yield _sse("done", {"stop_reason": "end_turn", "limited": False, "demo": True})
     finally:
         session.lock.release()
