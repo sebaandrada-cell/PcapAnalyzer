@@ -119,10 +119,9 @@ it does not match.
    compare with `gunzip -c release/pcapanalyzer-X.Y.Z.tar.gz | shasum -a 256`.
 10. **Landing** (needs OK): source is `frontend/public/landing/index.html`. The push to `main`
     publishes it at https://pcap-analyzer-seven.vercel.app/landing; check it there.
-    The older copy is still linked from public places, so update it too: artifact
-    `https://claude.ai/code/artifact/ab64246d-a88b-42d3-8fdb-617849352f6d`.
-    `Artifact read` that url first, then publish with `url` so the link stays.
-    Before publishing, ES/EN parity:
+    Do not republish the old copy at https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv:
+    it stays frozen with a "this page has moved" notice, because public places link to it.
+    Before merging, ES/EN parity:
     ```bash
     cd /Users/sebas/Documents/Claude/wireapp && diff <(grep -o 'data-k="[^"]*"' frontend/public/landing/index.html | sed 's/data-k="//;s/"//' | sort -u) <(grep -oE '^\s*"[a-zA-Z0-9_.-]+":' frontend/public/landing/index.html | tr -d ' ":' | sort -u) | grep '^[<>]'
     ```
@@ -147,7 +146,7 @@ it does not match.
 |---|---|---|
 | Bundle | `release/pcapanalyzer-X.Y.Z.tar.gz` | build script ✔ + CI 22/22 + sha256 of real download |
 | Gumroad | `gumroad.com/products/hspgx/edit/content` | reload shows one file |
-| Landing | `frontend/public/landing/index.html` → artifact ab64246d… | parity diff, then publish with `url` |
+| Landing | push to `main` (`frontend/public/landing/index.html`) | parity diff, then `/landing` in browser |
 | Demo site | push to `main` | `#demo` in browser |
 | Memory | `memory/pcapanalyzer-project-state.md` | sha256 and date written |
 
