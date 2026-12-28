@@ -9,6 +9,8 @@ import DnsQueries from './components/DnsQueries'
 import DhcpLeases from './components/DhcpLeases'
 import NetworkLocation from './components/NetworkLocation'
 import ResponseSplit from './components/ResponseSplit'
+import ResponseTimes from './components/ResponseTimes'
+import RuledOut from './components/RuledOut'
 import Header from './components/Header'
 import HttpRequests from './components/HttpRequests'
 import ServiceResponseTimes from './components/ServiceResponseTimes'
@@ -279,6 +281,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         <CaptureProperties result={result} />
         <NetworkLocation location={result.network_location} />
         <OsiCoverage />
+        <ResponseTimes times={result.response_times} duration={result.summary.duration_seconds} onShowPackets={showPackets} />
         <ResponseSplit rows={result.response_split} />
         <ServiceResponseTimes rows={result.service_response_times} />
         <div id={SECTION_TARGET.packets} className="nav-target" tabIndex={-1}>
@@ -317,6 +320,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           onClearSymptom={() => setSymptom(null)}
           presentation={presenting}
         />
+        <RuledOut checks={result.ruled_out} />
         <div hidden={presenting}>
           <TicketText result={result} symptom={symptom} />
         </div>

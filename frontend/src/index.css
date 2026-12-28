@@ -909,6 +909,53 @@ button.link {
   color: var(--ink-muted);
   font-size: 12px;
 }
+.responses-current {
+  font-size: 14px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.responses-hint {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  margin: 6px 0 12px;
+}
+.chart-tip {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+.data-table tr.row-selected td {
+  background: var(--accent-wash);
+}
+.ruled-out {
+  margin-top: 20px;
+}
+.ruled-out ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ruled-out li {
+  display: flex;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.ruled-out-mark {
+  color: var(--series-4);
+  font-weight: 700;
+}
+.ruled-out-unknown {
+  margin: 12px 0 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
 .tshark-warn {
   margin-top: 16px;
   background: var(--warning-bg);

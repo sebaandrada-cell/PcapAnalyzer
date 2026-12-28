@@ -104,6 +104,9 @@ FIELDS: List[str] = [
     "tls.handshake.type",
     "tls.handshake.version",
     "tls.record.version",
+    # Where application data starts (analysis/turns.py)
+    "tls.record.content_type",
+    "tls.record.opaque_type",
     "tls.handshake.extensions_server_name",
     "tls.handshake.ciphersuite",
     # Raw DER of each certificate, parsed in analysis/certs.py (server only).

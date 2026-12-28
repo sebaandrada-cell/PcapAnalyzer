@@ -321,6 +321,34 @@ class ResponseSplit(BaseModel):
     verdict: str
 
 
+class ServiceTiming(BaseModel):
+    """How long one TCP service takes to start answering, encrypted or not."""
+
+    server: str
+    port: int
+    name: Optional[str] = None  # TLS SNI, when every client asked for the same one
+    encrypted: bool = False
+    responses: int
+    median_ms: float
+    p95_ms: float
+    max_ms: float
+    network_ms: Optional[float] = None  # median TCP round trip towards it
+
+
+class ResponsePoint(BaseModel):
+    service: int  # index in ResponseTimes.services
+    t: float      # seconds since the start of the capture, first byte of the answer
+    wait_ms: float
+    stream_id: int
+    frame: int
+
+
+class ResponseTimes(BaseModel):
+    services: List[ServiceTiming] = Field(default_factory=list)
+    points: List[ResponsePoint] = Field(default_factory=list)
+    total_points: int = 0  # before thinning ``points`` for the chart
+
+
 ExpertSeverity = Literal["error", "warning", "note", "chat"]
 
 
@@ -421,6 +449,15 @@ class CaptureQuality(BaseModel):
     notes: List[QualityNote] = Field(default_factory=list)
 
 
+class RuledOutCheck(BaseModel):
+    """Something the capture shows to be fine ("ok"), or cannot tell about."""
+
+    code: str  # loss, blocked, latency, server, receiver, mtu, dns, tls, dhcp, addresses
+    status: Literal["ok", "one_way", "no_data"]
+    seen: int = 0  # how much traffic of that kind there was
+    value: Optional[float] = None  # the figure behind it: % of loss, ms...
+
+
 class Meta(BaseModel):
     engine_version: str
     tshark_version: str
@@ -447,6 +484,8 @@ class AnalysisResult(BaseModel):
     resolved_names: List[ResolvedName] = Field(default_factory=list)
     network_location: NetworkLocation = Field(default_factory=NetworkLocation)
     response_split: List[ResponseSplit] = Field(default_factory=list)
+    response_times: ResponseTimes = Field(default_factory=ResponseTimes)
+    ruled_out: List[RuledOutCheck] = Field(default_factory=list)
     # "Decode As" rules the capture was analysed with (app/decode_as.py).
     decode_as: List[str] = Field(default_factory=list)
     tls_decryption: Optional[TlsDecryption] = None

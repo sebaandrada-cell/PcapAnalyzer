@@ -75,6 +75,7 @@ _STREAM_DETAIL = {
     "tcp_no_sack": "tcp.flags.syn == 1",
     "tcp_idle_cut": "(tcp.time_delta >= %g || tcp.flags.reset == 1)" % config.IDLE_CUT_MIN_S,
     "tcp_delayed_ack_stalls": "tcp.len == 0 && tcp.time_delta >= %g" % config.DELACK_MIN_S,
+    "tcp_slow_response": "tcp.len > 0 && tcp.time_delta >= %g" % config.TURN_SLOW_S,
     "tls_legacy_version": "tls.handshake.type == 2",
     "tls_suspicious_certificate": "tls.handshake.type == 11",
     "disguised_executable_download": "http.response",

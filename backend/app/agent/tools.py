@@ -103,6 +103,10 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
         "network_location": v(a.network_location),
         # Per server: network RTT vs the server's own response time.
         "response_split": v(a.response_split),
+        # Per TCP service, encrypted or not: how long it takes to start answering.
+        "response_times": v(a.response_times),
+        # What the capture shows to be fine, and what it cannot tell.
+        "ruled_out": v(a.ruled_out),
         "service_response_times": v(a.service_response_times),
         "resolved_names": v(_cap(list(a.resolved_names), "resolved_names", truncated)),
         "truncated_sections": truncated,
