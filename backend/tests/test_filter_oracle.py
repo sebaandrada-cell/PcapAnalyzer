@@ -237,9 +237,11 @@ def test_a_refused_filter_never_runs_on_the_capture(ctx, monkeypatch):
 
 @needs_tshark
 def test_a_quoted_comma_cannot_smuggle_a_second_io_filter(ctx):
-    # io,stat splits its argument at commas, quotes or not.
+    # tshark 4.2 splits the io,stat argument at every comma, finds an open quote
+    # and gives up; since 4.6 it reads one filter, a host name nobody sent.
+    # Either way "len(data) == 4", true for one packet, gets no answer.
     result = statistics(ctx, "io_per_interval", display_filter='http.host == "a,len(data) == 4,b"')
-    assert result.is_error
+    assert result.is_error or sum(row["frames"] for row in result.content["rows"]) == 0
 
 
 @needs_tshark
