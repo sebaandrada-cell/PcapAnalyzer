@@ -33,9 +33,11 @@ interface Props {
   onSymptom?: (symptom: Symptom | null) => void
   /** Open an analysis saved in a case or as a baseline. */
   onOpenSaved?: (analysis: AnalysisResult) => void
+  /** The report left with the Back button, still in memory. */
+  openReport?: { name: string; onReturn: () => void }
 }
 
-export default function UploadScreen({ analyzing, error, onFile, symptom = null, onSymptom, onOpenSaved }: Props) {
+export default function UploadScreen({ analyzing, error, onFile, symptom = null, onSymptom, onOpenSaved, openReport }: Props) {
   const { t, apiToken } = useSettings()
   const inputRef = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
@@ -97,6 +99,13 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
     <div className="upload-wrap">
       <h1>PcapAnalyzer</h1>
       <p className="sub">{t('upload.subtitle')}</p>
+
+      {openReport && (
+        <div className="report-open" role="status">
+          <span>{t('upload.reportOpen', { name: openReport.name })}</span>
+          <button type="button" onClick={openReport.onReturn}>{t('upload.reportReturn')}</button>
+        </div>
+      )}
 
       {onSymptom && <SymptomPicker symptom={symptom} disabled={analyzing} onChange={onSymptom} />}
 

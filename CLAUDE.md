@@ -26,6 +26,9 @@ procesamiento local/on-premise como diferenciador frente a competidores cloud-on
   todos implementando la misma interfaz (entrada: datos parseados; salida: lista
   de `Issue` con `severity`, `title`, `detail`, `evidence`).
 - Umbrales de detección configurables en `app/config.py`, nunca hardcodeados.
+- Los textos en español de los detectores se escriben con punto decimal (`%.1f`):
+  `app/spanish.py` pone la coma al reunir los avisos, solo en números con unidad.
+  Una unidad nueva se añade ahí.
 
 ## Motor de detección (Fase 1)
 

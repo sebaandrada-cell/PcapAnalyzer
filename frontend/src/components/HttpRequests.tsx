@@ -1,4 +1,5 @@
 import type { HttpRequestRow } from '../api'
+import { formatDecimal } from '../format'
 import { useSettings } from '../settings'
 
 function statusClass(status: number | null): string {
@@ -29,7 +30,7 @@ export default function HttpRequests({ requests }: { requests: HttpRequestRow[] 
           <tbody>
             {requests.map((request, index) => (
               <tr key={index}>
-                <td>{request.time.toFixed(3)}</td>
+                <td>{formatDecimal(request.time, 3)}</td>
                 <td className="mono">{request.client}</td>
                 <td className="mono">{request.server}</td>
                 <td className="mono">{request.method}</td>

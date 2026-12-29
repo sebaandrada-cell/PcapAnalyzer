@@ -36,6 +36,7 @@ from .anonymize import AnonymizeError, CaptureFormatError, anonymize_capture
 from .capture_files import CaptureFileError, ZSTD_MAGIC, decompress_zstd, file_sha256, looks_like_capture
 from .decode_as import DecodeAsError, parse_rules as parse_decode_as
 from .i18n import use_lang
+from .spanish import decimal_comma
 from .models import AnalysisResult, Issue
 from .tshark import TsharkError, TsharkTimeoutError, find_tshark, install_instructions
 
@@ -172,8 +173,11 @@ def render_text(analysis: AnalysisResult, lang: str, limit: int, markdown: bool)
     title = words["title"].format(name=esc(analysis.file.name))
     lines.append("## " + title if markdown else title)
     start, end = _utc(analysis.summary.start_time_epoch), _utc(analysis.summary.end_time_epoch)
-    window = "%s → %s (%s)" % (start, end, _duration(analysis.summary.duration_seconds)) if start and end \
-        else _duration(analysis.summary.duration_seconds)
+    duration = _duration(analysis.summary.duration_seconds)
+    if lang == "es":
+        duration = decimal_comma(duration)
+    window = "%s → %s (%s)" % (start, end, duration) if start and end \
+        else duration
     window += " · " + words["packets"].format(count=analysis.summary.packets)
     lines.append(("**%s:** %s" if markdown else "%s: %s") % (words["window"], window))
     if analysis.file.sha256:

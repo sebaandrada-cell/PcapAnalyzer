@@ -1,6 +1,7 @@
 // What the traffic chart draws for a stretch of the capture, at the finest
 // resolution available. Pure module: `node --test src/trafficView.test.ts`.
 import type { PacketRow, TimeSeriesPoint, TrafficWindow } from './api.ts'
+import { formatDecimal, formatPlain } from './format.ts'
 
 export type TimeRange = readonly [number, number]
 export type TrafficSource = 'rows' | 'series' | 'server'
@@ -116,15 +117,15 @@ export function busiest(points: readonly TrafficPoint[], range: TimeRange): numb
 
 /** "20 ms", "500 µs", "1 s": a length of time without decimals to spare. */
 export function spanLabel(seconds: number): string {
-  if (seconds >= 1) return `${Number(seconds.toPrecision(3))} s`
-  if (seconds >= 0.001) return `${Number((seconds * 1000).toPrecision(3))} ms`
-  return `${Number((seconds * 1e6).toPrecision(3))} µs`
+  if (seconds >= 1) return `${formatPlain(Number(seconds.toPrecision(3)))} s`
+  if (seconds >= 0.001) return `${formatPlain(Number((seconds * 1000).toPrecision(3)))} ms`
+  return `${formatPlain(Number((seconds * 1e6).toPrecision(3)))} µs`
 }
 
 /** Moment of the capture with the decimals the stretch needs. */
 export function momentLabel(t: number, span: number): string {
   const digits = Math.min(6, Math.max(0, Math.ceil(-Math.log10(span / 20))))
-  return `${t.toFixed(digits)} s`
+  return `${formatDecimal(t, digits)} s`
 }
 
 export const framesFilter = (p: TrafficPoint): string =>

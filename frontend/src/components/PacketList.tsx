@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PacketQueryError, queryPackets } from '../api'
 import type { PacketListData, PacketRow } from '../api'
+import { formatPlain } from '../format'
 import { FILTER_FIELDS, compileFilter, filtersForRow, looksLikeFilter } from '../displayFilter'
 import {
   ROW_COLORS,
@@ -602,7 +603,7 @@ function PacketDetail({
   if (row.win != null) facts.push([t('packets.detailWin'), String(row.win)])
   if (row.payload != null) facts.push([t('packets.detailPayload'), `${row.payload} B`])
   if (row.ttl != null) facts.push([t('packets.detailTtl'), String(row.ttl)])
-  if (row.rtt_ms != null) facts.push([t('packets.detailRtt'), `${row.rtt_ms} ms`])
+  if (row.rtt_ms != null) facts.push([t('packets.detailRtt'), `${formatPlain(row.rtt_ms)} ms`])
   const analysis = (row.analysis ?? []).map((flag) => {
     const key = `packets.analysisFlag.${flag}`
     const label = t(key)

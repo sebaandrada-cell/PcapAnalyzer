@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { comparePoints, type TwoPointDirection, type TwoPointOnlyFlow, type TwoPointResult } from '../api'
+import { formatDecimal } from '../format'
 import { useSettings } from '../settings'
 
-const fmtMs = (value: number | null): string => (value === null ? '—' : value < 10 ? value.toFixed(1) : String(Math.round(value)))
+const fmtMs = (value: number | null): string => (value === null ? '—' : value < 10 ? formatDecimal(value, 1) : String(Math.round(value)))
 
 function Direction({ d }: { d: TwoPointDirection | null }) {
   const { t } = useSettings()
@@ -73,7 +74,7 @@ function Result({ result }: { result: TwoPointResult }) {
         <p className="fw-via">
           {Math.abs(offset) < 0.001
             ? t('twoPoints.clockSame')
-            : t(offset > 0 ? 'twoPoints.clockAhead' : 'twoPoints.clockBehind', { s: Math.abs(offset).toFixed(3) })}
+            : t(offset > 0 ? 'twoPoints.clockAhead' : 'twoPoints.clockBehind', { s: formatDecimal(Math.abs(offset), 3) })}
           {result.offset_method === 'one_direction' && <> {t('twoPoints.oneDirection')}</>}
         </p>
         {result.truncated && <p className="fw-via">{t('twoPoints.truncated')}</p>}

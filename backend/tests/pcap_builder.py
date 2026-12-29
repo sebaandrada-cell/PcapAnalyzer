@@ -1026,13 +1026,19 @@ def build_wifi_more_packets():
     return pkts
 
 
+# The sample capture is dated (Tuesday 2026-11-17 09:12:04 UTC): the demo shows
+# clock times, and a capture from 1970 looks broken. Captures built by a test
+# keep the times the test gives them.
+SAMPLE_START = 1794906724
+
+
 def write_pcap(path: str, packets=None, linktype: int = 1) -> None:
     if packets is None:
-        packets = build_sample_packets()
+        packets = [(SAMPLE_START + ts, frame) for ts, frame in build_sample_packets()]
     with open(path, "wb") as fh:
         fh.write(struct.pack("!IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, linktype))
         for ts, frame in packets:
-            sec, usec = int(ts), int(round((ts - int(ts)) * 1_000_000))
+            sec, usec = divmod(int(round(ts * 1_000_000)), 1_000_000)
             fh.write(struct.pack("!IIII", sec, usec, len(frame), len(frame)))
             fh.write(frame)
 

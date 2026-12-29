@@ -13,6 +13,7 @@ from typing import List, Optional, Tuple
 
 from .. import config
 from ..models import CaptureQuality, Issue, QualityNote
+from ..spanish import decimal_comma
 from ..tshark import field as fget
 
 # Findings that mean "the other side never answered": not trustworthy when the
@@ -304,6 +305,9 @@ def build_capture_quality(state) -> CaptureQuality:
             ),
         ))
 
+    for note in notes:
+        note.title = decimal_comma(note.title)
+        note.detail = decimal_comma(note.detail)
     severities = {note.severity for note in notes}
     return CaptureQuality(
         verdict="poor" if "warning" in severities else "fair" if notes else "good",

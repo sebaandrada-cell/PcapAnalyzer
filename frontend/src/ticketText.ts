@@ -9,6 +9,7 @@
 // would turn into links, HTML or table cells are escaped.
 // Pure module: `node --test src/ticketText.test.ts`.
 import type { AnalysisResult, Issue, IssueProof, Severity, TcpConversation } from './api.ts'
+import { formatPlain } from './format.ts'
 import { isPrivateIp } from './hostOutput.ts'
 import { GUIDE_STEPS, evidenceRows, issueGuide, type Guide } from './issueGuide.ts'
 import { sortForSymptom, symptomRelevance, type Symptom } from './symptoms.ts'
@@ -59,7 +60,7 @@ export function utcStamp(epoch: number | null | undefined): string | null {
 
 function duration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '?'
-  if (seconds < 60) return `${Math.round(seconds * 10) / 10} s`
+  if (seconds < 60) return `${formatPlain(Math.round(seconds * 10) / 10)} s`
   const minutes = Math.floor(seconds / 60)
   if (minutes < 60) return `${minutes} min ${Math.round(seconds % 60)} s`
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`
@@ -142,7 +143,7 @@ function streamOf(issue: Issue): number | null {
 }
 
 function conversationMetrics(conv: TcpConversation, t: Translate): string {
-  const parts = [t('ticket.metricRetrans', { pct: Math.round(conv.retransmission_pct * 10) / 10 })]
+  const parts = [t('ticket.metricRetrans', { pct: formatPlain(Math.round(conv.retransmission_pct * 10) / 10) })]
   if (conv.handshake_rtt_ms !== null) parts.push(t('ticket.metricRtt', { ms: Math.round(conv.handshake_rtt_ms) }))
   const mss = [conv.mss_client, conv.mss_server].filter((value): value is number => value !== null)
   if (mss.length) parts.push(t('ticket.metricMss', { mss: mss.join('/') }))
