@@ -121,7 +121,7 @@ it does not match.
    compare with `gunzip -c release/pcapanalyzer-X.Y.Z.tar.gz | shasum -a 256`.
 10. **Landing** (needs OK): the first release after 1.10.1 changes the install steps
     (`.zip`, `start.cmd`, browser signed in). Until it is public the page describes 1.10.1;
-    the new text is the patch `release/landing-instalacion.patch` of the project files.
+    the new text is the patch `release/landing-1.11.0.patch` of the project files.
     Merge it only after the release exists. Source is `frontend/public/landing/index.html`. The push to `main`
     publishes it at https://pcap-analyzer-seven.vercel.app/landing; check it there.
     Do not republish the old copy at https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv:

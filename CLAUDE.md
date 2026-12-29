@@ -56,7 +56,7 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-28.
+Última actualización: 2026-12-29.
 
 ### Publicado
 
@@ -213,15 +213,27 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Pendiente
 
-0. En `main`, sin publicar: instalación más simple. `start.sh`, `start.cmd` /
-   `start.ps1` (Windows) y `start-local.sh` abren el navegador con el acceso ya
-   puesto mediante un código de un solo uso (`app/login_link.py`,
-   `POST /login/exchange`); el token nunca va en la dirección ni en la terminal.
-   Lo común de los `.sh` está en `launcher/browser.sh`; `scripts/test_launchers.py`
-   prueba los tres en Linux, macOS y Windows con un `docker` falso.
-   `build-release.sh` saca también un `.zip`; `verify-bundle.sh` pasa a 28
-   comprobaciones. Nadie lo ha probado aún en un Windows con Docker Desktop. Al
-   publicar: cambiar los pasos de la landing (paso 10 de la skill).
+0. **1.11.0 preparada, sin publicar** (63 detectores, 28 comprobaciones). Lo que
+   trae respecto a la 1.10.1:
+   - Seis avisos nuevos de tiempo perdido entre paquetes (PR #152 y #153):
+     `tcp_idle_cut`, `tcp_delayed_ack_stalls`, `periodic_outage`,
+     `tcp_no_window_scaling`, `tcp_no_sack` y `tcp_slow_response`. Umbrales
+     provisionales, fijados con capturas sintéticas y públicas.
+   - «Lo que puedes descartar» (PR #153), gráfica de tráfico con zoom hasta el
+     milisegundo (PR #154) y «Qué hacer ahora» por aviso (PR #155,
+     `frontend/src/nextSteps.ts`: un aviso nuevo necesita su guía).
+   - La app comprueba en la captura cada paquete y filtro que cita la IA (PR #156,
+     `app/agent/verify.py`). Probado solo con un modelo simulado.
+   - Problemas primero en el informe y avisos repetidos agrupados (PR #150 y #157).
+   - Instalación más simple (PR #151). `start.sh`, `start.cmd` / `start.ps1`
+     (Windows) y `start-local.sh` abren el navegador con el acceso ya puesto
+     mediante un código de un solo uso (`app/login_link.py`, `POST /login/exchange`);
+     el token nunca va en la dirección ni en la terminal. Lo común de los `.sh` está
+     en `launcher/browser.sh`; `scripts/test_launchers.py` prueba los tres en Linux,
+     macOS y Windows con un `docker` falso. `build-release.sh` saca también un `.zip`.
+     Nadie lo ha probado aún en un Windows con Docker Desktop.
+   - Al publicar: subir los dos archivos, cambiar la landing (paso 10 de la skill)
+     y las portadas de Gumroad (`marketing/gumroad/`, ya con 63 detectores).
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.

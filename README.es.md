@@ -19,7 +19,7 @@ wireapp/
 │   │   ├── analysis/         # engine.py (una pasada), quality.py, security.py
 │   │   ├── agent/            # Investigación con IA: router, runner, tools, fields, prompts
 │   │   ├── llm/              # Diagnóstico y resumen para la Anthropic API
-│   │   └── detectors/        # 58 módulos, uno por patrón (lista en __init__.py: DETECTORS)
+│   │   └── detectors/        # 63 módulos, uno por patrón (lista en __init__.py: DETECTORS)
 │   ├── tests/                # pytest; pcap_builder.py genera las capturas sintéticas
 │   ├── requirements.txt
 │   └── requirements-dev.txt
@@ -132,9 +132,11 @@ Para ver la web mientras desarrollas, deja backend y Vite ejecutándose y abre <
 
 - Cabecera con metadatos del archivo, el veredicto con la causa más probable y las tarjetas de métricas: paquetes, duración, conversaciones y problemas detectados.
 - **Lista de problemas** justo debajo, con badges de severidad (Crítico/Aviso/Info). Los avisos del mismo tipo van en un solo grupo, con una guía común y cada caso con sus datos (los tres primeros a la vista). El primero sale con su guía abierta; los demás se abren con un clic.
+- **Qué hacer ahora**: cada aviso trae la prueba que toca, el resultado que lo confirma, el que lo descarta y qué capturar si ninguna de las dos cosas queda clara.
+- **Lo que puedes descartar**: las causas habituales que esta captura descarta y las que no permite saber.
 - **Panel de investigación con IA** (informe automático en streaming, chat de seguimiento, barra de sesión con cuenta atrás, interruptor de contenido, coste aproximado y borrado).
 - Distribución de protocolos (barras horizontales) y top talkers con marca ⚠ en hosts implicados en issues, más túneles VPN detectados.
-- Gráfico temporal (Recharts): paquetes/s en azul y retransmisiones/s en rojo, con tooltip. La serie se mantiene dispersa para evitar crear un punto por cada segundo de capturas largas.
+- Gráfico temporal (Recharts): paquetes/s en azul y retransmisiones/s en rojo, con tooltip. Se puede acercar hasta el milisegundo, y un clic abre los paquetes de ese momento. La serie se mantiene dispersa para evitar crear un punto por cada segundo de capturas largas.
 - **Lista de paquetes estilo Wireshark** (nº, tiempo, origen, destino, protocolo, longitud e info) con **filtros de visualización estilo Wireshark** (subconjunto del lenguaje real evaluado en el navegador: `ip.addr == 10.0.0.0/8 && tcp.port in {80 443}`, `tcp.analysis.retransmission || tcp.flags.reset`, `_ws.col.info contains "SYN"`, `!`, `and/or/not`…; el filtro avisa de la posición del error y, si el texto no parece un filtro, se busca como texto libre), filtros rápidos con contadores (con problemas, retransmisiones, ACK duplicados, RST, ventana 0/llena, ICMP, DNS, experto), chips por protocolo, **colores** al estilo de las reglas de Wireshark, formatos de hora (desde el inicio, delta, UTC), **resolución de nombres** aprendida de las respuestas DNS de la captura, exportación a CSV (a prueba de inyección de fórmulas), panel de detalle del paquete (flags, seq/ack, ventana, TTL, RTT del ACK, análisis TCP e información experta) con «usar como filtro» / copiar, y columnas ordenables. Los issues y las conversaciones ofrecen «Ver paquetes» y «Copiar filtro Wireshark», y hay una tarjeta de **Información experta** (lo que Wireshark marca como anómalo, agrupado por mensaje). La lista está limitada a los primeros `PACKET_LIST_MAX` (1000) paquetes: los filtros solo ven esas filas, porque la captura se descarta tras el análisis.
 - **Tabla de consultas DNS** con el desenlace de cada consulta (OK / lenta / sin respuesta / SERVFAIL / NXDOMAIN) y su latencia.
 - **Tabla de peticiones HTTP** (método, host+URI y código de respuesta emparejado por stream, o "Sin respuesta").

@@ -15,7 +15,7 @@ It runs on your own machine, so captures never leave your network.
 
 ## What it does
 
-- **58 detectors** that run on every capture, each with a severity and a next step:
+- **63 detectors** that run on every capture, each with a severity and a next step:
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Time lost between packets: connections cut while idle by a firewall or NAT, 200 ms
@@ -56,9 +56,13 @@ It runs on your own machine, so captures never leave your network.
 - **Capture quality first.** It warns when the capture itself limits the result:
   frames duplicated by a mirror port, traffic seen in one direction only, truncated
   packets, connections already open when the capture started.
+- **What to do now:** each finding comes with a test to run, the result that confirms it, the one
+  that rules it out and what to capture if neither settles it. Findings of the same type share one guide.
+- **What you can rule out:** the usual suspects this capture clears, and the ones it cannot tell.
 - **Wireshark-style views:** packet list with real Wireshark display filters over the
   whole capture, colouring, CSV export, expert info, HTTP / DNS / DHCP / TLS tables,
-  response times and a flow diagram per conversation.
+  response times, a flow diagram per conversation and a traffic chart that zooms to the
+  millisecond and opens the packets behind any point.
 - **AI investigation (optional):** an AI investigates the capture with tools (real
   filters, stream detail, statistics) and cites the packets behind every claim. The application then runs
   every packet and filter it cites and marks the ones that do not hold. You
