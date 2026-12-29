@@ -3,16 +3,18 @@ import type { AnalysisResult } from '../api'
 import { exportFileName } from '../exportData'
 import { downloadText } from '../exportDom'
 import { useSettings } from '../settings'
+import type { CaptureContext } from '../captureContext'
 import type { Symptom } from '../symptoms'
 import { buildTicketText, type TicketAudience, type TicketFormat } from '../ticketText'
 
 interface Props {
   result: AnalysisResult
   symptom: Symptom | null
+  context: CaptureContext
 }
 
 /** Ticket / provider summary to copy, built in the browser from the analysis. */
-export default function TicketText({ result, symptom }: Props) {
+export default function TicketText({ result, symptom, context }: Props) {
   const { t, lang } = useSettings()
   const [audience, setAudience] = useState<TicketAudience>('ticket')
   const [format, setFormat] = useState<TicketFormat>('markdown')
@@ -23,8 +25,8 @@ export default function TicketText({ result, symptom }: Props) {
   const maskInternal = audience === 'vendor' ? maskVendor : maskTicket
 
   const text = useMemo(
-    () => buildTicketText(result, { audience, format, lang, symptom, maskInternal }, t),
-    [result, audience, format, lang, symptom, maskInternal, t],
+    () => buildTicketText(result, { audience, format, lang, symptom, context, maskInternal }, t),
+    [result, audience, format, lang, symptom, context, maskInternal, t],
   )
 
   const copy = async () => {

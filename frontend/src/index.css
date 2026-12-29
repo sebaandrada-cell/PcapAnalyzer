@@ -1068,6 +1068,65 @@ button.heat-cell:hover { outline: 2px solid var(--ink); outline-offset: -1px; }
   .heat-row { grid-template-columns: minmax(0, 1fr); }
   .heat { gap: 8px; }
 }
+/* Where the time of each connection went: validated phase order, see Waterfall.tsx */
+.phase-dns { background: var(--series-5); }
+.phase-connect { background: var(--series-2); }
+.phase-tls { background: var(--series-3); }
+.phase-wait { background: var(--series-1); }
+.phase-receive { background: var(--series-4); }
+.waterfall-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+.waterfall-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.waterfall {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.waterfall-row {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr) 64px;
+  gap: 4px 12px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.waterfall-row:hover { background: var(--wash); }
+.waterfall-name { display: grid; font-size: 13px; }
+.waterfall-name > * { overflow-wrap: anywhere; }
+.waterfall-name small { color: var(--ink-secondary); font-size: 12px; }
+.waterfall-name b { color: var(--critical-fg); font-weight: 600; }
+.waterfall-bar { display: flex; height: 14px; }
+.waterfall-bar > span {
+  min-width: 3px;
+  box-shadow: inset -1px 0 0 var(--surface);
+}
+.waterfall-bar > span:last-child { border-radius: 0 4px 4px 0; box-shadow: none; }
+.waterfall-total { font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 640px) {
+  .waterfall-row { grid-template-columns: minmax(0, 1fr) 64px; }
+  .waterfall-bar { grid-column: 1 / -1; grid-row: 2; }
+}
 .chart-tip {
   display: grid;
   gap: 2px;
@@ -2529,6 +2588,66 @@ h3.compare-section {
   vertical-align: 0.1em;
   background: var(--accent-wash);
   color: var(--accent);
+}
+
+/* Who, when and where */
+.context-card {
+  margin-bottom: 20px;
+  padding: 12px 20px;
+}
+.context-card summary {
+  cursor: pointer;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  min-height: 24px;
+}
+.context-notes {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.context-notes li {
+  margin-bottom: 6px;
+}
+.context-missed {
+  font-weight: 600;
+}
+.context-questions {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  text-align: left;
+}
+.context-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.context-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.context-options .chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.context-options input[type='time'] {
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+[data-theme='dark'] .context-options input[type='time'] {
+  color-scheme: dark;
 }
 
 /* Start from the symptom (upload screen) */
