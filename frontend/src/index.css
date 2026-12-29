@@ -1032,6 +1032,65 @@ button.link {
   font-size: 13px;
   margin: 6px 0 12px;
 }
+/* Where the time of each connection went: validated phase order, see Waterfall.tsx */
+.phase-dns { background: var(--series-5); }
+.phase-connect { background: var(--series-2); }
+.phase-tls { background: var(--series-3); }
+.phase-wait { background: var(--series-1); }
+.phase-receive { background: var(--series-4); }
+.waterfall-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+.waterfall-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+.waterfall {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.waterfall-row {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr) 64px;
+  gap: 4px 12px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.waterfall-row:hover { background: var(--wash); }
+.waterfall-name { display: grid; font-size: 13px; }
+.waterfall-name > * { overflow-wrap: anywhere; }
+.waterfall-name small { color: var(--ink-secondary); font-size: 12px; }
+.waterfall-name b { color: var(--critical-fg); font-weight: 600; }
+.waterfall-bar { display: flex; height: 14px; }
+.waterfall-bar > span {
+  min-width: 3px;
+  box-shadow: inset -1px 0 0 var(--surface);
+}
+.waterfall-bar > span:last-child { border-radius: 0 4px 4px 0; box-shadow: none; }
+.waterfall-total { font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 640px) {
+  .waterfall-row { grid-template-columns: minmax(0, 1fr) 64px; }
+  .waterfall-bar { grid-column: 1 / -1; grid-row: 2; }
+}
 .chart-tip {
   display: grid;
   gap: 2px;
