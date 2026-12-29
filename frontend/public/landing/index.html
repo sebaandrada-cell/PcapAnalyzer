@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <title>PcapAnalyzer</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="description" content="Analyze .pcap and .pcapng captures on your own machine: 58 network problem detectors, FortiGate and Palo Alto tools, and optional AI. Free and open source.">
+<meta name="description" content="Analyze .pcap and .pcapng captures on your own machine: 63 network problem detectors, FortiGate and Palo Alto tools, and optional AI. Free and open source.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="PcapAnalyzer">
-<meta property="og:description" content="Analyze .pcap and .pcapng captures on your own machine: 58 network problem detectors, FortiGate and Palo Alto tools, and optional AI. Free and open source.">
+<meta property="og:description" content="Analyze .pcap and .pcapng captures on your own machine: 63 network problem detectors, FortiGate and Palo Alto tools, and optional AI. Free and open source.">
 <meta property="og:url" content="https://pcap-analyzer-seven.vercel.app/landing">
 <link rel="canonical" href="https://pcap-analyzer-seven.vercel.app/landing">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -390,7 +390,7 @@
 
 <div class="strip">
   <div class="wrap">
-    <div class="stat"><b>58</b><span data-k="stat.patterns">patterns detected</span></div>
+    <div class="stat"><b>63</b><span data-k="stat.patterns">patterns detected</span></div>
     <div class="stat"><b>&lt;1&nbsp;s</b><span data-k="stat.analysis">typical analysis</span></div>
     <div class="stat"><b>100%</b><span data-k="stat.local">local · no cloud</span></div>
     <div class="stat"><b>ES&nbsp;/&nbsp;EN</b><span data-k="stat.bilingual">bilingual UI</span></div>
@@ -406,14 +406,14 @@
       <p data-k="feat.sub">Every view you expect from an analyzer, plus an engine that flags the problems and an AI that explains them in your language.</p>
     </div>
     <div class="grid">
-      <div class="card"><div class="k" data-k="card1.k">Detection engine</div><h3 data-k="card1.h3">58 patterns, no manual hunting</h3><p data-k="card1.p">SYN→RST or unanswered SYN, retransmissions, duplicate ACKs, loss and reordering, zero/full window, PMTUD, fragmentation (IPsec fragmented after encryption too), tunnel MTU and unclamped MSS, ICMP errors, unanswered or slow DNS, HTTP errors and slowness, DHCP failures, rogue DHCP servers and IPv6 routers, RADIUS, EAP and 802.1X rejections and timeouts, Windows logon errors (Kerberos, SMB2, LDAP), STP topology changes, HSRP/VRRP failovers, OSPF adjacencies being rebuilt and routing loops, failed SIP calls, one-way audio and RTP with loss or jitter, Wi-Fi with many retries, weak signal, low data rate, failed 4-way handshake, slow roaming, busy channel or disconnections (in monitor-mode captures), obsolete or failed TLS and suspicious certificates, blocked QUIC, asymmetric routes, proxies and captive portals, NTP that does not answer or a skewed clock, IPv6 failing before IPv4, Teams, Zoom or Microsoft 365 with media blocked or behind SSL inspection, tunnels (IPsec, WireGuard, OpenVPN, GRE, Teredo) that drop or renegotiate, ARP storms and duplicate IP, and security: scans, cleartext credentials, insecure protocols, ARP spoofing, overlapping fragments and executables downloaded under another name — with severity, a warning about the limits of the capture itself (mirror duplicates, one direction only) and filters in Wireshark syntax over the whole capture.</p></div>
-      <div class="card"><div class="k" data-k="card2.k">AI investigation</div><h3 data-k="card2.h3">Verdict · findings · cause · what to do</h3><p data-k="card2.p">The AI investigates the capture with tools (real filters, stream detail, statistics) and every claim carries its evidence: packets and filters you apply with one click. The capture stays encrypted on your machine; the AI only sees what its tools return.</p></div>
+      <div class="card"><div class="k" data-k="card1.k">Detection engine</div><h3 data-k="card1.h3">63 patterns, no manual hunting</h3><p data-k="card1.p">SYN→RST or unanswered SYN, retransmissions, duplicate ACKs, loss and reordering, zero/full window, connections cut while idle, periodic outages, 200 ms delayed-ACK pauses, missing window scaling or SACK, servers slow to answer (measured without decrypting), PMTUD, fragmentation (IPsec fragmented after encryption too), tunnel MTU and unclamped MSS, ICMP errors, unanswered or slow DNS, HTTP errors and slowness, DHCP failures, rogue DHCP servers and IPv6 routers, RADIUS, EAP and 802.1X rejections and timeouts, Windows logon errors (Kerberos, SMB2, LDAP), STP topology changes, HSRP/VRRP failovers, OSPF adjacencies being rebuilt and routing loops, failed SIP calls, one-way audio and RTP with loss or jitter, Wi-Fi with many retries, weak signal, low data rate, failed 4-way handshake, slow roaming, busy channel or disconnections (in monitor-mode captures), obsolete or failed TLS and suspicious certificates, blocked QUIC, asymmetric routes, proxies and captive portals, NTP that does not answer or a skewed clock, IPv6 failing before IPv4, Teams, Zoom or Microsoft 365 with media blocked or behind SSL inspection, tunnels (IPsec, WireGuard, OpenVPN, GRE, Teredo) that drop or renegotiate, ARP storms and duplicate IP, and security: scans, cleartext credentials, insecure protocols, ARP spoofing, overlapping fragments and executables downloaded under another name — with severity, a warning about the limits of the capture itself (mirror duplicates, one direction only) and filters in Wireshark syntax over the whole capture.</p></div>
+      <div class="card"><div class="k" data-k="card2.k">AI investigation</div><h3 data-k="card2.h3">Verdict · findings · cause · what to do</h3><p data-k="card2.p">The AI investigates the capture with tools (real filters, stream detail, statistics) and every claim carries its evidence: packets and filters you apply with one click. The app then runs each of them on the capture and marks the ones that do not hold. The capture stays encrypted on your machine; the AI only sees what its tools return.</p></div>
       <div class="card"><div class="k" data-k="card3.k">Chat about the capture</div><h3 data-k="card3.h3">“Why does stream 7 stall at second 3?”</h3><p data-k="card3.p">Follow-up questions answered by investigating, not guessing: the AI goes back to the packets and tells you what the capture proves and what it does not.</p></div>
-      <div class="card"><div class="k" data-k="card4.k">Wireshark-style views</div><h3 data-k="card4.h3">Packets, HTTP, DNS, TLS, SRT</h3><p data-k="card4.p">Packet list with filters and sorting, protocol tables, response times and a per-conversation flow diagram.</p></div>
+      <div class="card"><div class="k" data-k="card4.k">Wireshark-style views</div><h3 data-k="card4.h3">Packets, HTTP, DNS, TLS, SRT</h3><p data-k="card4.p">Packet list with filters and sorting, protocol tables, response times, a per-conversation flow diagram and a traffic chart that zooms to the millisecond.</p></div>
       <div class="card"><div class="k" data-k="card5.k">Private by design</div><h3 data-k="card5.h3">Runs on your machine</h3><p data-k="card5.p">The file is processed on your machine and kept encrypted only while the investigation session lasts (60 min idle); then it is deleted. The AI receives only what its tools return: metadata, and packet content only if you enable it. Ideal for MSPs and NOCs with sensitive data. Docker, one command.</p></div>
       <div class="card"><div class="k" data-k="card6.k">Ready to hand off</div><h3 data-k="card6.h3">PDF, CSV and PNG + bilingual</h3><p data-k="card6.p">Export a PDF report for the client, any table as CSV and any chart as PNG. Interface in Spanish or English, light or dark theme, one click.</p></div>
       <div class="card"><div class="k" data-k="card7.k">FortiGate · Palo Alto · ASA</div><h3 data-k="card7.h3">From the firewall to the capture and back</h3><p data-k="card7.p">Paste a debug flow, a packet-tracer or a show session id and it tells you whether the packet passes or is dropped, and why. It turns FortiGate sniffer output into a .pcap, matches the firewall log against the capture (through NAT too), reviews the configuration with secrets masked and compares both ends of a VPN. Every finding comes with commands to check, apply and undo, and a generator prepares VIPs, VPNs, rules, MSS, DHCP relay or VLANs. Nothing is applied for you.</p></div>
-      <div class="card"><div class="k" data-k="card8.k">The technician's day to day</div><h3 data-k="card8.h3">From the symptom to the ticket</h3><p data-k="card8.p">Start from what the user says (“it's slow”, “the VPN drops”) and the app tells you where to capture and orders the findings by what explains it best. Get the text for the ticket or for the provider with internal IPs hidden, keep cases and each client's baseline in your browser, compare two capture points to see where packets get lost, and analyse from the command line for your RMM.</p></div>
+      <div class="card"><div class="k" data-k="card8.k">The technician's day to day</div><h3 data-k="card8.h3">From the symptom to the ticket</h3><p data-k="card8.p">Start from what the user says (“it's slow”, “the VPN drops”) and the app tells you where to capture and orders the findings by what explains it best. Each finding says what to test, what confirms it and what rules it out. Get the text for the ticket or for the provider with internal IPs hidden, keep cases and each client's baseline in your browser, compare two capture points to see where packets get lost, and analyse from the command line for your RMM.</p></div>
       <div class="card"><div class="k" data-k="card9.k">Made to be shown</div><h3 data-k="card9.h3">Verdict, map and presentation mode</h3><p data-k="card9.p">At the top, the most likely cause with a confidence level and a button to its evidence. A map of the captured host, switch port, gateway and who it talks to, findings marked on the traffic chart, and a presentation mode for the client meeting. On a phone too.</p></div>
     </div>
   </div>
@@ -429,8 +429,8 @@
       <div class="step">
         <div class="n" data-k="step1.n">Step 01</div>
         <h3 data-k="step1.h3">Start it</h3>
-        <p data-k="step1.p">One command and the app runs on your machine.</p>
-        <code>./start.sh</code>
+        <p data-k="step1.p">One command, or a double click on Windows, and it opens in your browser.</p>
+        <code>./start.sh · start.cmd</code>
       </div>
       <div class="step">
         <div class="n" data-k="step2.n">Step 02</div>
@@ -453,16 +453,16 @@
           <li data-k="inst.mac.1">Install <a href="https://docs.docker.com/desktop/setup/install/mac-install/" target="_blank" rel="noopener">Docker Desktop</a> and open it. Wait for “Engine running”.</li>
           <li data-k="inst.mac.2">Download PcapAnalyzer and double-click the file to unpack it.</li>
           <li data-k="inst.mac.3">Open Terminal, type <span class="mono">cd</span> and a space, drag the folder onto the window and press Return.</li>
-          <li data-k="inst.mac.4">Run <span class="mono">./start.sh</span>. The first time takes a few minutes. Then open <span class="mono">localhost:8080</span> and paste the access token shown in the terminal.</li>
+          <li data-k="inst.mac.4">Run <span class="mono">./start.sh</span>. The first time takes a few minutes; then your browser opens, already signed in.</li>
         </ol>
       </div>
       <div class="os">
         <h4>Windows</h4>
         <ol>
           <li data-k="inst.win.1">Install <a href="https://docs.docker.com/desktop/setup/install/windows-install/" target="_blank" rel="noopener">Docker Desktop</a> and open it. Wait for “Engine running”.</li>
-          <li data-k="inst.win.2">Install <a href="https://git-scm.com/downloads/win" target="_blank" rel="noopener">Git for Windows</a>: it brings Git Bash, the console that runs the start script.</li>
-          <li data-k="inst.win.3">Open Git Bash in your Downloads folder and unpack the file with <span class="mono">tar -xzf pcapanalyzer-*.tar.gz</span>.</li>
-          <li data-k="inst.win.4">Enter the new folder with <span class="mono">cd</span> and run <span class="mono">./start.sh</span>. Then open <span class="mono">localhost:8080</span> and paste the access token shown in the console.</li>
+          <li data-k="inst.win.2">Download the <span class="mono">.zip</span>, right-click it and choose “Extract All”.</li>
+          <li data-k="inst.win.3">Double-click <span class="mono">start.cmd</span> in the extracted folder.</li>
+          <li data-k="inst.win.4">The first time takes a few minutes; then your browser opens, already signed in.</li>
         </ol>
       </div>
     </div>
@@ -498,7 +498,7 @@
       <p class="price-sub" data-k="price.sub">Full download. You don’t need an account.</p>
       <ul class="plist">
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li1">Full source + Docker Compose or no Docker (one-command start)</span></li>
-        <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li2">58-detector engine + AI investigation</span></li>
+        <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li2">63-detector engine + AI investigation</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li3">Wireshark-style views, PDF report, ES/EN light-dark UI</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li4">Demo mode included — try it without an API key</span></li>
       </ul>
@@ -515,7 +515,7 @@
     <div class="section-head"><p class="eyebrow" data-k="faq.eyebrow">Quick questions</p><h2 data-k="faq.h2">Before you install it.</h2></div>
     <div class="faq">
       <details open><summary data-k="faq.q1">Do I need an API key to use it?</summary><p data-k="faq.a1">Not required. Without a key, the app runs a demo mode that simulates the diagnosis from the analysis itself. For the real AI, you add your own Anthropic key (the cost goes to your account: up to about €1 per initial investigation and €0.10–0.50 per question, depending on the capture, with configurable caps).</p></details>
-      <details><summary data-k="faq.q2">What do I need to run it?</summary><p data-k="faq.a2">Docker, installed and open: Docker Desktop on Mac and Windows, Docker Engine on Linux. On Windows, also Git Bash. A single command (<span class="mono">./start.sh</span>) brings everything up and gives you your access token. On Mac and Linux you can also do without Docker: with tshark (it comes with Wireshark), uv and Node.js, <span class="mono">./start-local.sh</span> does the same. A step-by-step guide is included.</p></details>
+      <details><summary data-k="faq.q2">What do I need to run it?</summary><p data-k="faq.a2">Docker, installed and open: Docker Desktop on Mac and Windows, Docker Engine on Linux. Then one command (<span class="mono">./start.sh</span>) or, on Windows, a double click on <span class="mono">start.cmd</span>: your browser opens already signed in. On Mac and Linux you can also do without Docker: with tshark (it comes with Wireshark), uv and Node.js, <span class="mono">./start-local.sh</span> does the same. A step-by-step guide for each system is included.</p></details>
       <details><summary data-k="faq.q3">Are my captures private?</summary><p data-k="faq.a3">Yes. All analysis happens on your machine. The capture is kept encrypted only while the investigation session lasts (60 idle minutes, or until you press “Delete capture now”) and is then removed. Only if you enable AI are its tool results sent to Anthropic: packet metadata and, only if you allow it for that session, stream content. The pcap never leaves your machine.</p></details>
       <details><summary data-k="faq.q4">Do I get updates?</summary><p data-k="faq.a4">Yes, for free. The download includes the full source under the Apache 2.0 license: you can run and adapt it. Future improvements are published as new versions.</p></details>
     </div>
@@ -621,12 +621,12 @@
       "feat.sub": "Todas las vistas que esperas de un analizador, más un motor que señala los problemas y una IA que los explica en tu idioma.",
 
       "card1.k": "Motor de detección",
-      "card1.h3": "58 patrones, sin buscarlos a mano",
-      "card1.p": "SYN→RST o SYN sin respuesta, retransmisiones, ACK duplicados, pérdida y reordenamiento, ventana cero/llena, PMTUD, fragmentación (también la de IPsec después de cifrar), MTU de los túneles y MSS sin ajustar, errores ICMP, DNS sin respuesta o lento, errores y lentitud HTTP, fallos DHCP, servidores DHCP y routers IPv6 piratas, rechazos y silencios de RADIUS, EAP y 802.1X, errores de inicio de sesión de Windows (Kerberos, SMB2, LDAP), cambios de topología STP, conmutaciones HSRP/VRRP, adyacencias OSPF que se rehacen y bucles de enrutamiento, llamadas SIP fallidas, audio en un solo sentido y RTP con pérdida o jitter, Wi-Fi con muchos reintentos, señal débil, velocidad baja, 4-way handshake fallido, roaming lento, canal saturado o desconexiones (en capturas en modo monitor), TLS obsoleto o fallido y certificados sospechosos, QUIC bloqueado, rutas asimétricas, proxies y portales cautivos, NTP que no responde o reloj desfasado, IPv6 que falla antes de IPv4, Teams, Zoom o Microsoft 365 con los medios bloqueados o tras la inspección SSL, túneles (IPsec, WireGuard, OpenVPN, GRE, Teredo) que caen o renegocian, tormentas ARP e IP duplicada, y seguridad: escaneos, credenciales sin cifrar, protocolos inseguros, ARP spoofing, fragmentos solapados y ejecutables descargados con otro nombre — con severidad, aviso de los límites de la propia captura (mirror que duplica, un solo sentido) y filtros con la sintaxis de Wireshark sobre toda la captura.",
+      "card1.h3": "63 patrones, sin buscarlos a mano",
+      "card1.p": "SYN→RST o SYN sin respuesta, retransmisiones, ACK duplicados, pérdida y reordenamiento, ventana cero/llena, conexiones cortadas por inactividad, cortes periódicos, pausas de 200 ms por ACK retardado, conexiones sin window scaling o SACK, servidores que tardan en contestar (medido sin descifrar), PMTUD, fragmentación (también la de IPsec después de cifrar), MTU de los túneles y MSS sin ajustar, errores ICMP, DNS sin respuesta o lento, errores y lentitud HTTP, fallos DHCP, servidores DHCP y routers IPv6 piratas, rechazos y silencios de RADIUS, EAP y 802.1X, errores de inicio de sesión de Windows (Kerberos, SMB2, LDAP), cambios de topología STP, conmutaciones HSRP/VRRP, adyacencias OSPF que se rehacen y bucles de enrutamiento, llamadas SIP fallidas, audio en un solo sentido y RTP con pérdida o jitter, Wi-Fi con muchos reintentos, señal débil, velocidad baja, 4-way handshake fallido, roaming lento, canal saturado o desconexiones (en capturas en modo monitor), TLS obsoleto o fallido y certificados sospechosos, QUIC bloqueado, rutas asimétricas, proxies y portales cautivos, NTP que no responde o reloj desfasado, IPv6 que falla antes de IPv4, Teams, Zoom o Microsoft 365 con los medios bloqueados o tras la inspección SSL, túneles (IPsec, WireGuard, OpenVPN, GRE, Teredo) que caen o renegocian, tormentas ARP e IP duplicada, y seguridad: escaneos, credenciales sin cifrar, protocolos inseguros, ARP spoofing, fragmentos solapados y ejecutables descargados con otro nombre — con severidad, aviso de los límites de la propia captura (mirror que duplica, un solo sentido) y filtros con la sintaxis de Wireshark sobre toda la captura.",
 
       "card2.k": "Investigación IA",
       "card2.h3": "Veredicto · hallazgos · causa · qué hacer",
-      "card2.p": "La IA investiga la captura con herramientas (filtros reales, detalle de flujos, estadísticas) y cada afirmación trae su evidencia: paquetes y filtros que aplicas con un clic. La captura se queda cifrada en tu máquina; la IA solo ve lo que devuelven sus herramientas.",
+      "card2.p": "La IA investiga la captura con herramientas (filtros reales, detalle de flujos, estadísticas) y cada afirmación trae su evidencia: paquetes y filtros que aplicas con un clic. Después la app comprueba cada uno en la captura y marca los que no se cumplen. La captura se queda cifrada en tu máquina; la IA solo ve lo que devuelven sus herramientas.",
 
       "card3.k": "Chat sobre la captura",
       "card3.h3": "«¿Por qué se para el flujo 7 en el segundo 3?»",
@@ -634,7 +634,7 @@
 
       "card4.k": "Vistas estilo Wireshark",
       "card4.h3": "Paquetes, HTTP, DNS, TLS, SRT",
-      "card4.p": "Lista de paquetes con filtros y orden, tablas de protocolo, tiempos de respuesta y un diagrama de flujo por conversación.",
+      "card4.p": "Lista de paquetes con filtros y orden, tablas de protocolo, tiempos de respuesta, un diagrama de flujo por conversación y una gráfica de tráfico con zoom hasta el milisegundo.",
 
       "card5.k": "Privado por diseño",
       "card5.h3": "Corre en tu máquina",
@@ -650,7 +650,7 @@
 
       "card8.k": "El día a día del técnico",
       "card8.h3": "Del síntoma al ticket",
-      "card8.p": "Empieza por lo que cuenta el usuario («va lento», «se corta la VPN») y la app te dice dónde capturar y ordena los avisos por lo que mejor lo explica. Saca el texto para el ticket o para el proveedor con las IPs internas ocultas, guarda expedientes y la línea base de cada cliente en tu navegador, compara dos puntos de captura para ver dónde se pierden los paquetes y analiza desde la línea de comandos para tu RMM.",
+      "card8.p": "Empieza por lo que cuenta el usuario («va lento», «se corta la VPN») y la app te dice dónde capturar y ordena los avisos por lo que mejor lo explica. Cada aviso dice qué probar, qué lo confirma y qué lo descarta. Saca el texto para el ticket o para el proveedor con las IPs internas ocultas, guarda expedientes y la línea base de cada cliente en tu navegador, compara dos puntos de captura para ver dónde se pierden los paquetes y analiza desde la línea de comandos para tu RMM.",
 
       "card9.k": "Para enseñarlo",
       "card9.h3": "Veredicto, mapa y modo presentación",
@@ -661,7 +661,7 @@
 
       "step1.n": "Paso 01",
       "step1.h3": "Arranca",
-      "step1.p": "Un comando y la app corre en tu equipo.",
+      "step1.p": "Un comando, o doble clic en Windows, y se abre en tu navegador.",
 
       "step2.n": "Paso 02",
       "step2.h3": "Sube tu captura",
@@ -676,11 +676,11 @@
       "inst.mac.1": "Instala <a href=\"https://docs.docker.com/desktop/setup/install/mac-install/\" target=\"_blank\" rel=\"noopener\">Docker Desktop</a> y ábrelo. Espera a que ponga «Engine running».",
       "inst.mac.2": "Descarga PcapAnalyzer y haz doble clic en el archivo para descomprimirlo.",
       "inst.mac.3": "Abre Terminal, escribe <span class=\"mono\">cd</span> y un espacio, arrastra la carpeta a la ventana y pulsa Intro.",
-      "inst.mac.4": "Ejecuta <span class=\"mono\">./start.sh</span>. La primera vez tarda unos minutos. Después abre <span class=\"mono\">localhost:8080</span> y pega el token de acceso que sale en la terminal.",
+      "inst.mac.4": "Ejecuta <span class=\"mono\">./start.sh</span>. La primera vez tarda unos minutos; después se abre el navegador con el acceso ya puesto.",
       "inst.win.1": "Instala <a href=\"https://docs.docker.com/desktop/setup/install/windows-install/\" target=\"_blank\" rel=\"noopener\">Docker Desktop</a> y ábrelo. Espera a que ponga «Engine running».",
-      "inst.win.2": "Instala <a href=\"https://git-scm.com/downloads/win\" target=\"_blank\" rel=\"noopener\">Git for Windows</a>: trae Git Bash, la consola que ejecuta el arranque.",
-      "inst.win.3": "Abre Git Bash en la carpeta de descargas y descomprime el archivo con <span class=\"mono\">tar -xzf pcapanalyzer-*.tar.gz</span>.",
-      "inst.win.4": "Entra en la carpeta nueva con <span class=\"mono\">cd</span> y ejecuta <span class=\"mono\">./start.sh</span>. Después abre <span class=\"mono\">localhost:8080</span> y pega el token de acceso que sale en la consola.",
+      "inst.win.2": "Descarga el <span class=\"mono\">.zip</span>, haz clic derecho y elige «Extraer todo».",
+      "inst.win.3": "Haz doble clic en <span class=\"mono\">start.cmd</span>, en la carpeta extraída.",
+      "inst.win.4": "La primera vez tarda unos minutos; después se abre el navegador con el acceso ya puesto.",
       "inst.note": "En Linux, con Docker Engine: <span class=\"mono\">./start.sh</span>. PcapAnalyzer es gratis, pero Docker Desktop <a href=\"https://docs.docker.com/desktop/setup/install/windows-install/\" target=\"_blank\" rel=\"noopener\">es de pago</a> en empresas de 250 empleados o más, o de 10 millones de dólares o más de ingresos (unos 9,2 M€), y en la administración pública.",
 
       "priv.eyebrow": "Privacidad",
@@ -697,7 +697,7 @@
       "price.per": "para uso personal y en tu empresa",
       "price.sub": "Descarga completa. No necesitas crear una cuenta.",
       "price.li1": "Código completo + Docker Compose o sin Docker (arranque en un comando)",
-      "price.li2": "Motor de 58 detectores + investigación con IA",
+      "price.li2": "Motor de 63 detectores + investigación con IA",
       "price.li3": "Vistas estilo Wireshark, informe PDF, interfaz ES/EN claro-oscuro",
       "price.li4": "Modo demo incluido — pruébalo sin clave de API",
       "price.buy": "Descargar gratis",
@@ -710,7 +710,7 @@
       "faq.q1": "¿Necesito una clave de API para usarlo?",
       "faq.a1": "No es obligatoria. Sin clave, la app funciona con un modo demo que simula el diagnóstico a partir del propio análisis. Si quieres la IA real, pones tu propia clave de Anthropic (el coste va a tu cuenta: hasta cerca de 1&nbsp;€ por investigación inicial y 0,10–0,50&nbsp;€ por pregunta, según la captura, con topes configurables).",
       "faq.q2": "¿Qué necesito para ejecutarlo?",
-      "faq.a2": "Docker, instalado y abierto: Docker Desktop en Mac y Windows, Docker Engine en Linux. En Windows, además, Git Bash. Un solo comando (<span class=\"mono\">./start.sh</span>) lo levanta todo y te da tu token de acceso. En Mac y Linux también puedes prescindir de Docker: con tshark (viene con Wireshark), uv y Node.js, <span class=\"mono\">./start-local.sh</span> hace lo mismo. Incluye una guía de inicio paso a paso.",
+      "faq.a2": "Docker, instalado y abierto: Docker Desktop en Mac y Windows, Docker Engine en Linux. Después, un comando (<span class=\"mono\">./start.sh</span>) o, en Windows, doble clic en <span class=\"mono\">start.cmd</span>: el navegador se abre con el acceso ya puesto. En Mac y Linux también puedes prescindir de Docker: con tshark (viene con Wireshark), uv y Node.js, <span class=\"mono\">./start-local.sh</span> hace lo mismo. Incluye una guía paso a paso para cada sistema.",
       "faq.q3": "¿Mis capturas son privadas?",
       "faq.a3": "Sí. Todo el análisis ocurre en tu máquina. La captura se guarda cifrada solo mientras dura la sesión de investigación (60 minutos sin actividad, o hasta que pulses «Borrar captura ahora») y después se elimina. Solo si activas la IA se envían a Anthropic los resultados de sus herramientas: metadatos de los paquetes y, únicamente si tú lo permites en esa sesión, el contenido de los flujos. El pcap nunca sale de tu equipo.",
       "faq.q4": "¿Recibo actualizaciones?",
