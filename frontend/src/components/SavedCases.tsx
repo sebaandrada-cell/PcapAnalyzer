@@ -50,7 +50,7 @@ export default function SavedCases({ onOpen }: Props) {
   }
 
   return (
-    <details className="capture-guide saved-cases" id="saved-cases">
+    <details className="capture-guide saved-cases" id="saved-cases" open>
       <summary>{t('cases.savedSummary', { count: cases.length })}</summary>
       <p className="capture-guide-intro">{t('cases.savedIntro')}</p>
       <div className="decode-as-row">

@@ -10,9 +10,13 @@ import FirewallOutput from './FirewallOutput'
 import TlsKeylogPicker from './TlsKeylogPicker'
 import SymptomPicker from './SymptomPicker'
 import SavedCases from './SavedCases'
+import Tabs, { TabPanel, type TabItem } from './Tabs'
+import { storageAvailable } from '../cases'
 import type { AnalysisResult } from '../api'
 import type { Symptom } from '../symptoms'
 import { collectRules, EMPTY_DRAFT, type DecodeRuleDraft } from '../decodeAs'
+
+type UploadTab = 'capture' | 'firewall' | 'cases'
 
 interface HealthTshark {
   available: boolean
@@ -49,6 +53,14 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
   const [drafts, setDrafts] = useState<DecodeRuleDraft[]>([{ ...EMPTY_DRAFT }])
   const { rules, problems } = useMemo(() => collectRules(drafts), [drafts])
   const [keylog, setKeylog] = useState<File | null>(null)
+  const [tab, setTab] = useState<UploadTab>('capture')
+  const [guideOpen, setGuideOpen] = useState(false)
+  const activeOptions = rules.length + (keylog ? 1 : 0)
+  const tabs: TabItem<UploadTab>[] = [
+    { key: 'capture', label: t('upload.tabCapture') },
+    { key: 'firewall', label: t('upload.tabFirewall') },
+    ...(onOpenSaved && storageAvailable() ? [{ key: 'cases' as const, label: t('upload.tabCases') }] : []),
+  ]
 
   useEffect(() => {
     fetch(`${API_BASE}/health`)
@@ -89,6 +101,13 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
     [analyzing, submit],
   )
 
+  // The capture made from a pasted sniffer output: its progress and its errors
+  // are on the capture tab.
+  const analyzeSniffer = (file: File) => {
+    setTab('capture')
+    submit(file)
+  }
+
   const loadSample = useCallback(async () => {
     const response = await fetch('/sample.pcap')
     const blob = await response.blob()
@@ -107,8 +126,9 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
         </div>
       )}
 
-      {onSymptom && <SymptomPicker symptom={symptom} disabled={analyzing} onChange={onSymptom} />}
+      <Tabs id="upload" label={t('upload.tabsLabel')} value={tab} onChange={setTab} tabs={tabs} />
 
+      <TabPanel id="upload" tab="capture" active={tab === 'capture'}>
       <div
         className={`dropzone${drag ? ' drag' : ''}`}
         onClick={() => inputRef.current?.click()}
@@ -152,7 +172,13 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
         <button onClick={loadSample} disabled={analyzing}>
           {t('upload.sample')}
         </button>
+        <button type="button" aria-expanded={guideOpen} aria-controls="capture-guide"
+          onClick={() => setGuideOpen((open) => !open)}>
+          {t('upload.howToCapture')}
+        </button>
       </div>
+
+      <CaptureGuide id="capture-guide" open={guideOpen} />
 
       {tokenAsked && !apiToken && (
         <div className="upload-error" role="alert">{t('upload.tokenNeeded')}</div>
@@ -161,23 +187,29 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
       {tsharkHint && <div className="tshark-warn">{tsharkHint}</div>}
       {authHint && <div className="upload-error">{t('upload.authNotConfigured')}</div>}
 
-      <h2 className="upload-group">{t('upload.groupOptions')}</h2>
+      {onSymptom && <SymptomPicker symptom={symptom} disabled={analyzing} onChange={onSymptom} />}
 
-      <TlsKeylogPicker keylog={keylog} disabled={analyzing} onChange={setKeylog} />
+      <details className="capture-guide" open={activeOptions > 0 || undefined}>
+        <summary>
+          {activeOptions > 0 ? t('upload.advancedActive', { count: activeOptions }) : t('upload.advanced')}
+        </summary>
+        <TlsKeylogPicker keylog={keylog} disabled={analyzing} onChange={setKeylog} />
+        <DecodeAsRules drafts={drafts} problems={problems} disabled={analyzing} onChange={setDrafts} />
+      </details>
+      </TabPanel>
 
-      <DecodeAsRules drafts={drafts} problems={problems} disabled={analyzing} onChange={setDrafts} />
+      <TabPanel id="upload" tab="firewall" active={tab === 'firewall'}>
+        <p className="upload-tab-intro">{t('upload.firewallIntro')}</p>
+        <FirewallOutput onAnalyze={analyzing ? undefined : analyzeSniffer} />
+        <FirewallLogs />
+        <ConfigReview />
+      </TabPanel>
 
-      <h2 className="upload-group">{t('upload.groupTools')}</h2>
-
-      {onOpenSaved && <SavedCases onOpen={onOpenSaved} />}
-
-      <CaptureGuide />
-
-      <FirewallOutput onAnalyze={analyzing ? undefined : (file) => onFile(file, rules, keylog)} />
-
-      <FirewallLogs />
-
-      <ConfigReview />
+      {onOpenSaved && (
+        <TabPanel id="upload" tab="cases" active={tab === 'cases'}>
+          <SavedCases onOpen={onOpenSaved} />
+        </TabPanel>
+      )}
     </div>
   )
 }
