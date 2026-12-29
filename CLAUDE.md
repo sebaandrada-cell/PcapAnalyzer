@@ -60,7 +60,32 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.10.1** (commit `a1aca13`, PR #143), gratis bajo Apache 2.0.
+- **Versión 1.11.0** (commit `d4d2a1b`, PR #158), gratis bajo Apache 2.0. Desde
+  esta versión son dos archivos con el mismo contenido, construidos en el Mac
+  (descarga de GitHub verificada el 2026-12-29):
+  - `pcapanalyzer-1.11.0.tar.gz`, 968436 bytes, sha256
+    `807e49cc16193f0ff4f87ec9bfa7b76f2e13357728b9accf02f2130a6b681e5d`
+  - `pcapanalyzer-1.11.0.zip`, 1174514 bytes, sha256
+    `e580d1ec3f6a17c9d4c00965f7e8fa202ae0752c0655849164cc27cf12c3656c`
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.11.0
+  - Ficha y archivos de Gumroad, landing (PR #159) y demo comprobados el 2026-12-29.
+- Novedades de la 1.11.0 (63 detectores, 28 comprobaciones):
+  - Seis avisos de tiempo perdido entre paquetes (PR #152 y #153): `tcp_idle_cut`,
+    `tcp_delayed_ack_stalls`, `periodic_outage`, `tcp_no_window_scaling`,
+    `tcp_no_sack` y `tcp_slow_response`.
+  - «Lo que puedes descartar» (PR #153), gráfica con zoom hasta el milisegundo
+    (PR #154) y «Qué hacer ahora» (PR #155, `frontend/src/nextSteps.ts`: un aviso
+    nuevo necesita su guía).
+  - La app comprueba en la captura cada paquete y filtro que cita la IA (PR #156,
+    `app/agent/verify.py`).
+  - Problemas primero en el informe y avisos repetidos agrupados (PR #150 y #157).
+  - Instalación más simple (PR #151): `start.sh`, `start.cmd` / `start.ps1`
+    (Windows) y `start-local.sh` abren el navegador con un código de un solo uso
+    (`app/login_link.py`, `POST /login/exchange`); el token nunca va en la dirección
+    ni en la terminal. Lo común de los `.sh` está en `launcher/browser.sh`;
+    `scripts/test_launchers.py` los prueba en Linux, macOS y Windows con un
+    `docker` falso.
+- Versión 1.10.1 (commit `a1aca13`, PR #143).
   Paquete `pcapanalyzer-1.10.1.tar.gz`, sha256
   `553e7c26d86dd08c6b9f05a9b64f9a3373b54097d4e05249b15b2c85f1cef7a6`
   (918901 bytes, construido en el Mac; descarga de GitHub verificada el
@@ -213,27 +238,10 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Pendiente
 
-0. **1.11.0 preparada, sin publicar** (63 detectores, 28 comprobaciones). Lo que
-   trae respecto a la 1.10.1:
-   - Seis avisos nuevos de tiempo perdido entre paquetes (PR #152 y #153):
-     `tcp_idle_cut`, `tcp_delayed_ack_stalls`, `periodic_outage`,
-     `tcp_no_window_scaling`, `tcp_no_sack` y `tcp_slow_response`. Umbrales
-     provisionales, fijados con capturas sintéticas y públicas.
-   - «Lo que puedes descartar» (PR #153), gráfica de tráfico con zoom hasta el
-     milisegundo (PR #154) y «Qué hacer ahora» por aviso (PR #155,
-     `frontend/src/nextSteps.ts`: un aviso nuevo necesita su guía).
-   - La app comprueba en la captura cada paquete y filtro que cita la IA (PR #156,
-     `app/agent/verify.py`). Probado solo con un modelo simulado.
-   - Problemas primero en el informe y avisos repetidos agrupados (PR #150 y #157).
-   - Instalación más simple (PR #151). `start.sh`, `start.cmd` / `start.ps1`
-     (Windows) y `start-local.sh` abren el navegador con el acceso ya puesto
-     mediante un código de un solo uso (`app/login_link.py`, `POST /login/exchange`);
-     el token nunca va en la dirección ni en la terminal. Lo común de los `.sh` está
-     en `launcher/browser.sh`; `scripts/test_launchers.py` prueba los tres en Linux,
-     macOS y Windows con un `docker` falso. `build-release.sh` saca también un `.zip`.
-     Nadie lo ha probado aún en un Windows con Docker Desktop.
-   - Al publicar: subir los dos archivos, cambiar la landing (paso 10 de la skill)
-     y las portadas de Gumroad (`marketing/gumroad/`, ya con 63 detectores).
+0. 1.11.0 publicada sin probar dos cosas: la comprobación de citas con la IA real
+   (gasta de la cuenta del dueño, hasta ~1 €, estimación) y `start.cmd` en un
+   Windows con Docker Desktop. Los umbrales de los seis avisos nuevos son
+   provisionales.
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.
