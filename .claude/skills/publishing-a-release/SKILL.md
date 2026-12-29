@@ -119,9 +119,8 @@ it does not match.
    It must equal the sha256 of step 6. Chrome keeps it as
    `Unconfirmed N.crdownload` (hash that file). Safari unpacks it to `.tar`:
    compare with `gunzip -c release/pcapanalyzer-X.Y.Z.tar.gz | shasum -a 256`.
-10. **Landing** (needs OK): until 1.12.0 is public the page describes 1.11.0;
-    the new text is the patch `release/landing-1.12.0.patch` of the project files.
-    Merge it only after the release exists. Source is `frontend/public/landing/index.html`. The push to `main`
+10. **Landing** (needs OK): prepare the new text as a patch in the project files
+    (`release/landing-X.Y.Z.patch`) and merge it only after the release exists. Source is `frontend/public/landing/index.html`. The push to `main`
     publishes it at https://pcap-analyzer-seven.vercel.app/landing; check it there.
     Do not republish the old copy at https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv:
     it stays frozen with a "this page has moved" notice, because public places link to it.
