@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisResult, Issue, Severity, TopTalker } from './api'
 import { ASYNC_THRESHOLD_BYTES, analyzePcap, analyzePcapAsync, deleteSession } from './api'
 import CaptureProperties from './components/CaptureProperties'
@@ -41,6 +41,7 @@ import NetworkMapCard from './components/NetworkMapCard'
 import { issueMarks } from './chartMarks'
 import TimelinePanel from './components/TimelinePanel'
 import type { LogEntry } from './firewallLogs'
+import { REPORT_ENTRY, isReportEntry, pageTitle } from './reportHistory'
 import { loadSymptom, saveSymptom, type Symptom } from './symptoms'
 import SupabaseAuthGate from './components/SupabaseAuthGate'
 import { DEMO_ONLY, loadDemo, useDemoRoute, type DemoData } from './demo'
@@ -82,10 +83,72 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const [savedView, setSavedView] = useState(false)
   const [presenting, setPresenting] = useState(false)
   const [highlighted, setHighlighted] = useState<Set<string> | null>(null)
+  // False while the upload screen is open over a report that is still in memory
+  // (the Back button): Forward, or the notice there, brings the report back.
+  const [reportOpen, setReportOpen] = useState(true)
+  // A new report starts from scratch instead of inheriting the state of the old one.
+  const [reportId, setReportId] = useState(0)
+  const sessionRef = useRef<string | null>(null)
+  const visible = result !== null && reportOpen
+  const presentingNow = presenting && visible
   useEffect(() => {
-    document.body.classList.toggle('presenting', presenting)
+    document.body.classList.toggle('presenting', presentingNow)
     return () => document.body.classList.remove('presenting')
-  }, [presenting])
+  }, [presentingNow])
+
+  const captureName = visible ? result.file.name : null
+  useEffect(() => {
+    document.title = pageTitle(captureName)
+    return () => { document.title = pageTitle(null) }
+  }, [captureName])
+
+  // The demo has its own address (#demo), so Back already leaves it.
+  const usesHistory = !demo
+  useEffect(() => {
+    if (!usesHistory) return
+    const onPop = (event: PopStateEvent) => {
+      const open = isReportEntry(event.state)
+      setReportOpen(open)
+      if (!open) setSelection(null)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [usesHistory])
+
+  const openReport = useCallback(() => {
+    // After a reload the entry can already be there, without a report behind it.
+    if (usesHistory && !isReportEntry(window.history.state)) window.history.pushState(REPORT_ENTRY, '')
+    setReportOpen(true)
+    window.scrollTo({ top: 0 })
+  }, [usesHistory])
+
+  // What belongs to one report and must not reach the next one.
+  const compareRun = useRef(0)
+  const clearReport = useCallback(() => {
+    compareRun.current += 1
+    setComparing(false)
+    setSelection(null)
+    setReportText(null)
+    setFilterRequest(null)
+    setReference(null)
+    setCompareError(null)
+    setLogEntries([])
+    setPresenting(false)
+    setHighlighted(null)
+  }, [])
+
+  // Shows an analysis in place of the previous one, whose session on the server
+  // is dropped: nobody can reach it any more.
+  const showResult = useCallback((analysis: AnalysisResult, file: File | null) => {
+    if (sessionRef.current) deleteSession(sessionRef.current).catch(() => undefined)
+    sessionRef.current = analysis.session?.id ?? null
+    setResult(analysis)
+    setReportId((id) => id + 1)
+    setCaptureFile(file)
+    setSavedView(file === null)
+    clearReport()
+    openReport()
+  }, [clearReport, openReport])
   const marks = useMemo(() => (result ? issueMarks(result, lang) : []), [result, lang])
   const sections = useMemo(() => (result ? navSections(result, reference !== null) : []), [result, reference])
 
@@ -108,21 +171,13 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const handleFile = useCallback((file: File, decodeAs: string[] = [], tlsKeylog: File | null = null) => {
     setAnalyzing(true)
     setError(null)
-    setReportText(null)
-    setFilterRequest(null)
-    setReference(null)
-    setCompareError(null)
     // Large captures go through the async queue instead of blocking /analyze.
     const analyze = file.size > ASYNC_THRESHOLD_BYTES ? analyzePcapAsync : analyzePcap
     analyze(file, decodeAs, tlsKeylog)
-      .then((analysis) => {
-        setResult(analysis)
-        setCaptureFile(file)
-        setSavedView(false)
-      })
+      .then((analysis) => showResult(analysis, file))
       .catch((err: Error) => setError(err.message))
       .finally(() => setAnalyzing(false))
-  }, [])
+  }, [showResult])
 
   // Reference capture for the comparison: analyzed like any other, but only its
   // summary is kept. Its investigation session is not needed, so it is dropped
@@ -131,6 +186,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const handleCompare = useCallback((file: File) => {
     setComparing(true)
     setCompareError(null)
+    const run = compareRun.current
     const analyze = file.size > ASYNC_THRESHOLD_BYTES ? analyzePcapAsync : analyzePcap
     // The reference is dissected with the same Decode As rules, or the two
     // captures would not be comparable.
@@ -138,6 +194,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       .then((analysis) => {
         const sessionId = analysis.session?.id
         if (sessionId) deleteSession(sessionId).catch(() => undefined)
+        if (run !== compareRun.current) return // another report is open by now
         // Only the aggregates are compared: the packet rows would just take memory.
         setReference({ ...analysis, session: null, packet_list: { ...analysis.packet_list, rows: [] } })
         window.setTimeout(
@@ -145,37 +202,32 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           0,
         )
       })
-      .catch((err: Error) => setCompareError(err.message))
-      .finally(() => setComparing(false))
+      .catch((err: Error) => {
+        if (run === compareRun.current) setCompareError(err.message)
+      })
+      .finally(() => {
+        if (run === compareRun.current) setComparing(false)
+      })
   }, [decodeAs])
 
   // "Analizar otra captura": drop the server-side session too (best effort).
   // The investigation panel deletes it itself before calling back.
   const resetAll = useCallback((alreadyDeleted = false) => {
-    const sessionId = result?.session?.id
-    if (sessionId && !demo && !alreadyDeleted) deleteSession(sessionId).catch(() => undefined)
+    if (sessionRef.current && !alreadyDeleted) deleteSession(sessionRef.current).catch(() => undefined)
+    sessionRef.current = null
     setResult(null)
-    setSelection(null)
-    setReportText(null)
-    setFilterRequest(null)
-    setReference(null)
-    setCompareError(null)
     setCaptureFile(null)
     setSavedView(false)
-    setLogEntries([])
-    setPresenting(false)
-    setHighlighted(null)
-  }, [result, demo])
+    clearReport()
+    // Leave the entry of the report too, or Back would need two clicks later.
+    if (usesHistory && isReportEntry(window.history.state)) window.history.back()
+  }, [usesHistory, clearReport])
 
   // A saved analysis: no capture file and no session behind it.
   const openSaved = useCallback((analysis: AnalysisResult) => {
     setError(null)
-    setReference(null)
-    setCaptureFile(null)
-    setResult({ ...analysis, session: null })
-    setSavedView(true)
-    window.scrollTo({ top: 0 })
-  }, [])
+    showResult({ ...analysis, session: null }, null)
+  }, [showResult])
 
   const compareBaseline = useCallback((baseline: AnalysisResult) => {
     setReference(baseline)
@@ -202,12 +254,17 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const handleTalkerSelect = useCallback((talker: TopTalker) => {
     setSelection({ view: 'host', address: talker.address })
   }, [])
+
+  const upload = visible ? null : (
+    <UploadScreen analyzing={analyzing} error={error} onFile={handleFile} symptom={symptom} onSymptom={setSymptom}
+      onOpenSaved={DEMO_ONLY ? undefined : openSaved}
+      openReport={result ? { name: result.file.name, onReturn: openReport } : undefined} />
+  )
   if (!result) {
     return (
       <>
         <SettingsBar />
-        <UploadScreen analyzing={analyzing} error={error} onFile={handleFile} symptom={symptom} onSymptom={setSymptom}
-          onOpenSaved={DEMO_ONLY ? undefined : openSaved} />
+        {upload}
       </>
     )
   }
@@ -215,6 +272,9 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   return (
     <>
       <SettingsBar />
+      {upload}
+      {/* Hidden, not unmounted: the conversation with the AI and the open panels survive a Back. */}
+      <div key={reportId} hidden={!visible}>
       {demo && <DemoBanner />}
       {savedView && <div className="limit-notice" role="status">{t('cases.openedBanner')}</div>}
       <Header
@@ -352,6 +412,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           onShowPackets={showPackets}
         />
       )}
+      </div>
     </>
   )
 }

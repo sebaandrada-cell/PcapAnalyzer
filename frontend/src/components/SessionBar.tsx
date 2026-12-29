@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatNumber } from '../format'
+import { formatDecimal, formatNumber } from '../format'
 import { useSettings } from '../settings'
 
 interface Props {
@@ -62,7 +62,7 @@ export default function SessionBar({
       <span title={t('session.costTitle')}>
         {costUsd == null
           ? t('session.costUnknown', { tokens: formatNumber(totalTokens) })
-          : t('session.cost', { usd: costUsd.toFixed(costUsd < 0.1 ? 3 : 2), tokens: formatNumber(totalTokens) })}
+          : t('session.cost', { usd: formatDecimal(costUsd, costUsd < 0.1 ? 3 : 2), tokens: formatNumber(totalTokens) })}
       </span>
       <button className="chip small" disabled={expired} onClick={() => window.confirm(t('session.deleteConfirm')) && onDelete()}>
         {t('session.delete')}

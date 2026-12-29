@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 import type { ResponseTimes as Times } from '../api'
-import { formatMs, formatNumber, formatTick } from '../format'
+import { formatDecimal, formatMs, formatNumber, formatTick } from '../format'
 import { answerFilter, serviceLabel, servicePoints, waitTicks, type ChartPoint } from '../responseTimes'
 import { useSettings } from '../settings'
 
@@ -45,7 +45,7 @@ export default function ResponseTimes({ times, duration, onShowPackets }: Props)
             return (
               <div className="chart-tip">
                 <strong>{formatMs(point.waitMs)}</strong>
-                <span>{t('responses.tip', { t: point.t.toFixed(3), frame: point.frame })}</span>
+                <span>{t('responses.tip', { t: formatDecimal(point.t, 3), frame: point.frame })}</span>
               </div>
             )
           }} />

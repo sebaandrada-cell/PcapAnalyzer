@@ -26,6 +26,7 @@ from reportlab.platypus import (
 from . import __version__
 from .analysis.proof import frames_text
 from .models import AnalysisResult
+from .spanish import decimal_comma
 
 _SEVERITY_LABEL = {
     "es": {"critical": "CRÍTICO", "warning": "AVISO", "info": "INFO"},
@@ -203,6 +204,15 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
     def T(es_text: str, en_text: str) -> str:
         return en_text if en else es_text
 
+    def num(text: str) -> str:
+        return text if en else decimal_comma(text)
+
+    def fmt_bytes(value: int) -> str:
+        return num(_fmt_bytes(value))
+
+    def fmt_duration(seconds: float) -> str:
+        return num(_fmt_duration(seconds))
+
     labels = _SEVERITY_LABEL[lang]
     styles = _styles()
     buffer = BytesIO()
@@ -218,7 +228,7 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
     flow.append(Paragraph(T("Informe de análisis de captura", "Capture analysis report"), styles["title"]))
     flow.append(Paragraph(
         T("%s · %s · generado el %s · PcapAnalyzer %s", "%s · %s · generated on %s · PcapAnalyzer %s")
-        % (_esc(analysis.file.name), _fmt_bytes(analysis.file.size_bytes),
+        % (_esc(analysis.file.name), fmt_bytes(analysis.file.size_bytes),
            datetime.now().strftime(T("%d/%m/%Y %H:%M", "%Y-%m-%d %H:%M")), __version__),
         styles["meta"],
     ))
@@ -231,8 +241,8 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
         [T("Paquetes", "Packets"), T("Duración", "Duration"), "Bytes",
          T("Conversaciones", "Conversations"), T("Problemas", "Problems")],
         ["{:,}".format(summary.packets).replace(",", "," if en else "."),
-         _fmt_duration(summary.duration_seconds),
-         _fmt_bytes(summary.bytes),
+         fmt_duration(summary.duration_seconds),
+         fmt_bytes(summary.bytes),
          str(summary.conversations),
          str(len(analysis.issues))],
     ], col_widths=[34 * mm, 34 * mm, 34 * mm, 34 * mm, 34 * mm]))
@@ -296,7 +306,7 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
         [[T("Protocolo", "Protocol"), T("Paquetes", "Packets"), T("% paquetes", "% packets"), "Bytes"]]
         + [
             [proto.protocol.upper(), str(proto.packets),
-             "%.1f%%" % proto.packet_pct, _fmt_bytes(proto.bytes)]
+             num("%.1f%%" % proto.packet_pct), fmt_bytes(proto.bytes)]
             for proto in analysis.protocols
         ],
         col_widths=[50 * mm, 30 * mm, 30 * mm, 30 * mm],
@@ -307,8 +317,8 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
         [["Host", T("Paquetes", "Packets"), T("Enviado", "Sent"), T("Recibido", "Received"), "Total"]]
         + [
             [_esc(talker.address), str(talker.packets),
-             _fmt_bytes(talker.bytes_sent), _fmt_bytes(talker.bytes_received),
-             _fmt_bytes(talker.bytes_total)]
+             fmt_bytes(talker.bytes_sent), fmt_bytes(talker.bytes_received),
+             fmt_bytes(talker.bytes_total)]
             for talker in analysis.conversations.top_talkers
         ],
         col_widths=[50 * mm, 25 * mm, 30 * mm, 30 * mm, 30 * mm],
@@ -322,10 +332,10 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
             rows.append([
                 Paragraph(_esc("%s:%d" % (conv.src, conv.src_port)), styles["cell"]),
                 Paragraph(_esc("%s:%d" % (conv.dst, conv.dst_port)), styles["cell"]),
-                str(conv.packets), _fmt_bytes(conv.bytes),
-                "%d (%.1f%%)" % (conv.retransmissions, conv.retransmission_pct),
+                str(conv.packets), fmt_bytes(conv.bytes),
+                num("%d (%.1f%%)" % (conv.retransmissions, conv.retransmission_pct)),
                 str(conv.dup_acks),
-                "%.1f ms" % conv.rtt_avg_ms if conv.rtt_avg_ms is not None else "—",
+                num("%.1f ms" % conv.rtt_avg_ms) if conv.rtt_avg_ms is not None else "—",
             ])
         flow.append(_table(
             rows, col_widths=[36 * mm, 36 * mm, 18 * mm, 22 * mm, 26 * mm, 16 * mm, 20 * mm]))
@@ -352,8 +362,8 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
             + [
                 [tunnel.type.upper(), Paragraph(_esc(tunnel.peer_a), styles["cell"]),
                  Paragraph(_esc(tunnel.peer_b), styles["cell"]),
-                 str(tunnel.packets), _fmt_bytes(tunnel.bytes),
-                 _fmt_duration(tunnel.duration_s), _fmt_duration(tunnel.max_idle_s),
+                 str(tunnel.packets), fmt_bytes(tunnel.bytes),
+                 fmt_duration(tunnel.duration_s), fmt_duration(tunnel.max_idle_s),
                  str(tunnel.handshakes)]
                 for tunnel in analysis.tunnels
             ],
@@ -365,8 +375,8 @@ def build_report(analysis: AnalysisResult, diagnosis: Optional[str] = None,
         flow.append(_table(
             [[T("Protocolo", "Protocol"), T("Muestras", "Samples"), T("Mín", "Min"), T("Media", "Avg"), T("Máx", "Max")]]
             + [
-                [srt.protocol, str(srt.samples), "%.1f ms" % srt.min_ms,
-                 "%.1f ms" % srt.avg_ms, "%.1f ms" % srt.max_ms]
+                [srt.protocol, str(srt.samples), num("%.1f ms" % srt.min_ms),
+                 num("%.1f ms" % srt.avg_ms), num("%.1f ms" % srt.max_ms)]
                 for srt in analysis.service_response_times
             ],
             col_widths=[44 * mm, 26 * mm, 24 * mm, 24 * mm, 24 * mm],

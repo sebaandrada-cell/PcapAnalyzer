@@ -2,7 +2,7 @@
 // The active language is set by the settings provider (setFormatLang), so
 // callers stay pure and don't have to thread the locale everywhere.
 
-import type { Lang } from './i18n'
+import type { Lang } from './i18n.ts'
 
 let activeLang: Lang = 'en'
 
@@ -22,6 +22,12 @@ function decimal(value: number, digits: number): string {
 /** Locale-aware fixed-decimal (comma in es, dot in en). */
 export function formatDecimal(value: number, digits: number): string {
   return decimal(value, digits)
+}
+
+/** A number with only the decimals it has ("0.02", "3"), comma in es. */
+export function formatPlain(value: number): string {
+  const text = String(value)
+  return activeLang === 'es' ? text.replace('.', ',') : text
 }
 
 /** Milliseconds as "8.2 ms", "350 ms" or "1.9 s" in the active locale. */

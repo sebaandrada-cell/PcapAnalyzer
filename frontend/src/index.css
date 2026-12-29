@@ -119,6 +119,22 @@ button {
   color: var(--ink);
   padding: 8px 14px;
   cursor: pointer;
+  min-height: 24px;
+}
+/* Nothing to press is under 24 px high (WCAG 2.2, 2.5.8), however small its text. */
+summary {
+  padding-block: 4px;
+}
+.demo-link-inline,
+.site-footer a {
+  display: inline-block;
+  padding-block: 5px;
+}
+label:has(> input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
 }
 button:disabled {
   color: var(--ink-muted);
@@ -771,6 +787,20 @@ button.link {
   font-size: 14px;
   text-align: left;
   color: var(--ink-secondary);
+}
+.report-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-wash);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 .upload-actions {
   margin-top: 16px;

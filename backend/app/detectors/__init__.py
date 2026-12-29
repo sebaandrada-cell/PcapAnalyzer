@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import List
 
 from ..models import Issue
+from ..spanish import decimal_comma
 from . import (
     arp_spoofing,
     asymmetric_route,
@@ -147,5 +148,8 @@ def build_issues(state) -> List[Issue]:
     issues: List[Issue] = []
     for detector in DETECTORS:
         issues.extend(detector.detect(state))
+    for issue in issues:
+        issue.title = decimal_comma(issue.title)
+        issue.detail = decimal_comma(issue.detail)
     issues.sort(key=lambda issue: _SEVERITY_ORDER[issue.severity])
     return issues
