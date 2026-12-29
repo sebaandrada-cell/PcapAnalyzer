@@ -409,7 +409,7 @@
       <div class="card"><div class="k" data-k="card1.k">Detection engine</div><h3 data-k="card1.h3">71 patterns, no manual hunting</h3><p data-k="card1.p">SYN→RST or unanswered SYN, retransmissions, duplicate ACKs, loss and reordering, zero/full window, connections cut while idle, periodic outages, 200 ms delayed-ACK pauses, missing window scaling or SACK, servers slow to answer (measured without decrypting), PMTUD, fragmentation (IPsec fragmented after encryption too), tunnel MTU and unclamped MSS, ICMP errors, unanswered or slow DNS, HTTP errors and slowness, DHCP failures, rogue DHCP servers and IPv6 routers, RADIUS, EAP and 802.1X rejections and timeouts, Windows logon errors (Kerberos, SMB2, LDAP), STP topology changes, HSRP/VRRP failovers, OSPF adjacencies being rebuilt and routing loops, failed SIP calls, one-way audio and RTP with loss or jitter, Wi-Fi with many retries, weak signal, low data rate, failed 4-way handshake, slow roaming, busy channel or disconnections (in monitor-mode captures), obsolete or failed TLS and suspicious certificates, blocked QUIC, asymmetric routes, proxies and captive portals, NTP that does not answer or a skewed clock, IPv6 failing before IPv4, Teams, Zoom or Microsoft 365 with media blocked or behind SSL inspection, tunnels (IPsec, WireGuard, OpenVPN, GRE, Teredo) that drop or renegotiate, pings, SNMP agents or DHCPv6 nobody answers, BGP sessions that go down, mail a server refuses, database logins and errors, broadcast and ARP storms, packets lost in microbursts, duplicate IP, and security: scans, cleartext credentials, insecure protocols, ARP spoofing, overlapping fragments and executables downloaded under another name — with severity, a warning about the limits of the capture itself (mirror duplicates, one direction only) and filters in Wireshark syntax over the whole capture.</p></div>
       <div class="card"><div class="k" data-k="card2.k">AI investigation</div><h3 data-k="card2.h3">Verdict · findings · cause · what to do</h3><p data-k="card2.p">The AI investigates the capture with tools (real filters, stream detail, statistics) and every claim carries its evidence: packets and filters you apply with one click. The app then runs each of them on the capture and marks the ones that do not hold. The capture stays encrypted on your machine; the AI only sees what its tools return.</p></div>
       <div class="card"><div class="k" data-k="card3.k">Chat about the capture</div><h3 data-k="card3.h3">“Why does stream 7 stall at second 3?”</h3><p data-k="card3.p">Follow-up questions answered by investigating, not guessing: the AI goes back to the packets and tells you what the capture proves and what it does not.</p></div>
-      <div class="card"><div class="k" data-k="card4.k">Wireshark-style views</div><h3 data-k="card4.h3">Packets, HTTP, DNS, TLS, SRT</h3><p data-k="card4.p">Packet list with filters and sorting, protocol tables, response times, a per-conversation flow diagram and a traffic chart that zooms to the millisecond.</p></div>
+      <div class="card"><div class="k" data-k="card4.k">Wireshark-style views</div><h3 data-k="card4.h3">Packets, HTTP, DNS, TLS, SRT</h3><p data-k="card4.p">Packet list with filters and sorting, protocol tables, response times, where the time of each connection went, which problems happened at once, a per-conversation flow diagram and a traffic chart that zooms to the millisecond.</p></div>
       <div class="card"><div class="k" data-k="card5.k">Private by design</div><h3 data-k="card5.h3">Runs on your machine</h3><p data-k="card5.p">The file is processed on your machine and kept encrypted only while the investigation session lasts (60 min idle); then it is deleted. The AI receives only what its tools return: metadata, and packet content only if you enable it. Ideal for MSPs and NOCs with sensitive data. Docker, one command.</p></div>
       <div class="card"><div class="k" data-k="card6.k">Ready to hand off</div><h3 data-k="card6.h3">PDF, CSV and PNG + bilingual</h3><p data-k="card6.p">Export a PDF report for the client, any table as CSV and any chart as PNG. Interface in Spanish or English, light or dark theme, one click.</p></div>
       <div class="card"><div class="k" data-k="card7.k">FortiGate · Palo Alto · ASA</div><h3 data-k="card7.h3">From the firewall to the capture and back</h3><p data-k="card7.p">Paste a debug flow, a packet-tracer or a show session id and it tells you whether the packet passes or is dropped, and why. It turns FortiGate sniffer output into a .pcap, matches the firewall log against the capture (through NAT too), reviews the configuration with secrets masked and compares both ends of a VPN. Every finding comes with commands to check, apply and undo, and a generator prepares VIPs, VPNs, rules, MSS, DHCP relay or VLANs. Nothing is applied for you.</p></div>
@@ -481,7 +481,7 @@
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li1">The file is analyzed on your machine and kept encrypted only while the investigation session lasts; then it is deleted.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li2">AI is optional: it receives what its tools return (metadata; packet content only if you flip the switch), never the pcap.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li3">You use your own Anthropic API key (Anthropic does not train on that data and deletes it within 30 days) — or the demo mode, with no key at all. I receive nothing.</span></li>
-      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li4">No telemetry and no external dependencies for the analysis.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="priv.li4">No telemetry and no external dependencies for the analysis. Once a day the app asks GitHub whether there is a new version, with nothing about you or your captures; you can turn it off.</span></li>
     </ul>
   </div>
 </section>
@@ -499,7 +499,7 @@
       <ul class="plist">
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li1">Full source + Docker Compose or no Docker (one-command start)</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li2">71-detector engine + AI investigation</span></li>
-        <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li3">Wireshark-style views, PDF report, ES/EN light-dark UI</span></li>
+        <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li3">Wireshark-style views, PDF report, ES/EN light-dark UI, optional minimalist style</span></li>
         <li><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg><span data-k="price.li4">Demo mode included — try it without an API key</span></li>
       </ul>
       <a class="btn btn-primary" href="#pricing" data-buy data-buy-final data-k="price.buy">Download free</a>
@@ -517,7 +517,7 @@
       <details open><summary data-k="faq.q1">Do I need an API key to use it?</summary><p data-k="faq.a1">Not required. Without a key, the app runs a demo mode that simulates the diagnosis from the analysis itself. For the real AI, you add your own Anthropic key (the cost goes to your account: up to about €1 per initial investigation and €0.10–0.50 per question, depending on the capture, with configurable caps).</p></details>
       <details><summary data-k="faq.q2">What do I need to run it?</summary><p data-k="faq.a2">Docker, installed and open: Docker Desktop on Mac and Windows, Docker Engine on Linux. Then one command (<span class="mono">./start.sh</span>) or, on Windows, a double click on <span class="mono">start.cmd</span>: your browser opens already signed in. On Mac and Linux you can also do without Docker: with tshark (it comes with Wireshark), uv and Node.js, <span class="mono">./start-local.sh</span> does the same. A step-by-step guide for each system is included.</p></details>
       <details><summary data-k="faq.q3">Are my captures private?</summary><p data-k="faq.a3">Yes. All analysis happens on your machine. The capture is kept encrypted only while the investigation session lasts (60 idle minutes, or until you press “Delete capture now”) and is then removed. Only if you enable AI are its tool results sent to Anthropic: packet metadata and, only if you allow it for that session, stream content. The pcap never leaves your machine.</p></details>
-      <details><summary data-k="faq.q4">Do I get updates?</summary><p data-k="faq.a4">Yes, for free. The download includes the full source under the Apache 2.0 license: you can run and adapt it. Future improvements are published as new versions.</p></details>
+      <details><summary data-k="faq.q4">Do I get updates?</summary><p data-k="faq.a4">Yes, for free. The download includes the full source under the Apache 2.0 license: you can run and adapt it. When a new version is out, the app tells you and explains how to switch; it never installs anything by itself. Version 1.12.0 and earlier do not have this notice.</p></details>
     </div>
   </div>
 </section>
@@ -634,7 +634,7 @@
 
       "card4.k": "Vistas estilo Wireshark",
       "card4.h3": "Paquetes, HTTP, DNS, TLS, SRT",
-      "card4.p": "Lista de paquetes con filtros y orden, tablas de protocolo, tiempos de respuesta, un diagrama de flujo por conversación y una gráfica de tráfico con zoom hasta el milisegundo.",
+      "card4.p": "Lista de paquetes con filtros y orden, tablas de protocolo, tiempos de respuesta, en qué se fue el tiempo de cada conexión, qué falló a la vez, un diagrama de flujo por conversación y una gráfica de tráfico con zoom hasta el milisegundo.",
 
       "card5.k": "Privado por diseño",
       "card5.h3": "Corre en tu máquina",
@@ -689,7 +689,7 @@
       "priv.li1": "El archivo se analiza en tu equipo y solo se guarda cifrado mientras dura la sesión de investigación; después se borra.",
       "priv.li2": "La IA es opcional: recibe lo que devuelven sus herramientas (metadatos; contenido de paquetes solo si activas el interruptor), nunca el pcap.",
       "priv.li3": "Usas tu propia clave de API de Anthropic (que no entrena con esos datos y los borra en 30 días) — o el modo demo, sin clave alguna. Yo no recibo nada.",
-      "priv.li4": "Sin telemetría ni dependencias externas para el análisis.",
+      "priv.li4": "Sin telemetría ni dependencias externas para el análisis. Una vez al día la app pregunta a GitHub si hay una versión nueva, sin nada tuyo ni de tus capturas; se puede desactivar.",
 
       "price.eyebrow": "Descarga",
       "price.h2": "Gratis y de código abierto.",
@@ -698,7 +698,7 @@
       "price.sub": "Descarga completa. No necesitas crear una cuenta.",
       "price.li1": "Código completo + Docker Compose o sin Docker (arranque en un comando)",
       "price.li2": "Motor de 71 detectores + investigación con IA",
-      "price.li3": "Vistas estilo Wireshark, informe PDF, interfaz ES/EN claro-oscuro",
+      "price.li3": "Vistas estilo Wireshark, informe PDF, interfaz ES/EN claro-oscuro, estilo minimalista opcional",
       "price.li4": "Modo demo incluido — pruébalo sin clave de API",
       "price.buy": "Descargar gratis",
       "price.note": "Puedes usarla, modificarla y redistribuirla según la licencia Apache 2.0.",
@@ -714,7 +714,7 @@
       "faq.q3": "¿Mis capturas son privadas?",
       "faq.a3": "Sí. Todo el análisis ocurre en tu máquina. La captura se guarda cifrada solo mientras dura la sesión de investigación (60 minutos sin actividad, o hasta que pulses «Borrar captura ahora») y después se elimina. Solo si activas la IA se envían a Anthropic los resultados de sus herramientas: metadatos de los paquetes y, únicamente si tú lo permites en esa sesión, el contenido de los flujos. El pcap nunca sale de tu equipo.",
       "faq.q4": "¿Recibo actualizaciones?",
-      "faq.a4": "Sí, y gratis. La descarga incluye el código completo bajo licencia Apache 2.0: puedes ejecutarlo y adaptarlo. Las mejoras futuras se publican como nuevas versiones.",
+      "faq.a4": "Sí, y gratis. La descarga incluye el código completo bajo licencia Apache 2.0: puedes ejecutarlo y adaptarlo. Cuando sale una versión nueva, la app te avisa y explica cómo pasarte a ella; nunca instala nada por su cuenta. La 1.12.0 y las anteriores no llevan este aviso.",
 
       "footer.tag": "Analizador de capturas de red · self-hosted · Apache 2.0",
       "footer.cookies": "Cookies",
