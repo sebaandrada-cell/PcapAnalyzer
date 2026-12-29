@@ -33,6 +33,8 @@ import SettingsBar from './components/SettingsBar'
 import ReportNav from './components/ReportNav'
 import { TabPanel } from './components/Tabs'
 import TopIssues from './components/TopIssues'
+import ContextCard from './components/ContextCard'
+import { EMPTY_CONTEXT, momentOf, type CaptureContext } from './captureContext'
 import { PRESENTED_TABS, SECTION_TARGET, jumpToSection, reportTabs, validTab, type ReportTab } from './sectionNav'
 import TopTalkers from './components/TopTalkers'
 import TrafficChart from './components/TrafficChart'
@@ -81,6 +83,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setSymptomState(next)
     saveSymptom(next)
   }, [])
+  const [context, setContext] = useState<CaptureContext>(EMPTY_CONTEXT)
   const [logEntries, setLogEntries] = useState<LogEntry[]>([])
   // True while the dashboard shows an analysis opened from a case or baseline.
   const [savedView, setSavedView] = useState(false)
@@ -186,6 +189,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     clearReport()
     openReport('summary')
   }, [clearReport, openReport])
+  const moment = useMemo(() => (result ? momentOf(context, result.summary) : { status: 'unknown' as const }), [context, result])
   const marks = useMemo(() => (result ? issueMarks(result, lang) : []), [result, lang])
 
   // From the "Problems detected" card: filter the list and take the user there.
@@ -255,6 +259,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setResult(null)
     setCaptureFile(null)
     setSavedView(false)
+    setContext(EMPTY_CONTEXT)
     clearReport()
     // Leave the entries of its tabs too, or Back would go through them later.
     if (!isDemo && isReportEntry(window.history.state)) window.history.go(-entryDepth(window.history.state))
@@ -263,6 +268,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   // A saved analysis: no capture file and no session behind it.
   const openSaved = useCallback((analysis: AnalysisResult) => {
     setError(null)
+    setContext(EMPTY_CONTEXT)
     showResult({ ...analysis, session: null }, null)
   }, [showResult])
 
@@ -297,6 +303,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
 
   const upload = visible ? null : (
     <UploadScreen analyzing={analyzing} error={error} onFile={handleFile} symptom={symptom} onSymptom={setSymptom}
+      context={context} onContext={setContext}
       onOpenSaved={DEMO_ONLY ? undefined : openSaved}
       openReport={result ? { name: result.file.name, onReturn: () => openReport(tab) } : undefined} />
   )
@@ -347,7 +354,13 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         {panel('summary', (
           <>
             <div hidden={presenting}><CaptureQuality quality={result.capture_quality} /></div>
-            <VerdictCard result={result} symptom={symptom} onEvidence={showEvidence} />
+            <VerdictCard result={result} symptom={symptom} missed={moment.status === 'missed'} onEvidence={showEvidence} />
+            {!presenting && (
+              <ContextCard context={context} moment={moment} onChange={setContext} onShowPackets={showPackets}
+                span={result.summary.start_time_epoch !== null && result.summary.end_time_epoch !== null
+                  ? [result.summary.start_time_epoch, result.summary.end_time_epoch] : null}
+                issueTimes={marks.map((mark) => mark.t)} />
+            )}
             <MetricCards result={result} onGoToIssues={goToIssues} />
             {result.meta.truncated_sections.length > 0 && !presenting && (
               <div className="limit-notice" role="status">
@@ -440,7 +453,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         ))}
         {panel('tools', (
           <>
-            <TicketText result={result} symptom={symptom} />
+            <TicketText result={result} symptom={symptom} context={context} />
             {!demo && <CasePanel result={result} onCompareBaseline={compareBaseline} />}
             <div className="fw-dashboard">
               <TwoPoints currentFile={demo ? null : captureFile} />
