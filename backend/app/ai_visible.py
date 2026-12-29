@@ -83,7 +83,8 @@ AI_HIDDEN: Dict[str, FrozenSet[str]] = {
     # Hundreds of chart points; the services summarise them.
     "ResponseTimes": _f("points", "total_points"),
     "ResponsePoint": _f("service", "t", "wait_ms", "stream_id", "frame"),
-    "IssueProof": _f("filter", "frames", "first_frame", "last_frame", "partial", "command"),
+    "IssueProof": _f("filter", "frames", "first_frame", "last_frame", "partial", "command",
+                     "slots", "slot_s"),
 }
 
 

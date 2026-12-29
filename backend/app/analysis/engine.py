@@ -2074,7 +2074,8 @@ def _analyze(
     if issues and config.PROOF_MAX_ISSUES:
         remaining = config.TSHARK_TIMEOUT_S - int(time.monotonic() - started)
         if remaining >= 5:
-            attach_proofs(issues, tshark_path, pcap_path, original_filename, remaining, decode_as)
+            attach_proofs(issues, tshark_path, pcap_path, original_filename, remaining, decode_as,
+                          (state.last_ts or 0.0) - (state.first_ts or 0.0))
         else:
             state.truncated_sections.add("proofs")
     result = AnalysisResult(

@@ -1032,6 +1032,42 @@ button.link {
   font-size: 13px;
   margin: 6px 0 12px;
 }
+/* What failed at the same time: one hue, darker = more packets (HeatmapCard.tsx) */
+.heat { display: grid; gap: 2px; margin-bottom: 6px; }
+.heat-row {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: center;
+}
+.heat-name { display: flex; gap: 8px; align-items: baseline; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.heat-name small { color: var(--ink-secondary); }
+.heat-severity { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-muted); }
+.heat-severity.sev-critical { background: var(--critical-fg); }
+.heat-severity.sev-warning { background: var(--warning-fg); }
+.heat-cells { display: grid; grid-template-columns: repeat(var(--heat-columns), minmax(0, 1fr)); gap: 2px; }
+.heat-cell {
+  display: block;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--wash);
+}
+button.heat-cell { cursor: pointer; }
+button.heat-cell:hover { outline: 2px solid var(--ink); outline-offset: -1px; }
+.heat-cell.heat-1 { background: color-mix(in oklab, var(--series-1) 38%, var(--surface)); }
+.heat-cell.heat-2 { background: color-mix(in oklab, var(--series-1) 58%, var(--surface)); }
+.heat-cell.heat-3 { background: color-mix(in oklab, var(--series-1) 78%, var(--surface)); }
+.heat-cell.heat-4 { background: var(--series-1); }
+.heat-ticks { display: flex; justify-content: space-between; color: var(--ink-muted); font-size: 12px; }
+.heat-legend { display: flex; align-items: center; gap: 4px; margin: 8px 0 0; color: var(--ink-secondary); font-size: 13px; }
+.heat-legend .heat-cell { width: 14px; height: 14px; }
+@media (max-width: 699px) {
+  .heat-row { grid-template-columns: minmax(0, 1fr); }
+  .heat { gap: 8px; }
+}
 /* Where the time of each connection went: validated phase order, see Waterfall.tsx */
 .phase-dns { background: var(--series-5); }
 .phase-connect { background: var(--series-2); }
