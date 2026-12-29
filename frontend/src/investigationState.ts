@@ -1,6 +1,7 @@
 // State of the investigation panel as a pure reducer, so the streaming
 // lifecycle, errors and session changes are testable without React.
 // `node --test src/investigationState.test.ts`.
+import type { EvidenceCheck } from './evidence.ts'
 import { EMPTY_USAGE, addUsage, type Usage } from './pricing.ts'
 
 export interface Step {
@@ -19,6 +20,8 @@ export interface Turn {
   steps: Step[]
   usage?: Usage
   limited: boolean
+  checking?: boolean // running the packets and filters the answer cites
+  check?: EvidenceCheck
   error?: { code: string; message: string }
   interrupted: boolean
   streaming: boolean
@@ -42,6 +45,8 @@ export type Action =
   | { type: 'tool_end'; name: string; ms: number; is_error: boolean; truncated: boolean }
   | { type: 'text'; delta: string }
   | { type: 'usage'; usage: Usage }
+  | { type: 'checking' }
+  | { type: 'checked'; check: EvidenceCheck }
   | { type: 'done'; limited: boolean }
   | { type: 'error'; code: string; message: string }
   | { type: 'interrupted' }
@@ -103,9 +108,13 @@ export function reduce(state: PanelState, action: Action): PanelState {
         ...updateLast(state, (turn) => ({ ...turn, usage: action.usage })),
         totalUsage: addUsage(state.totalUsage, action.usage),
       }
+    case 'checking':
+      return updateLast(state, (turn) => ({ ...turn, checking: true }))
+    case 'checked':
+      return updateLast(state, (turn) => ({ ...turn, checking: false, check: action.check }))
     case 'done': {
       const last = state.turns[state.turns.length - 1]
-      const next = updateLast(state, (turn) => ({ ...turn, streaming: false, limited: action.limited }))
+      const next = updateLast(state, (turn) => ({ ...turn, streaming: false, checking: false, limited: action.limited }))
       return last && last.question === null ? { ...next, investigated: true } : next
     }
     case 'error': {
@@ -119,11 +128,11 @@ export function reduce(state: PanelState, action: Action): PanelState {
       return next
     }
     case 'interrupted':
-      return updateLast(state, (turn) => ({ ...turn, streaming: false, interrupted: true }))
+      return updateLast(state, (turn) => ({ ...turn, streaming: false, checking: false, interrupted: true }))
     case 'stream_end': {
       const last = state.turns[state.turns.length - 1]
       if (!last || !last.streaming) return state
-      return updateLast(state, (turn) => ({ ...turn, streaming: false, interrupted: true }))
+      return updateLast(state, (turn) => ({ ...turn, streaming: false, checking: false, interrupted: true }))
     }
     case 'http_error': {
       const last = state.turns[state.turns.length - 1]

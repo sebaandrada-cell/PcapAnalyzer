@@ -14,11 +14,18 @@ REPORT_HEADERS = {
     "en": ("Verdict", "Findings", "Probable root cause", "What to do", "Limits of this capture"),
 }
 
+# The exact sentence that opens the verdict of a capture with nothing wrong.
+NO_FAULT = {
+    "es": "No veo ningún fallo en esta captura.",
+    "en": "I see no fault in this capture.",
+}
+
 _LANG_NAME = {"es": "Spanish", "en": "English"}
 
 EVIDENCE_HELP = (
     "Evidence marks (the UI turns them into buttons): [[pkt: N]] for one packet, "
-    "[[pkt: N-M]] for a range, [[filter: <Wireshark display filter>]] for a set of packets. "
+    "[[pkt: N-M]] for a range, [[filter: <Wireshark display filter>]] for a set of packets, "
+    "[[none: <filter>]] for a filter that must match no packet, when the evidence is an absence. "
     "Write them inline right after the claim they support, e.g. "
     "\"the server answered the SYN with a RST after 5 ms [[pkt: 11]] [[filter: tcp.stream eq 1]]\"."
 )
@@ -57,6 +64,12 @@ def agent_system(lang: str) -> str:
         "Evidence rules:\n"
         "- Every factual claim about the capture carries evidence: frame numbers and/or a Wireshark "
         "filter the reader can apply. " + EVIDENCE_HELP + "\n"
+        "- The application runs every packet and filter you cite and shows the reader which ones hold: "
+        "a [[filter: ...]] with no packets or a [[none: ...]] with packets is marked as wrong, and a "
+        "finding with no evidence as unsupported. Check a filter with a tool before citing it.\n"
+        "- A healthy capture is a normal result. If nothing in it explains a failure, say so; do not "
+        "present harmless events (a few retransmissions, keep-alives, a RST after the data was "
+        "delivered) as the problem.\n"
         "- Never invent hosts, ports, times or counts. Quote the numbers the tools returned.\n"
         "- If the capture cannot answer a question, say so plainly and say what to capture or "
         "check next (other end, longer capture, decryption keys, device counters).\n\n"
@@ -81,7 +94,9 @@ def investigate_request(lang: str) -> str:
         "Investigate this capture and write the report with exactly these five sections, using "
         "these literal headers in %s:\n\n"
         "## %s\n2-3 lines: what is failing (or that nothing is), where the problem sits "
-        "(client / network / server / application) and your confidence.\n\n"
+        "(client / network / server / application) and your confidence. If the capture shows no fault, "
+        "start with this exact sentence: \"%s\" Then say what you checked and what this capture "
+        "cannot rule out, and under the third header write only that there is no fault to explain.\n\n"
         "## %s\nOrdered by importance. For each finding: what is observed, the figures, and the "
         "evidence marks.\n\n"
         "## %s\nThe most likely root cause and the alternatives you ruled out, with the reason.\n\n"
@@ -89,7 +104,7 @@ def investigate_request(lang: str) -> str:
         "## %s\nWhat cannot be known from this capture (single vantage point, duration, encryption, "
         "sampling).\n\n"
         "Keep it tight: an expert reads it in two minutes."
-    ) % ((_lang(lang),) + tuple(h))
+    ) % ((_lang(lang), h[0], NO_FAULT.get(lang, NO_FAULT["es"])) + tuple(h[1:]))
 
 
 def limit_reached_note(lang: str) -> str:

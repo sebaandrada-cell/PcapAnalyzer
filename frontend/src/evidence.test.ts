@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { filterApplicability, parseBlocks, parseInline } from './evidence.ts'
+import { type EvidenceCheck, filterApplicability, markCheck, parseBlocks, parseInline } from './evidence.ts'
 
 test('parses evidence marks and keeps malformed ones literal', () => {
   assert.deepEqual(parseInline('RST a los 5 ms [[pkt: 11]] y [[pkt: 10-11]] [[filter: tcp.stream eq 1]].'), [
@@ -41,4 +41,18 @@ test('filter applicability uses the local engine', () => {
   assert.equal(filterApplicability('tcp.stream eq 1', new Set()), 'local')
   assert.equal(filterApplicability('tls.handshake.type == 1', new Set()), 'copy-only')
   assert.equal(filterApplicability('tcp.port ==== 1', new Set()), 'copy-only')
+})
+
+test('each mark finds the outcome of its own run', () => {
+  const check: EvidenceCheck = {
+    marks: [
+      { kind: 'pkt', value: '10-11', status: 'ok', frames: null },
+      { kind: 'filter', value: 'arp', status: 'failed', frames: 0 },
+      { kind: 'none', value: 'arp', status: 'ok', frames: 0 },
+    ],
+    findings: 0, unbacked: 0, no_fault: false, confidence: 'medium', reasons: [],
+  }
+  const marks = parseInline('[[pkt: 11-10]][[filter: arp]][[none: arp]][[pkt: 3]]')
+  assert.deepEqual(marks.map((m) => markCheck(check, m)?.status), ['ok', 'failed', 'ok', undefined])
+  assert.equal(markCheck(undefined, marks[0]), undefined)
 })

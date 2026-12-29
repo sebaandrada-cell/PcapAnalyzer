@@ -111,6 +111,7 @@ def _table(data: List[List[object]], col_widths=None) -> Table:
 
 _PKT_RE = re.compile(r"\[\[pkt:\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*\]\]")
 _FILTER_RE = re.compile(r"\[\[filter:\s*([^\]]+?)\s*\]\]")
+_NONE_RE = re.compile(r"\[\[none:\s*([^\]]+?)\s*\]\]")
 
 
 def _inline_markup(raw: str, lang: str = "es") -> str:
@@ -130,6 +131,7 @@ def _inline_markup(raw: str, lang: str = "es") -> str:
         spans.append('<font face="Courier">%s</font>' % value)
         return "\x00%d\x00" % (len(spans) - 1)
 
+    text = _NONE_RE.sub(lambda m: "%s %s" % (_NONE_WORDS[lang], stash(m.group(1))), text)
     text = _FILTER_RE.sub(lambda m: stash(m.group(1)), text)
     text = re.sub(r"`([^`]+)`", lambda m: stash(m.group(1)), text)
     parts = text.split("**")
@@ -137,6 +139,7 @@ def _inline_markup(raw: str, lang: str = "es") -> str:
     return re.sub(r"\x00(\d+)\x00", lambda m: spans[int(m.group(1))], text)
 
 
+_NONE_WORDS = {"es": "sin paquetes para", "en": "no packets for"}
 _PKT_WORDS = {"es": ("paquete", "paquetes"), "en": ("packet", "packets")}
 
 

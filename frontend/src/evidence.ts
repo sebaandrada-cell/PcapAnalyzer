@@ -9,6 +9,7 @@ export type Inline =
   | { kind: 'code'; text: string }
   | { kind: 'pkt'; from: number; to: number }
   | { kind: 'filter'; filter: string }
+  | { kind: 'none'; filter: string } // a filter that must match nothing
 
 export type Block =
   | { kind: 'heading'; level: 2 | 3; inlines: Inline[] }
@@ -17,7 +18,7 @@ export type Block =
   | { kind: 'code'; text: string }
 
 const PKT_RE = /^\[\[pkt:\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*\]\]/
-const FILTER_RE = /^\[\[filter:\s*([^\]]+?)\s*\]\]/
+const FILTER_RE = /^\[\[(filter|none):\s*([^\]]+?)\s*\]\]/
 
 /** Split a line into text, **bold**, `code` and evidence marks; malformed marks stay text. */
 export function parseInline(text: string): Inline[] {
@@ -41,9 +42,9 @@ export function parseInline(text: string): Inline[] {
         continue
       }
       const filter = FILTER_RE.exec(rest)
-      if (filter && filter[1].trim()) {
+      if (filter && filter[2].trim()) {
         flush()
-        out.push({ kind: 'filter', filter: filter[1].trim() })
+        out.push({ kind: filter[1] as 'filter' | 'none', filter: filter[2].trim() })
         i += filter[0].length
         continue
       }
@@ -116,6 +117,30 @@ export function parseBlocks(markdown: string): Block[] {
   }
   flushParagraph()
   return blocks
+}
+
+export interface CheckedMark {
+  kind: 'pkt' | 'filter' | 'none'
+  value: string
+  status: 'ok' | 'failed' | 'unchecked'
+  frames: number | null
+}
+
+/** Outcome of running what an answer cites (backend/app/agent/verify.py). */
+export interface EvidenceCheck {
+  marks: CheckedMark[]
+  findings: number
+  unbacked: number
+  no_fault: boolean
+  confidence: 'high' | 'medium' | 'low'
+  reasons: { code: string; n: number }[]
+}
+
+/** The outcome of one evidence mark, or undefined while it has not been run. */
+export function markCheck(check: EvidenceCheck | undefined, inline: Inline): CheckedMark | undefined {
+  if (!check || (inline.kind !== 'pkt' && inline.kind !== 'filter' && inline.kind !== 'none')) return undefined
+  const value = inline.kind === 'pkt' ? `${inline.from}-${inline.to}` : inline.filter
+  return check.marks.find((mark) => mark.kind === inline.kind && mark.value === value)
 }
 
 /** 'local' when the packet list can apply the filter itself; otherwise it can only be copied to Wireshark. */

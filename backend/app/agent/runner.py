@@ -23,6 +23,7 @@ from ..sessions import Session, session_store  # noqa: F401  (module attribute; 
 from .prompts import INVESTIGATE_SENTINEL, agent_system, investigate_request, limit_reached_note
 from .tools import TOOL_DEFINITIONS, ToolContext, ToolResult, execute_tool, tool_result_block
 from ..i18n import tr
+from .verify import verify_answer
 
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 _TASK_BUDGET_BETA = "task-budgets-2026-03-13"
@@ -41,7 +42,7 @@ def _cache_control(ttl: str) -> Dict[str, str]:
 
 @dataclass
 class TurnEvent:
-    type: str  # tool_start | tool_end | text | usage | done | error
+    type: str  # tool_start | tool_end | text | usage | checking | checked | done | error
     data: dict
 
 
@@ -162,6 +163,20 @@ def _run_tools(
     return results
 
 
+def emit_check(session: Session, tshark_path: str, text: str, lang: str, limited: bool,
+               report: bool, emit: Callable[[TurnEvent], None]) -> None:
+    """Run what the answer cites and send the outcome. Never breaks the answer."""
+    emit(TurnEvent("checking", {}))
+    try:
+        with session_store.decrypted_pcap(session) as pcap_path:
+            outcome = verify_answer(session, pcap_path, tshark_path, text, lang, limited, report)
+    except Exception as exc:  # the capture was deleted meanwhile, tshark failed...
+        logger.warning("The evidence of an answer could not be checked (%s).", type(exc).__name__)
+        return
+    if outcome is not None:
+        emit(TurnEvent("checked", outcome))
+
+
 def _with_cache_breakpoint(history: List[dict]) -> List[dict]:
     """Copy of the history whose last *user* message ends with a cache breakpoint.
 
@@ -253,6 +268,7 @@ def run_turn(
     note_added = False
     continued = False
     final_text = ""
+    shown: List[str] = []  # everything the reader sees, comments between tool calls included
     stop_reason = "end_turn"
 
     while True:
@@ -295,6 +311,7 @@ def run_turn(
                 try:
                     for delta in stream.text_stream:
                         pieces.append(delta)
+                        shown.append(delta)
                         emit(TurnEvent("text", {"delta": delta}))
                     final = stream.get_final_message()
                 except TurnCancelled:
@@ -352,5 +369,6 @@ def run_turn(
     usage_event = dict(totals)
     usage_event["session_total_tokens"] = session.usage.input_tokens + session.usage.output_tokens
     emit(TurnEvent("usage", usage_event))
+    emit_check(session, tshark_path, "".join(shown), lang, limited, user_text == INVESTIGATE_SENTINEL, emit)
     emit(TurnEvent("done", {"stop_reason": stop_reason, "limited": limited}))
     return TurnResult(text=final_text, stop_reason=stop_reason, limited=limited, usage=usage_event)

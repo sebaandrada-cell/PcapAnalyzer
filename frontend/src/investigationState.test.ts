@@ -128,3 +128,14 @@ test('a session refresh with a future expiry clears a premature expiry block', (
                         { type: 'session', info: { expires_at: future, content_allowed: false } }])
   assert.equal(tokens.blockedReason, 'tokens') // only the expiry block is cleared
 })
+
+test('the evidence check is attached to its turn', () => {
+  const check = { marks: [], findings: 0, unbacked: 0, no_fault: true, confidence: 'high' as const, reasons: [] }
+  const during = run(initialState('sid', 1000, false), [{ type: 'start', question: null }, { type: 'checking' }])
+  assert.equal(during.turns[0].checking, true)
+  const after = run(during, [{ type: 'checked', check }, { type: 'done', limited: false }])
+  assert.equal(after.turns[0].checking, false)
+  assert.equal(after.turns[0].check, check)
+  // A check that failed on the server sends no outcome: the turn just ends.
+  assert.equal(run(during, [{ type: 'done', limited: false }]).turns[0].checking, false)
+})

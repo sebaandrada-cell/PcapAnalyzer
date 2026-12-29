@@ -119,7 +119,7 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
 _EMPTY_PCAP = struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
 
 
-def _filter_error(ctx: ToolContext, display_filter: str) -> Optional[ToolResult]:
+def filter_error(ctx: ToolContext, display_filter: str) -> Optional[ToolResult]:
     """Why ``display_filter`` cannot run (not valid, or not allowed), or None."""
     if not display_filter:
         return None
@@ -190,7 +190,7 @@ def filter_packets(
             fields=rejected,
             hint="Solo cabeceras y metadatos; el contenido requiere que el usuario active «permitir contenido».",
         )
-    refused = _filter_error(ctx, display_filter)
+    refused = filter_error(ctx, display_filter)
     if refused:
         return refused
 
@@ -281,7 +281,7 @@ def statistics(
     """Aggregates from ``tshark -z``: where is the traffic and where are the symptoms."""
     if kind not in STAT_KINDS:
         return _error("unknown_kind", kinds=list(STAT_KINDS))
-    refused = _filter_error(ctx, display_filter or "")
+    refused = filter_error(ctx, display_filter or "")
     if refused:
         return refused
     if kind == "io_per_interval":

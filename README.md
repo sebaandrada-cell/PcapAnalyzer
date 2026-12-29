@@ -60,7 +60,8 @@ It runs on your own machine, so captures never leave your network.
   whole capture, colouring, CSV export, expert info, HTTP / DNS / DHCP / TLS tables,
   response times and a flow diagram per conversation.
 - **AI investigation (optional):** an AI investigates the capture with tools (real
-  filters, stream detail, statistics) and cites the packets behind every claim. You
+  filters, stream detail, statistics) and cites the packets behind every claim. The application then runs
+  every packet and filter it cites and marks the ones that do not hold. You
   can then ask follow-up questions. It uses your own Anthropic API key; without one, a
   demo mode runs the full flow with text generated from the analysis, at no cost.
 - **Network or server?** Each server's response time split into network round trip
