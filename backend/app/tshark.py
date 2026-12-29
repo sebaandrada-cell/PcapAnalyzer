@@ -54,6 +54,9 @@ FIELDS: List[str] = [
     "tcp.dstport",
     "tcp.len",
     "tcp.options.mss_val",
+    # Options the SYN offers and the SYN-ACK accepts (detectors/tcp_options.py)
+    "tcp.options.wscale.shift",
+    "tcp.options.sack_perm",
     "tcp.flags.syn",
     "tcp.flags.ack",
     "tcp.flags.reset",
@@ -101,6 +104,9 @@ FIELDS: List[str] = [
     "tls.handshake.type",
     "tls.handshake.version",
     "tls.record.version",
+    # Where application data starts (analysis/turns.py)
+    "tls.record.content_type",
+    "tls.record.opaque_type",
     "tls.handshake.extensions_server_name",
     "tls.handshake.ciphersuite",
     # Raw DER of each certificate, parsed in analysis/certs.py (server only).

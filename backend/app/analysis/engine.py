@@ -22,6 +22,7 @@ from ..crash_repair import RepairedCapture, is_repairable, repair
 from ..decode_as import parse_rules as parse_decode_as
 from ..detectors import build_issues
 from ..detectors.tls_alerts import _TLS_ALERT_NAMES
+from .pauses import PauseState, SilenceState, track as track_pause, track_silence
 from .proof import attach_proofs
 from .auth import AuthState, track as track_auth
 from .certs import CertInfo, der_from_field, fingerprint, parse_certificate
@@ -30,7 +31,9 @@ from .topology import TopologyState, build as build_topology, track as track_top
 from .stability import StabilityState, track as track_stability, track_loop
 from .voip import RtpStream, VoipState, collect_rtp_streams, track as track_voip
 from .wifi import WifiState, track as track_wifi
-from .response_split import ResponseSplitState, build as build_response_split, track as track_response_split
+from .turns import TurnState, TurnsState, build as build_turns, drop_push_conversations, finish as finish_turn, server_end, track as track_turn
+from .ruled_out import build as build_ruled_out
+from .response_split import ResponseSplitState, add_sample as add_response_sample, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
 from .services import ServicesState, note_redirect, track as track_services
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
@@ -109,6 +112,13 @@ class ConvState:
     rst_ts: Optional[float] = None
     mss_client: Optional[int] = None
     mss_server: Optional[int] = None
+    # Options seen in the SYN / SYN-ACK; None = that packet is not in the capture.
+    wscale_client: Optional[bool] = None
+    wscale_server: Optional[bool] = None
+    sack_client: Optional[bool] = None
+    sack_server: Optional[bool] = None
+    pause: PauseState = field(default_factory=PauseState)  # analysis/pauses.py
+    turn: TurnState = field(default_factory=TurnState)  # analysis/turns.py
     full_size_retrans: int = 0  # retransmissions of MSS-sized segments (PMTUD)
     # The conversation travels inside a tunnel the capture can see into (GRE,
     # decrypted ESP): the tunnel's key in CaptureState.tunnels.
@@ -415,7 +425,8 @@ class CaptureState:
     last_ts: Optional[float] = None
     proto_packets: Dict[str, int] = field(default_factory=dict)
     proto_bytes: Dict[str, int] = field(default_factory=dict)
-    # per-second buckets: second offset -> [packets, bytes, retransmissions]
+    # per-second buckets: second offset -> [packets, bytes, retransmissions,
+    # lowest and highest frame number]
     buckets: Dict[int, List[int]] = field(default_factory=dict)
     tcp_convs: Dict[int, ConvState] = field(default_factory=dict)
     udp_convs: Dict[int, ConvState] = field(default_factory=dict)
@@ -445,6 +456,9 @@ class CaptureState:
     topology: TopologyState = field(default_factory=TopologyState)  # LLDP/CDP, gateway
     stability: StabilityState = field(default_factory=StabilityState)  # STP/HSRP/VRRP/OSPF/loops
     response_split: ResponseSplitState = field(default_factory=ResponseSplitState)
+    turns: TurnsState = field(default_factory=TurnsState)
+    service_rtts: Dict[Tuple[str, int], List[float]] = field(default_factory=dict)  # filled after the pass
+    http_servers: Set[Tuple[str, int]] = field(default_factory=set)  # clear-text HTTP seen
     services: ServicesState = field(default_factory=ServicesState)  # NTP, HTTP redirects
     # Wireshark-style packet list (first PACKET_LIST_MAX packets)
     packet_rows: List[PacketRow] = field(default_factory=list)
@@ -478,6 +492,7 @@ class CaptureState:
     truncated_sections: set = field(default_factory=set)
     # TCP streams with a protocol readable inside TLS (keys from a key log).
     tls_decrypted_streams: Set[int] = field(default_factory=set)
+    silence: SilenceState = field(default_factory=SilenceState)  # analysis/pauses.py
     voip: VoipState = field(default_factory=VoipState)  # SIP dialogs (analysis/voip.py)
     wifi: WifiState = field(default_factory=WifiState)  # 802.11 in monitor mode (analysis/wifi.py)
     rtp_streams: List[RtpStream] = field(default_factory=list)  # second pass, -z rtp,streams
@@ -641,6 +656,16 @@ _EXPERT_COUNTER = re.compile(r"\(#\d+\)")
 
 
 _EPOCH_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)")
+
+
+def _service_names(state: "CaptureState") -> Dict[Tuple[str, int], str]:
+    """The name clients asked for (TLS SNI), when a service only has one."""
+    names: Dict[Tuple[str, int], Set[str]] = {}
+    for stream_id, session in state.tls_sessions.items():
+        conv = state.tcp_convs.get(stream_id)
+        if conv is not None and session.sni:
+            names.setdefault((session.server, conv.dst_port), set()).add(session.sni)
+    return {key: next(iter(found)) for key, found in names.items() if len(found) == 1}
 
 
 def _epoch(value: Optional[str], fallback: float) -> float:
@@ -1067,16 +1092,20 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             talker["packets"] += 1
             talker["bytes_sent" if sent else "bytes_received"] += length
 
+    frame_number = _opt_int(fget(layers, "frame.number")) or 0
     bucket_key = int(ts - state.first_ts) if ts >= state.first_ts else 0
     bucket = state.buckets.get(bucket_key)
     if bucket is None:
         if len(state.buckets) < config.MAX_TIME_SERIES_BUCKETS:
-            bucket = state.buckets[bucket_key] = [0, 0, 0]
+            bucket = state.buckets[bucket_key] = [0, 0, 0, frame_number, frame_number]
         else:
             state.truncated_sections.add("time_series")
     if bucket is not None:
         bucket[0] += 1
         bucket[1] += length
+        bucket[3], bucket[4] = min(bucket[3], frame_number), max(bucket[4], frame_number)
+
+    track_silence(state.silence, ts)
 
     if duplicate:
         return
@@ -1140,12 +1169,18 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 conv.syn_ts = ts
             if mss is not None:
                 conv.mss_client = int(mss)
+            # A retry may drop options: the last SYN before the answer counts.
+            if not conv.synack_seen:
+                conv.wscale_client = field_present(layers, "tcp.options.wscale.shift")
+                conv.sack_client = field_present(layers, "tcp.options.sack_perm")
         if syn and ack:
             conv.synack_seen = True
             if conv.synack_ts is None:
                 conv.synack_ts = ts
             if mss is not None:
                 conv.mss_server = int(mss)
+            conv.wscale_server = field_present(layers, "tcp.options.wscale.shift")
+            conv.sack_server = field_present(layers, "tcp.options.sack_perm")
         reset = field_bool(layers, "tcp.flags.reset")
         if reset and conv.rst_ts is None:
             conv.rst_ts = ts
@@ -1153,6 +1188,23 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 and conv.client_rst_ts is None):
             conv.client_rst_ts = ts
         conv.payload_bytes += int(fget(layers, "tcp.len", "0") or 0)
+        track_pause(
+            conv.pause, ts, forward, _opt_int(fget(layers, "tcp.len")) or 0, ack=ack, syn=syn,
+            fin=field_bool(layers, "tcp.flags.fin"), reset=reset,
+            keep_alive=field_present(layers, "tcp.analysis.keep_alive"),
+            retransmission=field_present(layers, "tcp.analysis.retransmission"),
+            mss=conv.mss_client if forward else conv.mss_server, rtt_s=conv.initial_rtt)
+        if "http" in chain:
+            state.http_servers.add(server_end(conv))
+        track_turn(
+            state.turns, conv, chain, ts, forward, _opt_int(fget(layers, "tcp.len")) or 0,
+            _opt_int(fget(layers, "frame.number")) or 0,
+            _as_list(layers.get("tls_record_content_type")) + _as_list(layers.get("tls_record_opaque_type")),
+            skip=field_present(layers, "tcp.analysis.keep_alive"),
+            loss=field_present(layers, "tcp.analysis.retransmission")
+            or field_present(layers, "tcp.analysis.fast_retransmission")
+            or field_present(layers, "tcp.analysis.spurious_retransmission")
+            or field_present(layers, "tcp.analysis.lost_segment"))
         if field_present(layers, "tcp.analysis.ack_lost_segment"):
             conv.acked_unseen += 1
         if field_present(layers, "tcp.analysis.spurious_retransmission"):
@@ -1649,7 +1701,8 @@ def _build_protocols(state: CaptureState) -> List[ProtocolStat]:
 
 def _build_time_series(state: CaptureState) -> List[TimeSeriesPoint]:
     return [
-        TimeSeriesPoint(t=second, packets=vals[0], bytes=vals[1], retransmissions=vals[2])
+        TimeSeriesPoint(t=second, packets=vals[0], bytes=vals[1], retransmissions=vals[2],
+                        first_frame=vals[3], last_frame=vals[4])
         for second, vals in sorted(state.buckets.items())
     ]
 
@@ -1961,6 +2014,18 @@ def _analyze(
         state.truncated_sections.add("network_location")
     if state.stability.truncated:
         state.truncated_sections.add("stability")
+    for conv in state.tcp_convs.values():
+        finish_turn(state.turns, conv)
+        if conv.syn_ts is not None and conv.initial_rtt is not None:
+            state.service_rtts.setdefault((conv.dst, conv.dst_port), []).append(conv.initial_rtt)
+    drop_push_conversations(state.turns, state.tcp_convs)
+    for (server, port), service in state.turns.services.items():
+        if (server, port) not in state.http_servers:
+            for sample in service.samples:
+                add_response_sample(state.response_split, server,
+                                    "TLS" if service.tls else "TCP %d" % port, sample[1])
+    if state.turns.truncated:
+        state.truncated_sections.add("response_times")
     response_split = build_response_split(
         state.response_split,
         ((c.dst, c.initial_rtt) for c in state.tcp_convs.values()
@@ -1970,8 +2035,11 @@ def _analyze(
     )
     if state.response_split.truncated:
         state.truncated_sections.add("response_split")
+    response_times = build_turns(state.turns, state.service_rtts, _service_names(state),
+                                 state.first_ts if state.first_ts is not None else 0.0)
     quality = build_capture_quality(state)
     issues = apply_quality_caveats(build_issues(state), quality)
+    ruled_out = build_ruled_out(state, issues, response_times, quality)
     if len(issues) > config.MAX_ISSUES:
         state.truncated_sections.add("issues")
         issues = issues[:config.MAX_ISSUES]
@@ -2002,6 +2070,8 @@ def _analyze(
         expert_info=_build_expert_info(state),
         resolved_names=_build_resolved_names(state),
         response_split=response_split,
+        response_times=response_times,
+        ruled_out=ruled_out,
         decode_as=decode_as,
         tls_decryption=(
             TlsDecryption(keys=tls_keys, decrypted_streams=len(state.tls_decrypted_streams))

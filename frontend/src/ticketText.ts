@@ -217,6 +217,11 @@ function ticketBody(result: AnalysisResult, ranked: Issue[], opts: TicketOptions
   w.heading(t('ticket.next'), 3)
   if (top) {
     const guide = issueGuide(top.type)
+    // The one test to do first, and how to read its result.
+    for (const key of ['test', 'confirm', 'discard'] as const) {
+      w.field(t(`issues.next.${key}`), t(`nextStep.${guide}.${key}`))
+    }
+    w.para('')
     for (let step = 1; step <= GUIDE_STEPS; step += 1) w.numbered(step, t(`issueGuide.${guide}.steps.${step}`))
     w.field(t('issues.ownerTitle'), t(`issueGuide.${guide}.owner`))
   } else {
@@ -279,8 +284,8 @@ export const ASK_KINDS = ['loss', 'latency', 'blocked', 'mtu', 'vpn', 'dns', 'se
 export type AskKind = (typeof ASK_KINDS)[number]
 
 const ASK_BY_GUIDE: Partial<Record<Guide, AskKind>> = {
-  tcpLoss: 'loss', voip: 'loss', wifi: 'loss', tcpLatency: 'latency', tcpBlocked: 'blocked', icmp: 'blocked',
-  mtu: 'mtu', vpn: 'vpn', dns: 'dns', tcpReceiver: 'server', http: 'server', tlsHandshake: 'server',
+  tcpLoss: 'loss', voip: 'loss', wifi: 'loss', tcpLatency: 'latency', tcpBlocked: 'blocked', tcpIdle: 'blocked', outage: 'loss', icmp: 'blocked',
+  mtu: 'mtu', vpn: 'vpn', dns: 'dns', tcpReceiver: 'server', tcpTuning: 'server', slowServer: 'server', http: 'server', tlsHandshake: 'server',
 }
 
 /** What to ask the provider for, by the kind of the main finding. */

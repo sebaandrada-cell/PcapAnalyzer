@@ -9,6 +9,8 @@ import DnsQueries from './components/DnsQueries'
 import DhcpLeases from './components/DhcpLeases'
 import NetworkLocation from './components/NetworkLocation'
 import ResponseSplit from './components/ResponseSplit'
+import ResponseTimes from './components/ResponseTimes'
+import RuledOut from './components/RuledOut'
 import Header from './components/Header'
 import HttpRequests from './components/HttpRequests'
 import ServiceResponseTimes from './components/ServiceResponseTimes'
@@ -269,6 +271,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           onClearSymptom={() => setSymptom(null)}
           presentation={presenting}
         />
+        <RuledOut checks={result.ruled_out} />
       </div>
       <div hidden={presenting}>
         <div id={SECTION_TARGET.investigation} className="nav-target" tabIndex={-1}>
@@ -290,11 +293,14 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         <TopTalkers result={result} names={names} onSelect={handleTalkerSelect} />
       </div>
       <div id={SECTION_TARGET.traffic} className="nav-target" tabIndex={-1}>
-        <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} marks={marks} />
+        <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} marks={marks}
+          rows={result.packet_list.rows} rowsComplete={!result.packet_list.truncated}
+          sessionId={demo ? null : (result.session?.id ?? null)} onShowPackets={presenting ? undefined : showPackets} />
       </div>
       <div hidden={presenting}>
         <CaptureProperties result={result} />
         <NetworkLocation location={result.network_location} />
+        <ResponseTimes times={result.response_times} duration={result.summary.duration_seconds} onShowPackets={showPackets} />
         <ResponseSplit rows={result.response_split} />
         <ServiceResponseTimes rows={result.service_response_times} />
         <div id={SECTION_TARGET.packets} className="nav-target" tabIndex={-1}>

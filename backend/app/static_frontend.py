@@ -33,7 +33,7 @@ SECURITY_HEADERS: Dict[str, str] = {
 
 # Paths nginx proxies to the API. An unknown path under them is an API 404,
 # never the web app's index.html.
-API_PREFIXES = ("analyze", "health", "diagnose", "query", "report", "jobs", "sessions", "ai/")
+API_PREFIXES = ("analyze", "health", "diagnose", "query", "report", "jobs", "sessions", "ai/", "login")
 
 
 def _is_api_path(path: str) -> bool:

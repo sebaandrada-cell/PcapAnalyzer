@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from typing import Dict, Iterator, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, Field
 from starlette.responses import StreamingResponse
 
@@ -21,11 +21,12 @@ except ImportError:  # pragma: no cover
 from .. import config
 from ..analysis.engine import query_packets
 from ..analysis.stream_graph import build_stream_graph
+from ..analysis.traffic_zoom import build_traffic_window
 from ..auth import Principal, require_api_token, require_api_token_no_rate_limit
 from ..guards import llm_budget
 from ..llm.client import availability, get_client
 from ..llm.service import AIServiceError, AIUnavailableError
-from ..models import PacketRow, StreamGraph
+from ..models import PacketRow, StreamGraph, TrafficWindow
 from ..sessions import Session, session_store
 from ..tshark import TsharkError, TsharkTimeoutError, find_tshark, install_instructions
 from .demo import DEMO_CHAT_REPLY, demo_investigation
@@ -244,6 +245,38 @@ def session_stream_graph(
     if graph is None:
         raise HTTPException(status_code=404, detail=tr("Esa conversación TCP no está en la captura.", "That TCP conversation is not in the capture."))
     return graph
+
+
+@router.get("/sessions/{session_id}/traffic", response_model=TrafficWindow)
+def session_traffic(
+    session_id: str,
+    start: float = Query(..., ge=0, le=1e10, allow_inf_nan=False),
+    end: float = Query(..., gt=0, le=1e10, allow_inf_nan=False),
+    principal: Principal = Depends(require_api_token),
+) -> TrafficWindow:
+    """The traffic chart between two moments of the capture, in finer buckets."""
+    if end - start < config.TRAFFIC_ZOOM_MIN_S:
+        raise HTTPException(status_code=422, detail=tr(
+            "La ventana de tiempo es demasiado estrecha.", "The time window is too narrow."))
+    session = session_store.get(session_id, principal.tenant_id)
+    if session is None:
+        raise _not_found()
+    tshark = find_tshark()
+    if tshark is None:
+        raise HTTPException(status_code=503, detail=install_instructions())
+    try:
+        with _query_slot(principal), session_store.decrypted_pcap(session) as pcap_path:
+            return build_traffic_window(tshark, pcap_path, session.analysis, start, end)
+    except TsharkTimeoutError:
+        raise HTTPException(
+            status_code=504,
+            detail=tr("La gráfica tardó demasiado en calcularse.", "The graph took too long to compute."),
+        )
+    except TsharkError:
+        logger.warning("tshark falló al ampliar la gráfica de tráfico.", exc_info=True)
+        raise HTTPException(status_code=502, detail=tr("tshark no pudo leer la captura.", "tshark could not read the capture."))
+    except OSError:
+        raise _not_found()
 
 
 # ---- chat --------------------------------------------------------------------------

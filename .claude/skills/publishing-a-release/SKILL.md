@@ -76,8 +76,10 @@ it does not match.
    ```bash
    cd /Users/sebas/Documents/Claude/wireapp && scripts/build-release.sh X.Y.Z && shasum -a 256 release/pcapanalyzer-X.Y.Z.tar.gz
    ```
-   Expected: every line `✔`, exit 0. Any `✘` deletes the tarball: fix, commit,
-   rebuild. Record the sha256; it is the one the owner compares later.
+   Expected: every line `✔`, exit 0. Any `✘` deletes both files: fix, commit,
+   rebuild. It also builds `release/pcapanalyzer-X.Y.Z.zip`, the same files for
+   Windows: upload it next to the tar.gz in GitHub Releases and in Gumroad, and
+   put both sha256 in the notes. Record the sha256; it is the one the owner compares later.
 7. **Push and CI** (owner runs the push of the release branch and opens or
    merges the PR; only the merge into `main` deploys the demo site):
    ```bash
@@ -91,7 +93,7 @@ it does not match.
    the file input (ref from `find "Upload"`), pick
    `release/pcapanalyzer-X.Y.Z.tar.gz`, wait for the new row, open the `⋮`
    menu of the OLD row → "Delete", click "Save changes", **reload the page and
-   read it**: exactly one row, `pcapanalyzer-X.Y.Z.tar GZ · <size>`. Usually
+   read it**: exactly two rows, the `.tar GZ` and the `.zip` of X.Y.Z (one until 1.10.1). Usually
    the old file is gone with its block (1.3.0, 1.4.0). If it shows up in the
    notice "These files are attached to this product but not on any page"
    (five early versions did), press its "Remove" (no confirmation,
@@ -105,7 +107,7 @@ it does not match.
    GitHub), so every release also goes to GitHub Releases, and the Gumroad
    description links to `/releases/latest`. Notes in Spanish with the sha256:
    ```bash
-   cd /Users/sebas/Documents/Claude/wireapp && gh release create vX.Y.Z release/pcapanalyzer-X.Y.Z.tar.gz --target <build commit> --title "PcapAnalyzer X.Y.Z" --notes-file <notes.md> --latest
+   cd /Users/sebas/Documents/Claude/wireapp && gh release create vX.Y.Z release/pcapanalyzer-X.Y.Z.tar.gz release/pcapanalyzer-X.Y.Z.zip --target <build commit> --title "PcapAnalyzer X.Y.Z" --notes-file <notes.md> --latest
    ```
    Verify: `curl -sL` the asset URL and compare its sha256.
 9. **Hash of the real download.** The owner is the seller, so the product
@@ -117,7 +119,10 @@ it does not match.
    It must equal the sha256 of step 6. Chrome keeps it as
    `Unconfirmed N.crdownload` (hash that file). Safari unpacks it to `.tar`:
    compare with `gunzip -c release/pcapanalyzer-X.Y.Z.tar.gz | shasum -a 256`.
-10. **Landing** (needs OK): source is `frontend/public/landing/index.html`. The push to `main`
+10. **Landing** (needs OK): the first release after 1.10.1 changes the install steps
+    (`.zip`, `start.cmd`, browser signed in). Until it is public the page describes 1.10.1;
+    the new text is the patch `release/landing-instalacion.patch` of the project files.
+    Merge it only after the release exists. Source is `frontend/public/landing/index.html`. The push to `main`
     publishes it at https://pcap-analyzer-seven.vercel.app/landing; check it there.
     Do not republish the old copy at https://claude.ai/artifact/NAX5Yw8wfuP86odEKtS7uv:
     it stays frozen with a "this page has moved" notice, because public places link to it.
@@ -144,7 +149,7 @@ it does not match.
 | Artifact | Where | Verified by |
 |---|---|---|
 | Bundle | `release/pcapanalyzer-X.Y.Z.tar.gz` | build script ✔ + CI 22/22 + sha256 of real download |
-| Gumroad | `gumroad.com/products/hspgx/edit/content` | reload shows one file |
+| Gumroad | `gumroad.com/products/hspgx/edit/content` | reload shows the tar.gz and the zip |
 | Landing | push to `main` (`frontend/public/landing/index.html`) | parity diff, then `/landing` in browser |
 | Demo site | push to `main` | `#demo` in browser |
 | Memory | `memory/pcapanalyzer-project-state.md` | sha256 and date written |

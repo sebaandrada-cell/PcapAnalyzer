@@ -1,0 +1,40 @@
+# start.sh, start.cmd and start.ps1 on real Linux, macOS and Windows machines,
+# with a fake `docker` (the Windows and macOS runners have no Linux containers).
+# The real stack is checked by release-check.yml and start-local.yml.
+name: Start scripts
+
+on:
+  push:
+    branches: [main]
+    paths: ['start*', 'launcher/**', '.env.example', '.gitattributes', 'scripts/test_launchers.py', '.github/workflows/launchers.yml']
+  pull_request:
+    paths: ['start*', 'launcher/**', '.env.example', '.gitattributes', 'scripts/test_launchers.py', '.github/workflows/launchers.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launchers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launchers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      # Git for Windows' own default, set explicitly: the files must survive it.
+      - name: Turn on automatic CRLF
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -u scripts/test_launchers.py
+        env:
+          PYTHONIOENCODING: utf-8

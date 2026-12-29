@@ -223,6 +223,18 @@
   .section-head { max-width: 46ch; margin-bottom: 40px; }
   .section-head p { color: var(--muted); font-size: 1.05rem; }
 
+  /* install, one column per system */
+  .inst-h { margin: 44px 0 16px; }
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .install { grid-template-columns: 1fr; } }
+  .os { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px 26px; }
+  .os h4 { margin: 0 0 10px; font-size: 17px; }
+  .os ol { margin: 0; padding-left: 20px; }
+  .os li { font-size: 14.5px; color: var(--ink-2); margin: 8px 0; }
+  .os a, .inst-note a { color: var(--accent); }
+  .inst-note { font-size: 13.5px; color: var(--muted); margin: 16px 0 0; max-width: 78ch; }
+  .mono { font-family: var(--mono); font-size: .92em; overflow-wrap: anywhere; }
+
   /* steps */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); }
   @media (max-width: 720px) { .steps { grid-template-columns: 1fr; } }
@@ -433,6 +445,28 @@
         <code data-k="step3.code">tcp.stream eq 7 → Show packets</code>
       </div>
     </div>
+    <h3 class="inst-h" id="install" data-k="inst.h3">Install it, step by step</h3>
+    <div class="install">
+      <div class="os">
+        <h4>Mac</h4>
+        <ol>
+          <li data-k="inst.mac.1">Install <a href="https://docs.docker.com/desktop/setup/install/mac-install/" target="_blank" rel="noopener">Docker Desktop</a> and open it. Wait for “Engine running”.</li>
+          <li data-k="inst.mac.2">Download PcapAnalyzer and double-click the file to unpack it.</li>
+          <li data-k="inst.mac.3">Open Terminal, type <span class="mono">cd</span> and a space, drag the folder onto the window and press Return.</li>
+          <li data-k="inst.mac.4">Run <span class="mono">./start.sh</span>. The first time takes a few minutes. Then open <span class="mono">localhost:8080</span> and paste the access token shown in the terminal.</li>
+        </ol>
+      </div>
+      <div class="os">
+        <h4>Windows</h4>
+        <ol>
+          <li data-k="inst.win.1">Install <a href="https://docs.docker.com/desktop/setup/install/windows-install/" target="_blank" rel="noopener">Docker Desktop</a> and open it. Wait for “Engine running”.</li>
+          <li data-k="inst.win.2">Install <a href="https://git-scm.com/downloads/win" target="_blank" rel="noopener">Git for Windows</a>: it brings Git Bash, the console that runs the start script.</li>
+          <li data-k="inst.win.3">Open Git Bash in your Downloads folder and unpack the file with <span class="mono">tar -xzf pcapanalyzer-*.tar.gz</span>.</li>
+          <li data-k="inst.win.4">Enter the new folder with <span class="mono">cd</span> and run <span class="mono">./start.sh</span>. Then open <span class="mono">localhost:8080</span> and paste the access token shown in the console.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="inst-note" data-k="inst.note">On Linux, with Docker Engine: <span class="mono">./start.sh</span>. PcapAnalyzer is free, but Docker Desktop <a href="https://docs.docker.com/desktop/setup/install/windows-install/" target="_blank" rel="noopener">needs a paid subscription</a> in companies with 250 or more employees or $10 million or more in revenue, and in government bodies.</p>
   </div>
 </section>
 
@@ -481,7 +515,7 @@
     <div class="section-head"><p class="eyebrow" data-k="faq.eyebrow">Quick questions</p><h2 data-k="faq.h2">Before you install it.</h2></div>
     <div class="faq">
       <details open><summary data-k="faq.q1">Do I need an API key to use it?</summary><p data-k="faq.a1">Not required. Without a key, the app runs a demo mode that simulates the diagnosis from the analysis itself. For the real AI, you add your own Anthropic key (the cost goes to your account: up to about €1 per initial investigation and €0.10–0.50 per question, depending on the capture, with configurable caps).</p></details>
-      <details><summary data-k="faq.q2">What do I need to run it?</summary><p data-k="faq.a2">Docker and Docker Compose. A single command (<span style="font-family:var(--mono)">./start.sh</span>; on Windows, from Git Bash or WSL) brings everything up and gives you your access token. Open <span style="font-family:var(--mono)">localhost:8080</span>, paste it and you are done. No Docker? With tshark (it comes with Wireshark) and uv, <span style="font-family:var(--mono)">./start-local.sh</span> does the same without containers. A step-by-step guide is included.</p></details>
+      <details><summary data-k="faq.q2">What do I need to run it?</summary><p data-k="faq.a2">Docker, installed and open: Docker Desktop on Mac and Windows, Docker Engine on Linux. On Windows, also Git Bash. A single command (<span class="mono">./start.sh</span>) brings everything up and gives you your access token. On Mac and Linux you can also do without Docker: with tshark (it comes with Wireshark), uv and Node.js, <span class="mono">./start-local.sh</span> does the same. A step-by-step guide is included.</p></details>
       <details><summary data-k="faq.q3">Are my captures private?</summary><p data-k="faq.a3">Yes. All analysis happens on your machine. The capture is kept encrypted only while the investigation session lasts (60 idle minutes, or until you press “Delete capture now”) and is then removed. Only if you enable AI are its tool results sent to Anthropic: packet metadata and, only if you allow it for that session, stream content. The pcap never leaves your machine.</p></details>
       <details><summary data-k="faq.q4">Do I get updates?</summary><p data-k="faq.a4">Yes, for free. The download includes the full source under the Apache 2.0 license: you can run and adapt it. Future improvements are published as new versions.</p></details>
     </div>
@@ -638,6 +672,17 @@
       "step3.p": "Problemas detectados, tablas y la investigación de la IA con evidencia clicable. Pregunta lo que falte y exporta el PDF.",
       "step3.code": "tcp.stream eq 7 → Ver paquetes",
 
+      "inst.h3": "Instálala, paso a paso",
+      "inst.mac.1": "Instala <a href=\"https://docs.docker.com/desktop/setup/install/mac-install/\" target=\"_blank\" rel=\"noopener\">Docker Desktop</a> y ábrelo. Espera a que ponga «Engine running».",
+      "inst.mac.2": "Descarga PcapAnalyzer y haz doble clic en el archivo para descomprimirlo.",
+      "inst.mac.3": "Abre Terminal, escribe <span class=\"mono\">cd</span> y un espacio, arrastra la carpeta a la ventana y pulsa Intro.",
+      "inst.mac.4": "Ejecuta <span class=\"mono\">./start.sh</span>. La primera vez tarda unos minutos. Después abre <span class=\"mono\">localhost:8080</span> y pega el token de acceso que sale en la terminal.",
+      "inst.win.1": "Instala <a href=\"https://docs.docker.com/desktop/setup/install/windows-install/\" target=\"_blank\" rel=\"noopener\">Docker Desktop</a> y ábrelo. Espera a que ponga «Engine running».",
+      "inst.win.2": "Instala <a href=\"https://git-scm.com/downloads/win\" target=\"_blank\" rel=\"noopener\">Git for Windows</a>: trae Git Bash, la consola que ejecuta el arranque.",
+      "inst.win.3": "Abre Git Bash en la carpeta de descargas y descomprime el archivo con <span class=\"mono\">tar -xzf pcapanalyzer-*.tar.gz</span>.",
+      "inst.win.4": "Entra en la carpeta nueva con <span class=\"mono\">cd</span> y ejecuta <span class=\"mono\">./start.sh</span>. Después abre <span class=\"mono\">localhost:8080</span> y pega el token de acceso que sale en la consola.",
+      "inst.note": "En Linux, con Docker Engine: <span class=\"mono\">./start.sh</span>. PcapAnalyzer es gratis, pero Docker Desktop <a href=\"https://docs.docker.com/desktop/setup/install/windows-install/\" target=\"_blank\" rel=\"noopener\">es de pago</a> en empresas de 250 empleados o más, o de 10 millones de dólares o más de ingresos (unos 9,2 M€), y en la administración pública.",
+
       "priv.eyebrow": "Privacidad",
       "priv.h2": "Tus capturas no salen de tu equipo.",
       "priv.p": "Un pcap puede contener credenciales, hosts internos y datos de tus clientes. Por eso PcapAnalyzer se ejecuta en tu infraestructura, no en la nube de nadie.",
@@ -665,7 +710,7 @@
       "faq.q1": "¿Necesito una clave de API para usarlo?",
       "faq.a1": "No es obligatoria. Sin clave, la app funciona con un modo demo que simula el diagnóstico a partir del propio análisis. Si quieres la IA real, pones tu propia clave de Anthropic (el coste va a tu cuenta: hasta cerca de 1&nbsp;€ por investigación inicial y 0,10–0,50&nbsp;€ por pregunta, según la captura, con topes configurables).",
       "faq.q2": "¿Qué necesito para ejecutarlo?",
-      "faq.a2": "Docker y Docker Compose. Un solo comando (<span style=\"font-family:var(--mono)\">./start.sh</span>; en Windows, desde Git Bash o WSL) lo levanta todo y te da tu token de acceso. Abres <span style=\"font-family:var(--mono)\">localhost:8080</span>, lo pegas y listo. ¿Sin Docker? Con tshark (viene con Wireshark) y uv, <span style=\"font-family:var(--mono)\">./start-local.sh</span> hace lo mismo sin contenedores. Incluye una guía de inicio paso a paso.",
+      "faq.a2": "Docker, instalado y abierto: Docker Desktop en Mac y Windows, Docker Engine en Linux. En Windows, además, Git Bash. Un solo comando (<span class=\"mono\">./start.sh</span>) lo levanta todo y te da tu token de acceso. En Mac y Linux también puedes prescindir de Docker: con tshark (viene con Wireshark), uv y Node.js, <span class=\"mono\">./start-local.sh</span> hace lo mismo. Incluye una guía de inicio paso a paso.",
       "faq.q3": "¿Mis capturas son privadas?",
       "faq.a3": "Sí. Todo el análisis ocurre en tu máquina. La captura se guarda cifrada solo mientras dura la sesión de investigación (60 minutos sin actividad, o hasta que pulses «Borrar captura ahora») y después se elimina. Solo si activas la IA se envían a Anthropic los resultados de sus herramientas: metadatos de los paquetes y, únicamente si tú lo permites en esa sesión, el contenido de los flujos. El pcap nunca sale de tu equipo.",
       "faq.q4": "¿Recibo actualizaciones?",

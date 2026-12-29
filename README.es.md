@@ -27,7 +27,7 @@ wireapp/
 │   ├── src/                  # api.ts, i18n.ts, componentes y tests (*.test.ts)
 │   └── api/contacto.js       # Función del formulario de contacto (solo web pública)
 ├── supabase/migrations/      # Esquema y políticas RLS del modo Supabase
-├── docker-compose.yml, start.sh   # Instalación propia
+├── docker-compose.yml, start.sh, start.cmd   # Instalación propia
 └── .github/workflows/        # CI: tests, gitleaks y comprobación del paquete
 ```
 
@@ -66,7 +66,7 @@ usuario (Vercel + Supabase + Render), sigue [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Con Docker (variante on-premise, Fase 4)
 
-Forma rápida: `./start.sh` (genera el token y activa el modo demo si no hay clave; ver [QUICKSTART.md](QUICKSTART.md)). Manual:
+Forma rápida: `./start.sh` en Mac y Linux, o doble clic en `start.cmd` en Windows. Genera el token, activa el modo demo si no hay clave y abre el navegador con el acceso ya puesto; los pasos de cada sistema están en [QUICKSTART.md](QUICKSTART.md). Manual:
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...   # opcional: habilita la capa IA
@@ -74,7 +74,7 @@ export API_TOKENS="$(openssl rand -hex 32)" # requerido para usar la API
 docker compose up --build
 ```
 
-Aplicación completa en <http://localhost:8080> (puerto configurable con `PCAPANALYZER_PORT`). Pega el mismo token en el campo **Token API** de la barra superior. El token se mantiene solo en la sesión de esa pestaña. El backend se construye con Python 3.12 + tshark y corre como usuario sin privilegios; nginx sirve el frontend y proxya la API. El puerto del frontend queda ligado a loopback por defecto; antes de exponerlo a una red, configura TLS y un proxy con controles de acceso.
+Aplicación completa en <http://localhost:8080> (puerto configurable con `PCAPANALYZER_PORT`). Pega el mismo token en el campo **Token API** de la barra superior. El token se mantiene en la sesión de la pestaña, y una pestaña nueva lo toma de otra que siga abierta. El backend se construye con Python 3.12 + tshark y corre como usuario sin privilegios; nginx sirve el frontend y proxya la API. El puerto del frontend queda ligado a loopback por defecto; antes de exponerlo a una red, configura TLS y un proxy con controles de acceso.
 
 ### Modo SaaS multi-tenant con Supabase
 
@@ -244,7 +244,7 @@ modelo. `--root` limita las carpetas legibles. Necesita Python 3.10+ y
 
 En modo Supabase, la UI usa Supabase Auth y la API verifica los JWT contra las claves públicas del proyecto. La membresía activa determina el tenant; se usa una cuota deslizante compartida y los trabajos se consultan por tenant. La clave service-role nunca se envía al navegador. Los detalles de despliegue están en «Modo SaaS multi-tenant con Supabase».
 
-Todos los endpoints excepto `GET /health` requieren `Authorization: Bearer <token>`. Configura `API_TOKENS` con uno o varios tokens de alta entropía separados por comas; no los guardes en el repositorio. La interfaz los envía en las peticiones y los conserva únicamente en `sessionStorage` de la pestaña. Los trabajos asíncronos solo son visibles para el token que los creó.
+Todos los endpoints excepto `GET /health`, `GET /ai/visibility` y `POST /login/exchange` requieren `Authorization: Bearer <token>`. Configura `API_TOKENS` con uno o varios tokens de alta entropía separados por comas; no los guardes en el repositorio. La interfaz los envía en las peticiones y los conserva únicamente en `sessionStorage` de la pestaña. `POST /login/exchange` cambia por el token un código de un solo uso que caduca a los `LOGIN_LINK_TTL_S` segundos (300); lo crea `python -m app.login_link`, que es lo que usan los scripts de arranque para no poner el token en la dirección. Los trabajos asíncronos solo son visibles para el token que los creó.
 
 Cuotas predeterminadas por token: 30 solicitudes/minuto para operaciones de análisis, IA e informes (las consultas de estado del trabajo no consumen esa cuota) y hasta 2 análisis concurrentes. La cola global admite hasta 4 trabajos en espera, con hasta 1 GiB combinado de capturas pendientes, y rechaza nuevas solicitudes con `429` cuando se llena. Se conservan como máximo 20 resultados asíncronos (`MAX_RETAINED_JOBS`). `MAX_UPLOAD_MB` limita la subida comprimida y `MAX_DECOMPRESSED_MB` limita el tamaño expandido de archivos gzip y zstd.
 
@@ -337,6 +337,12 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `tcp_lost_segments` | «Previous segment not captured»; `warning` si hay ACK duplicados o retransmisiones (pérdida confirmada), `info` si puede ser límite de la captura (también cuando el otro lado confirma los datos que faltan: los descartó el equipo que capturaba) | `info` / `warning` |
 | `tcp_window_full` | ≥ 3 veces el emisor llenó la ventana del receptor (`tcp.analysis.window_full`) | `warning` |
 | `tcp_resets` | RST **después** de un handshake completo, agregados (no cuenta el RST del cliente al SYN-ACK, que es `tcp_synack_rst`); `warning` si afecta a ≥ 10 conversaciones | `info` / `warning` |
+| `tcp_idle_cut` | Conversación en silencio ≥ `IDLE_CUT_MIN_S` (60 s) que, al volver a usarse, recibe un RST en `IDLE_CUT_RESET_WINDOW_S` (5 s) o ninguna respuesta a `IDLE_CUT_MIN_UNANSWERED` (3) envíos: sesión borrada por un firewall o NAT. Un extremo que cierra por su cuenta no cuenta | `warning` |
+| `tcp_slow_response` | Servicio TCP (cifrado o no) con ≥ `TURN_MIN_SLOW` (3) respuestas y ≥ 30 % que tardan ≥ `TURN_SLOW_S` (1 s) en empezar, descontada la ida y vuelta. No cuenta HTTP en claro (tiene su aviso), protocolos interactivos, esperas de más de 20 s ni conversaciones en las que los dos lados hablan sin turnos | `warning` |
+| `tcp_no_window_scaling` | Falta window scaling en el SYN o el SYN-ACK de una conversación con ≥ `TCPOPT_MIN_BYTES` (500 KB) y un techo de 64 KB por ida y vuelta por debajo de `TCPOPT_CEILING_MBPS` (20 Mbit/s) | `warning` |
+| `tcp_no_sack` | Conversaciones sin SACK con ≥ `TCPOPT_SACK_MIN_RETRANS` (5) retransmisiones, en un solo aviso | `info` |
+| `tcp_delayed_ack_stalls` | ≥ `DELACK_MIN_STALLS` (5) veces un trozo pequeño espera un ACK retardado (> `DELACK_MIN_S`, 100 ms, sobre la ida y vuelta) y el siguiente sale justo después (Nagle) | `warning` |
+| `periodic_outage` | Toda la captura en silencio ≥ `OUTAGE_MIN_S` (2 s) al menos `OUTAGE_MIN_COUNT` (3) veces y a intervalos regulares, con el resto del tiempo ocupado y ≥ 2 conversaciones abiertas a ambos lados | `warning` |
 | `icmp_unreachable` | ICMP/ICMPv6 destino inalcanzable por reportador y código (puerto, host, red, prohibido por administración) | `warning` |
 | `icmp_ttl_exceeded` | ≥ 5 «TTL exceeded» (bucle de enrutamiento) o reensamblado agotado | `warning` |
 | `routing_loop` | El mismo paquete pasa ≥ `ROUTING_LOOP_MIN_COPIES` (3) veces por el punto de captura en `ROUTING_LOOP_WINDOW_S` (2 s), cada vez con el TTL más bajo: el tráfico da vueltas entre routers. Dos copias con TTL n y n-1 (router que captura en dos interfaces) no cuentan | `warning`; `critical` con ≥ `ROUTING_LOOP_CRIT_PACKETS` (20) paquetes en bucle |

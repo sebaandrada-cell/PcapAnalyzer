@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Build the customer download (tar.gz) from the COMMITTED state of the repo and
+# Build the customer download (tar.gz, and a zip for Windows) from the COMMITTED state of the repo and
 # refuse to produce it if anything private slipped in.
 #
 #   scripts/build-release.sh 1.1.0     ->  release/pcapanalyzer-1.1.0.tar.gz
+#                                          release/pcapanalyzer-1.1.0.zip
 #
 # It uses `git archive`, so only tracked files can ever enter the bundle (no
 # .env, node_modules, .venv, ...), and files marked `export-ignore` in
@@ -31,11 +32,15 @@ fi
 
 NAME="pcapanalyzer-${VERSION}"
 OUT="release/${NAME}.tar.gz"
+ZIP="release/${NAME}.zip"
 mkdir -p release
-rm -f "$OUT"
+rm -f "$OUT" "$ZIP"
 
 # gzip -n: no timestamp/name in the header, so the same commit gives the same bytes.
 git archive --format=tar --prefix="${NAME}/" HEAD | gzip -n -9 > "$OUT"
+# Same files for Windows, where Explorer opens a .zip everywhere but a .tar.gz
+# only from Windows 11 23H2 on. TZ: a zip stores local times.
+TZ=UTC git archive --format=zip --prefix="${NAME}/" -o "$ZIP" HEAD
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/pcap-release.XXXXXX")"
 cleanup() { rm -rf "$WORK"; }
@@ -59,7 +64,7 @@ found_env="$(find "$ROOT" -name '.env' -o -name '*.pem' -o -name '*.key' -o -nam
 [ -z "$found_env" ] || bad "archivos sensibles dentro del paquete: $found_env"
 
 # ── Must ship ────────────────────────────────────────────────────────────
-for p in start.sh start-local.sh .env.example docker-compose.yml README.md QUICKSTART.md LICENSE NOTICE \
+for p in start.sh start-local.sh start.cmd start.ps1 launcher/browser.sh .env.example docker-compose.yml README.md QUICKSTART.md LICENSE NOTICE \
          backend/Dockerfile backend/requirements.txt backend/app/main.py \
          frontend/Dockerfile frontend/nginx.conf frontend/package.json frontend/public/sample.pcap; do
   [ -e "$ROOT/$p" ] || bad "falta un archivo necesario: $p"
@@ -68,6 +73,23 @@ done
 bash -n "$ROOT/start.sh" 2>/dev/null || bad "start.sh tiene errores de sintaxis"
 [ -x "$ROOT/start-local.sh" ] || bad "start-local.sh no es ejecutable en el paquete"
 bash -n "$ROOT/start-local.sh" 2>/dev/null || bad "start-local.sh tiene errores de sintaxis"
+bash -n "$ROOT/launcher/browser.sh" 2>/dev/null || bad "launcher/browser.sh tiene errores de sintaxis"
+# Windows files with CRLF (and the BOM PowerShell 5.1 needs), shell files with LF.
+python3 - "$ROOT" "$ZIP" "$NAME" <<'PY' || bad "finales de línea incorrectos, o el .zip no lleva lo mismo que el .tar.gz"
+import pathlib, sys, zipfile
+
+root, archive, name = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+for path in ("start.cmd", "start.ps1"):
+    data = (root / path).read_bytes()
+    assert data.count(b"\n") == data.count(b"\r\n") > 0, path
+assert (root / "start.ps1").read_bytes().startswith(b"\xef\xbb\xbf"), "BOM"
+for path in ("start.sh", "start-local.sh", "launcher/browser.sh"):
+    assert b"\r" not in (root / path).read_bytes(), path
+unpacked = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+with zipfile.ZipFile(archive) as z:
+    zipped = {i.filename[len(name) + 1:]: z.read(i) for i in z.infolist() if not i.is_dir()}
+assert zipped == unpacked, sorted(set(zipped) ^ set(unpacked))
+PY
 grep -q '^API_TOKENS=$' "$ROOT/.env.example" 2>/dev/null || bad ".env.example debe traer API_TOKENS vacío (sin token de ejemplo)"
 grep -q 'LLM_DEMO' "$ROOT/docker-compose.yml" 2>/dev/null || bad "docker-compose.yml no pasa LLM_DEMO (el modo demo no funcionaría)"
 
@@ -127,16 +149,18 @@ readme_bad="$(grep -hoE 'pcap-analyzer-seven[^[:space:])>]*' "$ROOT"/README.md "
 [ -z "$readme_bad" ] || bad "enlace a la beta alojada distinto de la demo pública en README: $readme_bad"
 
 if [ "$fail" -ne 0 ]; then
-  rm -f "$OUT"
-  die "La verificación falló; se ha borrado $OUT. Corrige lo anterior y vuelve a ejecutar."
+  rm -f "$OUT" "$ZIP"
+  die "La verificación falló; se han borrado $OUT y $ZIP. Corrige lo anterior y vuelve a ejecutar."
 fi
 
 good "no incluye archivos internos ni .env"
 good "incluye todo lo necesario (start.sh ejecutable, compose, guías, licencia, muestra)"
 good "sin secretos ni datos de nuestra infraestructura"
 echo
-echo "Listo: $OUT"
-printf '  commit : %s\n' "$(git rev-parse --short HEAD)"
-printf '  tamaño : %s\n' "$(du -h "$OUT" | cut -f1)"
-printf '  sha256 : %s\n' "$( (shasum -a 256 "$OUT" 2>/dev/null || sha256sum "$OUT") | cut -d' ' -f1)"
-printf '  ficheros: %s\n' "$(tar -tzf "$OUT" | grep -vc '/$')"
+printf 'Commit: %s\n' "$(git rev-parse --short HEAD)"
+printf 'Ficheros: %s\n' "$(tar -tzf "$OUT" | grep -vc '/$')"
+for f in "$OUT" "$ZIP"; do
+  echo "Listo: $f"
+  printf '  tamaño : %s\n' "$(du -h "$f" | cut -f1)"
+  printf '  sha256 : %s\n' "$( (shasum -a 256 "$f" 2>/dev/null || sha256sum "$f") | cut -d' ' -f1)"
+done

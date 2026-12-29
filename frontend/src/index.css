@@ -532,6 +532,7 @@ button.link {
 }
 .legend {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
   margin-bottom: 8px;
   font-size: 13px;
@@ -926,6 +927,69 @@ button.link {
 .netapp-samples {
   color: var(--ink-muted);
   font-size: 12px;
+}
+.chart-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.chart-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.traffic-plot {
+  cursor: crosshair;
+  user-select: none;
+}
+.responses-current {
+  font-size: 14px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.responses-hint {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  margin: 6px 0 12px;
+}
+.chart-tip {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+.data-table tr.row-selected td {
+  background: var(--accent-wash);
+}
+.ruled-out {
+  margin-bottom: 20px;
+}
+.ruled-out ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ruled-out li {
+  display: flex;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.ruled-out-mark {
+  color: var(--series-4);
+  font-weight: 700;
+}
+.ruled-out-unknown {
+  margin: 12px 0 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
 }
 .tshark-warn {
   margin-top: 16px;
@@ -1976,6 +2040,37 @@ h3.compare-section {
 .issue-why {
   margin: 6px 0 4px;
   color: var(--ink);
+}
+.issue-next {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+.issue-next > div {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 2px 14px;
+}
+.issue-next dt {
+  color: var(--ink-secondary);
+}
+.issue-next dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.issue-next .next-test dt,
+.issue-next .next-test dd {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .issue-next > div {
+    grid-template-columns: 1fr;
+  }
+}
+.issue-more-steps {
+  margin: 4px 0;
 }
 .issue-steps {
   margin: 4px 0;

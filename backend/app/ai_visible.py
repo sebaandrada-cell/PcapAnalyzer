@@ -57,6 +57,10 @@ AI_VISIBLE: Dict[str, FrozenSet[str]] = {
     "GatewayGuess": _f("mac", "ip", "packets", "share_pct", "matches_dhcp"),
     "ResponseSplit": _f("server", "protocols", "network_ms", "network_samples", "server_ms",
                         "server_p95_ms", "server_think_ms", "samples", "verdict"),
+    "ResponseTimes": _f("services"),
+    "ServiceTiming": _f("server", "port", "name", "encrypted", "responses", "median_ms", "p95_ms",
+                        "max_ms", "network_ms"),
+    "RuledOutCheck": _f("code", "status", "seen", "value"),
     "ServiceResponseTime": _f("protocol", "samples", "min_ms", "avg_ms", "max_ms"),
     "ResolvedName": _f("address", "name"),
 }
@@ -69,6 +73,9 @@ AI_HIDDEN: Dict[str, FrozenSet[str]] = {
     # The proof is for people: the agent runs its own filters.
     "Issue": _f("title_en", "detail_en", "proof"),
     "FileInfo": _f("sha256"),
+    # Hundreds of chart points; the services summarise them.
+    "ResponseTimes": _f("points", "total_points"),
+    "ResponsePoint": _f("service", "t", "wait_ms", "stream_id", "frame"),
     "IssueProof": _f("filter", "frames", "first_frame", "last_frame", "partial", "command"),
 }
 

@@ -45,6 +45,13 @@ API_TOKENS: List[str] = [
     for token in os.environ.get("API_TOKENS", "").split(",")
     if token.strip()
 ]
+# One-time login codes (app/login_link.py): the start scripts open the browser
+# with one, and the web app exchanges it for the first token of API_TOKENS.
+LOGIN_LINK_DIR = os.environ.get(
+    "LOGIN_LINK_DIR",
+    os.path.join(tempfile.gettempdir(), "pcapanalyzer", "login"),
+)
+LOGIN_LINK_TTL_S = _int_env("LOGIN_LINK_TTL_S", 300)
 API_MAX_REQUESTS_PER_MINUTE = _int_env("API_MAX_REQUESTS_PER_MINUTE", 30)
 API_MAX_JOBS_PER_TOKEN = _int_env("API_MAX_JOBS_PER_TOKEN", 2)
 # Abuse/cost guards (0 disables a limit). The IP limit runs before auth so
@@ -288,6 +295,26 @@ ROUTING_LOOP_WINDOW_S = float(os.environ.get("ROUTING_LOOP_WINDOW_S", 2.0))
 ROUTING_LOOP_TRACK = _int_env("ROUTING_LOOP_TRACK", 4096)  # recent packet identities
 ROUTING_LOOP_MIN_COPIES = _int_env("ROUTING_LOOP_MIN_COPIES", 3)  # copies, each with lower TTL
 ROUTING_LOOP_CRIT_PACKETS = _int_env("ROUTING_LOOP_CRIT_PACKETS", 20)  # looping packets -> critical
+# Response time of any TCP service (analysis/turns.py). Provisional.
+TURN_SLOW_S = float(os.environ.get("TURN_SLOW_S", 1.0))  # server share of a slow answer
+TURN_MIN_SLOW = _int_env("TURN_MIN_SLOW", 3)
+TURN_MIN_SLOW_SHARE = float(os.environ.get("TURN_MIN_SLOW_SHARE", 0.3))
+TURN_LONG_POLL_S = float(os.environ.get("TURN_LONG_POLL_S", 20))  # longer: waiting for news
+TURN_MAX_WAIT_S = float(os.environ.get("TURN_MAX_WAIT_S", 300))
+TURN_UNPROMPTED_S = float(os.environ.get("TURN_UNPROMPTED_S", 1.0))
+TURN_MAX_UNPROMPTED_SHARE = float(os.environ.get("TURN_MAX_UNPROMPTED_SHARE", 0.2))
+TURN_BUSY_S = float(os.environ.get("TURN_BUSY_S", 0.05))  # an answer still arriving
+MAX_TURN_SERVICES = _int_env("MAX_TURN_SERVICES", 2000)
+MAX_TURN_SAMPLES = _int_env("MAX_TURN_SAMPLES", 100000)
+MAX_TURN_ROWS = _int_env("MAX_TURN_ROWS", 20)
+MAX_TURN_POINTS = _int_env("MAX_TURN_POINTS", 1500)
+
+# "Ruled out" list (analysis/ruled_out.py): traffic needed before saying it is fine.
+RULED_OUT_MIN_PACKETS = _int_env("RULED_OUT_MIN_PACKETS", 100)
+RULED_OUT_LOSS_PCT = float(os.environ.get("RULED_OUT_LOSS_PCT", 0.5))
+RULED_OUT_MIN_ANSWERS = _int_env("RULED_OUT_MIN_ANSWERS", 5)
+RULED_OUT_MTU_BYTES = _int_env("RULED_OUT_MTU_BYTES", 100000)
+
 # Network or server? (analysis/response_split.py)
 MAX_NETAPP_SERVERS = _int_env("MAX_NETAPP_SERVERS", 500)
 MAX_NETAPP_SAMPLES = _int_env("MAX_NETAPP_SAMPLES", 2000)   # per server and protocol
@@ -309,6 +336,28 @@ TCP_OUT_OF_ORDER_MIN = _int_env("TCP_OUT_OF_ORDER_MIN", 5)   # reordered segment
 TCP_LOST_SEGMENT_MIN = _int_env("TCP_LOST_SEGMENT_MIN", 1)   # "previous segment not captured"
 TCP_WINDOW_FULL_MIN = _int_env("TCP_WINDOW_FULL_MIN", 3)     # sender filled the receive window
 TCP_RESET_MIN_CONVS = _int_env("TCP_RESET_MIN_CONVS", 3)     # conversations reset after being established
+# TCP options missing in the handshake (detectors/tcp_options.py). Without window
+# scaling a direction carries at most 64 KB per round trip; it is worth a
+# warning when that ceiling is low and the conversation moves real data.
+TCPOPT_CEILING_MBPS = float(os.environ.get("TCPOPT_CEILING_MBPS", 20.0))
+TCPOPT_MIN_BYTES = _int_env("TCPOPT_MIN_BYTES", 500_000)
+# Without SACK a loss costs more: only reported when there are retransmissions.
+TCPOPT_SACK_MIN_RETRANS = _int_env("TCPOPT_SACK_MIN_RETRANS", 5)
+# Time lost between packets (analysis/pauses.py). Provisional: synthetic captures.
+IDLE_CUT_MIN_S = float(os.environ.get("IDLE_CUT_MIN_S", 60.0))  # silence that counts as idle
+IDLE_CUT_RESET_WINDOW_S = float(os.environ.get("IDLE_CUT_RESET_WINDOW_S", 5.0))
+IDLE_CUT_MIN_UNANSWERED = _int_env("IDLE_CUT_MIN_UNANSWERED", 3)  # segments with no answer at all
+DELACK_MIN_S = float(os.environ.get("DELACK_MIN_S", 0.1))  # ACK wait beyond the round trip
+DELACK_MAX_S = float(os.environ.get("DELACK_MAX_S", 0.55))
+DELACK_RELEASE_S = float(os.environ.get("DELACK_RELEASE_S", 0.005))  # data right after the ACK
+DELACK_MIN_STALLS = _int_env("DELACK_MIN_STALLS", 5)
+OUTAGE_MIN_S = float(os.environ.get("OUTAGE_MIN_S", 2.0))
+OUTAGE_MIN_COUNT = max(3, _int_env("OUTAGE_MIN_COUNT", 3))
+OUTAGE_MAX_JITTER = float(os.environ.get("OUTAGE_MAX_JITTER", 0.1))  # deviation / period
+OUTAGE_MIN_BUSY_SHARE = float(os.environ.get("OUTAGE_MIN_BUSY_SHARE", 0.7))
+OUTAGE_MIN_MISSING_PACKETS = _int_env("OUTAGE_MIN_MISSING_PACKETS", 50)
+OUTAGE_MIN_CONVS = _int_env("OUTAGE_MIN_CONVS", 2)
+MAX_OUTAGE_GAPS = _int_env("MAX_OUTAGE_GAPS", 1000)
 # SYN never answered (no SYN-ACK, no RST): silent drop. A conversation counts
 # once its SYN was retried, or once the capture went on this long after it
 # (a SYN in the last moments of a capture proves nothing).
@@ -411,6 +460,10 @@ WINAUTH_SPN_MIN = _int_env("WINAUTH_SPN_MIN", 3)
 PACKET_QUERY_MAX_ROWS = _int_env("PACKET_QUERY_MAX_ROWS", 1000)
 PACKET_QUERY_WORKERS = _int_env("PACKET_QUERY_WORKERS", 2)  # concurrent tshark runs
 PACKET_QUERY_TIMEOUT_S = _int_env("PACKET_QUERY_TIMEOUT_S", 60)
+# Zoom of the traffic chart (analysis/traffic_zoom.py)
+TRAFFIC_ZOOM_BUCKETS = _int_env("TRAFFIC_ZOOM_BUCKETS", 240)
+TRAFFIC_ZOOM_MAX_PACKETS = _int_env("TRAFFIC_ZOOM_MAX_PACKETS", 500000)
+TRAFFIC_ZOOM_MIN_S = float(os.environ.get("TRAFFIC_ZOOM_MIN_S", 0.001))  # narrowest window
 # TCP graph of one conversation (analysis/stream_graph.py)
 TCPGRAPH_MAX_PACKETS = _int_env("TCPGRAPH_MAX_PACKETS", 200000)
 TCPGRAPH_BUCKETS = _int_env("TCPGRAPH_BUCKETS", 200)

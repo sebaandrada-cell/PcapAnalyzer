@@ -31,3 +31,8 @@ jobs:
 
       - name: Run the bundle like a buyer (start.sh + docker compose)
         run: scripts/verify-bundle.sh release/pcapanalyzer-ci.tar.gz
+
+      # The images are cached by the step above. The Windows script runs here
+      # with PowerShell 7 because the Windows runners have no Linux containers.
+      - name: Same checks starting with the Windows script (start.ps1)
+        run: VERIFY_START="pwsh -NoProfile -File start.ps1" scripts/verify-bundle.sh release/pcapanalyzer-ci.zip
