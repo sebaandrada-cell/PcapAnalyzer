@@ -1582,6 +1582,38 @@ button.link {
   border-color: var(--border);
   color: var(--ink-secondary);
 }
+.mark-outcome {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin: 0 4px 0 2px;
+}
+.mark-outcome.failed {
+  color: var(--status-critical);
+  font-weight: 600;
+}
+.evidence-check {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.evidence-check.low {
+  border-color: var(--status-critical);
+}
+.evidence-check p,
+.evidence-check ul {
+  margin: 0;
+}
+.evidence-check ul {
+  padding-left: 18px;
+  margin-top: 4px;
+}
+.evidence-check .evidence-check-scope {
+  margin-top: 6px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
 .turn-note {
   font-size: 12px;
   color: var(--warning-fg);

@@ -1,4 +1,5 @@
 // Types mirroring backend/app/models.py — the API contract.
+import type { EvidenceCheck } from './evidence'
 import { SseParser } from './sse'
 import { supabaseClient } from './supabase'
 import { getFormatLang } from './format'
@@ -674,6 +675,8 @@ export interface ChatHandlers {
   onToolEnd(d: { name: string; ms: number; is_error: boolean; truncated: boolean }): void
   onText(delta: string): void
   onUsage(d: Record<string, number>): void
+  onChecking(): void
+  onChecked(d: EvidenceCheck): void
   onDone(d: { stop_reason: string; limited: boolean; demo?: boolean }): void
   onError(d: { code: string; message: string }): void
 }
@@ -733,6 +736,12 @@ export async function chatStream(
         break
       case 'usage':
         handlers.onUsage(d as Record<string, number>)
+        break
+      case 'checking':
+        handlers.onChecking()
+        break
+      case 'checked':
+        handlers.onChecked(data as EvidenceCheck)
         break
       case 'done':
         handlers.onDone(d as { stop_reason: string; limited: boolean; demo?: boolean })

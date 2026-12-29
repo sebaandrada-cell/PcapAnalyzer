@@ -124,6 +124,9 @@ TOOL_MAX_OUTPUT_BYTES = _int_env("TOOL_MAX_OUTPUT_BYTES", 65536)
 AGENT_MAX_TOOL_CALLS = _int_env("AGENT_MAX_TOOL_CALLS", 25)
 AGENT_MAX_MODEL_CALLS = _int_env("AGENT_MAX_MODEL_CALLS", 20)
 AGENT_TASK_BUDGET_TOKENS = _int_env("AGENT_TASK_BUDGET_TOKENS", 60_000)
+# After each answer, the packets and filters it cites are run on the capture.
+AGENT_CHECK_TIMEOUT_S = _int_env("AGENT_CHECK_TIMEOUT_S", 45)
+AGENT_CHECK_MAX_MARKS = _int_env("AGENT_CHECK_MAX_MARKS", 60)
 AGENT_WORKERS = _int_env("AGENT_WORKERS", 2)
 AGENT_EFFORT = os.environ.get("AGENT_EFFORT", "high").strip().lower()
 if AGENT_EFFORT not in {"low", "medium", "high", "xhigh", "max"}:

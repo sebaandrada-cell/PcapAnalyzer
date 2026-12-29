@@ -6,6 +6,7 @@ import { BUY_URL, GITHUB_URL } from '../demo'
 import { initialState, reduce, type Turn } from '../investigationState'
 import { estimateCostUsd } from '../pricing'
 import { useSettings } from '../settings'
+import EvidenceCheckNote from './EvidenceCheckNote'
 import EvidenceText from './EvidenceText'
 import SessionBar from './SessionBar'
 
@@ -92,6 +93,8 @@ export default function InvestigationPanel({
                 cache_write_1h_tokens: u.cache_write_1h_tokens ?? 0,
               },
             }),
+          onChecking: () => dispatch({ type: 'checking' }),
+          onChecked: (check) => dispatch({ type: 'checked', check }),
           onDone: (d) => {
             dispatch({ type: 'done', limited: d.limited })
             if (question === null) onReportText(reportRef.current)
@@ -208,10 +211,12 @@ export default function InvestigationPanel({
           </details>
         )}
         {turn.text ? (
-          <EvidenceText text={turn.text} knownProtocols={knownProtocols} onShowPackets={onShowPackets} onSelectPacket={onSelectPacket} />
+          <EvidenceText text={turn.text} check={turn.check} knownProtocols={knownProtocols} onShowPackets={onShowPackets} onSelectPacket={onSelectPacket} />
         ) : (
           turn.streaming && turn.steps.length === 0 && <p className="steps">{t('investigation.thinking')}</p>
         )}
+        {turn.checking && <p className="steps" role="status">{t('investigation.check.running')}</p>}
+        {turn.check && <EvidenceCheckNote check={turn.check} />}
         {turn.limited && <p className="turn-note">{t('investigation.limited')}</p>}
         {turn.error && <p className="turn-error">{turn.error.message}</p>}
         {turn.interrupted && (
