@@ -26,8 +26,8 @@ export const SECTION_TARGET: Record<SectionKey, string> = {
 
 /** Sections that render for this result; empty sections are left out of the menu. */
 export function navSections(result: AnalysisResult, hasReference: boolean): NavSection[] {
-  // Page order, except that the problems come right after the summary: they
-  // are what most people open the report for.
+  // Page order. The problems come right after the summary: they are what most
+  // people open the report for.
   const keys: SectionKey[] = ['summary', 'issues']
   if (hasReference) keys.push('compare')
   if ((result.capture_quality?.notes.length ?? 0) > 0) keys.push('quality')

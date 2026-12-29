@@ -7,13 +7,15 @@
   --surface: #fcfcfb;
   --ink: #0b0b0b;
   --ink-secondary: #52514e;
-  --ink-muted: #898781;
+  --ink-muted: #6c6a64; /* 4.5:1 or more on --page, --surface and --wash */
   --grid: #e1e0d9;
   --border: rgba(11, 11, 11, 0.1);
   --overlay: rgba(11, 11, 11, 0.4);
 
   --accent: #1c5cab;
   --on-accent: #ffffff;
+  --accent-ink: #1c5cab; /* accent as text on a tinted fill */
+  --on-critical: #ffffff;
   --wash: #f0efec; /* subtle gray fill */
   --accent-wash: #eef2f8; /* light blue fill */
 
@@ -28,6 +30,7 @@
   --status-critical: #d03b3b;
   --status-warning: #fab219;
   --critical-bg: #fdeeee;
+  --critical-fg: #b32b2b; /* text on --critical-bg */
   --warning-bg: #fdf3dc;
   --warning-fg: #8a5b00;
   --info-bg: #eef2f8;
@@ -40,13 +43,15 @@
   --surface: #1a1a19;
   --ink: #ffffff;
   --ink-secondary: #c3c2b7;
-  --ink-muted: #898781;
+  --ink-muted: #9b9992;
   --grid: #2c2c2a;
   --border: rgba(255, 255, 255, 0.12);
   --overlay: rgba(0, 0, 0, 0.6);
 
   --accent: #3987e5;
-  --on-accent: #ffffff;
+  --on-accent: #0b0b0b;
+  --accent-ink: #6aa6f0;
+  --on-critical: #0b0b0b;
   --wash: #232322;
   --accent-wash: #17293b;
 
@@ -61,6 +66,7 @@
   --status-critical: #e66767;
   --status-warning: #fab219;
   --critical-bg: #3a1f1f;
+  --critical-fg: #f08a8a;
   --warning-bg: #33290f;
   --warning-fg: #e0b050;
   --info-bg: #16273a;
@@ -150,7 +156,7 @@ button.primary {
   color: var(--ink);
 }
 .token-state {
-  color: var(--status-warning);
+  color: var(--warning-fg);
 }
 .token-state.ready {
   color: var(--ok-fg);
@@ -362,9 +368,7 @@ button.primary {
   color: var(--accent);
   font-size: 12px;
 }
-.osi-coverage {
-  margin-bottom: 20px;
-}
+
 .osi-layers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -438,7 +442,7 @@ button.link {
 }
 .metric.alert .label,
 .metric.alert .value {
-  color: var(--status-critical);
+  color: var(--critical-fg);
 }
 
 /* ---- Two-column row ---- */
@@ -661,7 +665,7 @@ button.link {
 }
 .badge.critical {
   background: var(--critical-bg);
-  color: var(--status-critical);
+  color: var(--critical-fg);
 }
 .badge.warning {
   background: var(--warning-bg);
@@ -669,7 +673,7 @@ button.link {
 }
 .badge.info {
   background: var(--info-bg);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .issue .title {
   font-weight: 700;
@@ -749,10 +753,24 @@ button.link {
 .upload-error {
   margin-top: 16px;
   background: var(--critical-bg);
-  color: var(--status-critical);
+  color: var(--critical-fg);
   border-radius: 8px;
   padding: 10px 14px;
   text-align: left;
+}
+.dropzone-button {
+  margin: 14px 0 4px;
+}
+.upload-progress {
+  width: min(260px, 80%);
+  margin: 14px 0 2px;
+  accent-color: var(--accent);
+}
+.upload-group {
+  margin: 32px 0 -12px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--ink-secondary);
 }
 .upload-actions {
   margin-top: 16px;
@@ -950,7 +968,7 @@ button.link {
   background: var(--accent-wash);
 }
 .ruled-out {
-  margin-top: 20px;
+  margin-bottom: 20px;
 }
 .ruled-out ul {
   list-style: none;
@@ -1124,7 +1142,7 @@ button.link {
 .demo-signin,
 .demo-link,
 .demo-link-inline {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .demo-link-inline {
   white-space: nowrap;
@@ -1902,7 +1920,7 @@ h3.compare-section {
 }
 .nav-count.critical {
   background: var(--status-critical);
-  color: #fff;
+  color: var(--on-critical);
 }
 .nav-count.warning {
   background: var(--warning-bg);
@@ -2232,6 +2250,7 @@ h3.compare-section {
 }
 
 /* Firewall CLI output explainer (FirewallOutput.tsx). */
+.osi-coverage,
 .fw-dashboard .capture-guide {
   margin-top: 16px;
 }
@@ -2707,11 +2726,17 @@ h3.compare-section {
 .map-scroll {
   overflow-x: auto;
 }
+.map-card,
+.issues-card {
+  margin-bottom: 20px;
+}
 .map-svg {
   display: block;
   width: 100%;
-  min-width: 640px;
   height: auto;
+}
+.map-svg:not(.compact) {
+  min-width: 640px;
 }
 .map-link {
   fill: none;
@@ -2862,4 +2887,57 @@ body.presenting .issue-more {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
+}
+
+/* Phone: the menu scrolls sideways; the fade says that there is more. */
+@media (max-width: 640px) {
+  .section-nav ul {
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 24px;
+    scrollbar-width: none;
+  }
+}
+
+/* The tools wrap to a second line on phones; keep them clear of the hint. */
+.issues-head + .card-sub,
+.issues-head + .export-error {
+  margin-top: 6px;
+}
+/* Same width for every severity, so the titles line up. */
+.issue > .badge {
+  min-width: 62px;
+  box-sizing: border-box;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  /* The badge goes above the title: the text gets the full width. */
+  .issue {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .issue > .badge {
+    align-self: flex-start;
+  }
+}
+@media (max-width: 640px) {
+  /* Three counters in one row and the problems card below, full width. */
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .metric {
+    padding: 12px;
+  }
+  .metric .label {
+    font-size: 12px;
+  }
+  .metric .value {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+  .metric.alert,
+  .metrics > :last-child {
+    grid-column: 1 / -1;
+  }
 }

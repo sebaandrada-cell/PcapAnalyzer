@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { API_BASE } from '../api'
+import { API_TOKEN_INPUT_ID } from './apiTokenField'
 import { useSettings } from '../settings'
 import CaptureGuide from './CaptureGuide'
 import DecodeAsRules from './DecodeAsRules'
@@ -21,7 +22,7 @@ interface HealthTshark {
 interface HealthResponse {
   tshark?: HealthTshark
   max_upload_mb?: number
-  auth?: { enabled: boolean }
+  auth?: { enabled: boolean; mode?: string }
 }
 
 interface Props {
@@ -35,11 +36,13 @@ interface Props {
 }
 
 export default function UploadScreen({ analyzing, error, onFile, symptom = null, onSymptom, onOpenSaved }: Props) {
-  const { t } = useSettings()
+  const { t, apiToken } = useSettings()
   const inputRef = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
   const [tsharkHint, setTsharkHint] = useState<string | null>(null)
   const [authHint, setAuthHint] = useState(false)
+  const [tokenMode, setTokenMode] = useState(false)
+  const [tokenAsked, setTokenAsked] = useState(false)
   const [maxUploadMB, setMaxUploadMB] = useState(200)
   const [drafts, setDrafts] = useState<DecodeRuleDraft[]>([{ ...EMPTY_DRAFT }])
   const { rules, problems } = useMemo(() => collectRules(drafts), [drafts])
@@ -56,27 +59,39 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
         if (h.tshark && !h.tshark.available) setTsharkHint(h.tshark.install_hint)
         if (h.max_upload_mb) setMaxUploadMB(h.max_upload_mb)
         setAuthHint(h.auth?.enabled === false)
+        setTokenMode(h.auth?.enabled === true && h.auth.mode === 'token')
       })
       .catch(() => {
         setTsharkHint(t('upload.backendError'))
       })
   }, [t])
 
+  // Without the token every request is refused: say where to find it before
+  // uploading anything, and take the user to the field.
+  const submit = useCallback((file: File) => {
+    if (tokenMode && !apiToken) {
+      setTokenAsked(true)
+      document.getElementById(API_TOKEN_INPUT_ID)?.focus()
+      return
+    }
+    onFile(file, rules, keylog)
+  }, [tokenMode, apiToken, onFile, rules, keylog])
+
   const handleDrop = useCallback(
     (event: React.DragEvent) => {
       event.preventDefault()
       setDrag(false)
       const file = event.dataTransfer.files[0]
-      if (file && !analyzing) onFile(file, rules, keylog)
+      if (file && !analyzing) submit(file)
     },
-    [analyzing, onFile, rules, keylog],
+    [analyzing, submit],
   )
 
   const loadSample = useCallback(async () => {
     const response = await fetch('/sample.pcap')
     const blob = await response.blob()
-    onFile(new File([blob], 'sample.pcap', { type: 'application/octet-stream' }), rules, keylog)
-  }, [onFile, rules, keylog])
+    submit(new File([blob], 'sample.pcap', { type: 'application/octet-stream' }))
+  }, [submit])
 
   return (
     <div className="upload-wrap">
@@ -96,8 +111,20 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
         onDrop={handleDrop}
         aria-disabled={analyzing}
       >
-        <div className="big">{analyzing ? t('upload.analyzing') : t('upload.drop')}</div>
-        <div className="hint">        {t('upload.hint', { max: maxUploadMB })}</div>
+        <div className="big" role="status">{analyzing ? t('upload.analyzing') : t('upload.drop')}</div>
+        {analyzing ? (
+          <>
+            <progress className="upload-progress" aria-label={t('upload.analyzing')} />
+            <div className="hint">{t('upload.analyzingHint')}</div>
+          </>
+        ) : (
+          <>
+            {/* The click bubbles up to the drop zone, which opens the picker: this
+                button is what makes choosing a file possible with the keyboard. */}
+            <button type="button" className="primary dropzone-button">{t('upload.choose')}</button>
+            <div className="hint">{t('upload.hint', { max: maxUploadMB })}</div>
+          </>
+        )}
         <input
           ref={inputRef}
           type="file"
@@ -106,7 +133,7 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
           hidden
           onChange={(event) => {
             const file = event.target.files?.[0]
-            if (file) onFile(file, rules, keylog)
+            if (file) submit(file)
             event.target.value = ''
           }}
         />
@@ -118,13 +145,20 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
         </button>
       </div>
 
-      {error && <div className="upload-error">{error}</div>}
+      {tokenAsked && !apiToken && (
+        <div className="upload-error" role="alert">{t('upload.tokenNeeded')}</div>
+      )}
+      {error && <div className="upload-error" role="alert">{error}</div>}
       {tsharkHint && <div className="tshark-warn">{tsharkHint}</div>}
       {authHint && <div className="upload-error">{t('upload.authNotConfigured')}</div>}
+
+      <h2 className="upload-group">{t('upload.groupOptions')}</h2>
 
       <TlsKeylogPicker keylog={keylog} disabled={analyzing} onChange={setKeylog} />
 
       <DecodeAsRules drafts={drafts} problems={problems} disabled={analyzing} onChange={setDrafts} />
+
+      <h2 className="upload-group">{t('upload.groupTools')}</h2>
 
       {onOpenSaved && <SavedCases onOpen={onOpenSaved} />}
 

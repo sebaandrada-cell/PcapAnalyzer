@@ -194,6 +194,7 @@ export default function FirewallOutput({ onAnalyze }: { onAnalyze?: (file: File)
         className="fw-textarea"
         value={text}
         onChange={(event) => setText(event.target.value)}
+        aria-label={t('fwOutput.summary')}
         placeholder={t('fwOutput.placeholder')}
         spellCheck={false}
         rows={8}

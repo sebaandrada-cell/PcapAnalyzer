@@ -6,6 +6,7 @@ import { compileFilter } from './displayFilter.ts'
 export type Inline =
   | { kind: 'text'; text: string }
   | { kind: 'bold'; text: string }
+  | { kind: 'em'; text: string }
   | { kind: 'code'; text: string }
   | { kind: 'pkt'; from: number; to: number }
   | { kind: 'filter'; filter: string }
@@ -18,9 +19,11 @@ export type Block =
   | { kind: 'code'; text: string }
 
 const PKT_RE = /^\[\[pkt:\s*(\d+)(?:\s*[-–]\s*(\d+))?\s*\]\]/
+/** Only the `_(note)_` form: a lone underscore is common in field and host names. */
+const NOTE_RE = /^_(\([^)]*\))_/
 const FILTER_RE = /^\[\[(filter|none):\s*([^\]]+?)\s*\]\]/
 
-/** Split a line into text, **bold**, `code` and evidence marks; malformed marks stay text. */
+/** Split a line into text, **bold**, _(notes)_, `code` and evidence marks; malformed marks stay text. */
 export function parseInline(text: string): Inline[] {
   const out: Inline[] = []
   let buffer = ''
@@ -46,6 +49,15 @@ export function parseInline(text: string): Inline[] {
         flush()
         out.push({ kind: filter[1] as 'filter' | 'none', filter: filter[2].trim() })
         i += filter[0].length
+        continue
+      }
+    }
+    if (rest.startsWith('_(')) {
+      const note = NOTE_RE.exec(rest)
+      if (note) {
+        flush()
+        out.push({ kind: 'em', text: note[1] })
+        i += note[0].length
         continue
       }
     }

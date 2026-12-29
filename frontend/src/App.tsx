@@ -247,17 +247,6 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         <div id={SECTION_TARGET.quality} className="nav-target" tabIndex={-1}>
           <CaptureQuality quality={result.capture_quality} />
         </div>
-        <div id={SECTION_TARGET.investigation} className="nav-target" tabIndex={-1}>
-        <InvestigationPanel
-          result={result}
-          demo={Boolean(demo)}
-          demoText={demo?.investigation?.[lang] ?? demo?.diagnosis[lang]}
-          onShowPackets={showPackets}
-          onSelectPacket={(n) => showPackets(`frame.number == ${n}`)}
-          onReportText={setReportText}
-          onSessionDeleted={() => resetAll(true)}
-        />
-        </div>
       </div>
       <div id={SECTION_TARGET.summary} className="nav-target" tabIndex={-1}>
         <MetricCards result={result} onGoToIssues={goToIssues} />
@@ -269,6 +258,35 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           })}
         </div>
       )}
+      {/* The findings come before everything else: they are what the report is opened for. */}
+      <div id={SECTION_TARGET.issues} className="nav-target" tabIndex={-1}>
+        <IssuesList
+          issues={result.issues}
+          highlightedIds={highlighted}
+          onSelect={handleIssueSelect}
+          onShowPackets={showPackets}
+          severityRequest={severityRequest}
+          captureName={result.file.name}
+          symptom={symptom}
+          onClearSymptom={() => setSymptom(null)}
+          presentation={presenting}
+        />
+        <RuledOut checks={result.ruled_out} />
+      </div>
+      <div hidden={presenting}>
+        <div id={SECTION_TARGET.investigation} className="nav-target" tabIndex={-1}>
+        <InvestigationPanel
+          result={result}
+          demo={Boolean(demo)}
+          demoText={demo?.investigation?.[lang] ?? demo?.diagnosis[lang]}
+          onShowPackets={showPackets}
+          onSelectPacket={(n) => showPackets(`frame.number == ${n}`)}
+          onReportText={setReportText}
+          onSessionDeleted={() => resetAll(true)}
+        />
+        </div>
+        <TicketText result={result} symptom={symptom} />
+      </div>
       <NetworkMapCard result={result} />
       <div className="columns" hidden={presenting}>
         <ProtocolBars protocols={result.protocols} />
@@ -282,7 +300,6 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       <div hidden={presenting}>
         <CaptureProperties result={result} />
         <NetworkLocation location={result.network_location} />
-        <OsiCoverage />
         <ResponseTimes times={result.response_times} duration={result.summary.duration_seconds} onShowPackets={showPackets} />
         <ResponseSplit rows={result.response_split} />
         <ServiceResponseTimes rows={result.service_response_times} />
@@ -310,27 +327,11 @@ function Dashboard({ demo }: { demo?: DemoData }) {
           <TlsSessions sessions={result.tls_sessions} />
         </div>
       </div>
-      <div id={SECTION_TARGET.issues} className="nav-target" tabIndex={-1}>
-        <IssuesList
-          issues={result.issues}
-          highlightedIds={highlighted}
-          onSelect={handleIssueSelect}
-          onShowPackets={showPackets}
-          severityRequest={severityRequest}
-          captureName={result.file.name}
-          symptom={symptom}
-          onClearSymptom={() => setSymptom(null)}
-          presentation={presenting}
-        />
-        <RuledOut checks={result.ruled_out} />
-        <div hidden={presenting}>
-          <TicketText result={result} symptom={symptom} />
-        </div>
-      </div>
       <div hidden={presenting}>
         <TimelinePanel result={result} entries={logEntries}
           onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
         {!demo && <CasePanel result={result} onCompareBaseline={compareBaseline} />}
+        <OsiCoverage />
         <div className="fw-dashboard">
           <TwoPoints currentFile={demo ? null : captureFile} />
           <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })}

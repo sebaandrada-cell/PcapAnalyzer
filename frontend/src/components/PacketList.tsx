@@ -424,7 +424,7 @@ export default function PacketList({
         </p>
       )}
       <details className="filter-help">
-        <summary>?</summary>
+        <summary>{t('packets.filterHelpTitle')}</summary>
         <p>{t('packets.filterHelp', { fields: FILTER_FIELDS.join(', ') })}</p>
       </details>
 

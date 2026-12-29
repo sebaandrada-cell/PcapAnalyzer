@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { DEMO_ONLY } from '../demo'
+import { API_TOKEN_INPUT_ID } from './apiTokenField'
 import { useSettings } from '../settings'
 import { isSupabaseConfigured, supabaseClient } from '../supabase'
 
@@ -50,6 +51,7 @@ export default function SettingsBar() {
         <label className="api-token">
           <span>{t('settings.apiToken')}</span>
           <input
+            id={API_TOKEN_INPUT_ID}
             aria-label={t('settings.apiToken')}
             autoComplete="off"
             type="password"

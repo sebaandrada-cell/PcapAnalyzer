@@ -107,6 +107,10 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
   const families = categoryCounts(issues)
   const filteredIssues = filterIssues(issues, { severity, category })
   const shown = symptom ? sortForSymptom(filteredIssues, symptom) : filteredIssues
+  // Only the first finding starts with its guide open; with all of them open the
+  // list was several screens long and could not be scanned. Taken before the
+  // filters, so filtering does not close what the reader opened.
+  const firstId = (symptom ? sortForSymptom(issues, symptom) : issues)[0]?.id
   const filtered = severity !== null || category !== null
 
   // A click on the row opens the conversation, unless it landed on a control inside it.
@@ -231,7 +235,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
           {shown.length === 0 && <p style={{ color: 'var(--ink-secondary)' }}>{t('issues.noMatch')}</p>}
         </>
       )}
-      {shown.map((issue, position) => {
+      {shown.map((issue) => {
         const clickable = issueStreamId(issue) !== null
         const highlighted = highlightedIds?.has(issue.id) ?? false
         // The packet list understands a small set of fields; the filter to take
@@ -276,8 +280,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
                   </button>
                 )}
               </div>
-              <details className="issue-more" key={`steps-${view}`} 
-                open={view === 'guided' && (issue.severity === 'critical' || position === 0)}>
+              <details className="issue-more" key={`steps-${view}`} open={view === 'guided' && (presentation || highlighted || issue.id === firstId)}>
                 <summary>{t('issues.stepsTitle')}</summary>
                 <dl className="issue-next">
                   <div>

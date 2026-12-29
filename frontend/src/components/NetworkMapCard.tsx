@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AnalysisResult } from '../api'
 import { formatBytes } from '../format'
 import { buildNetworkMap, type MapPeer } from '../networkMap'
@@ -8,12 +8,25 @@ interface Props {
   result: AnalysisResult
 }
 
-const W = 900
 const ROW = 46
-const HOST_X = 110
 const SWITCH_X = 300
 const GATEWAY_X = 480
-const PEER_X = 700
+const WIDE = { width: 900, hostX: 110, peerX: 700, bend: 110 }
+// On a phone the wide drawing leaves the peers, the part that matters, out of
+// sight to the right. Only when nothing stands between the host and its peers.
+const NARROW = { width: 360, hostX: 74, peerX: 196, bend: 30 }
+const NARROW_QUERY = '(max-width: 640px)'
+
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches)
+  useEffect(() => {
+    const query = window.matchMedia(NARROW_QUERY)
+    const onChange = () => setNarrow(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+  return narrow
+}
 
 const short = (text: string, max = 26) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
@@ -21,6 +34,7 @@ const short = (text: string, max = 26) => (text.length > max ? `${text.slice(0, 
 export default function NetworkMapCard({ result }: Props) {
   const { t, lang } = useSettings()
   const map = useMemo(() => buildNetworkMap(result), [result])
+  const narrow = useNarrow()
   const [focus, setFocus] = useState<string | null>(null)
   if (!map || map.peers.length === 0) return null
 
@@ -28,6 +42,8 @@ export default function NetworkMapCard({ result }: Props) {
   const external = map.peers.filter((p) => !p.internal)
   // Internal peers first (they hang from the LAN), external ones below (behind the gateway).
   const ordered = [...internal, ...external]
+  const compact = narrow && !map.switchPort && !(map.gateway && external.length > 0)
+  const { width: W, hostX: HOST_X, peerX: PEER_X, bend } = compact ? NARROW : WIDE
   const height = Math.max(ordered.length * ROW + 50, 190)
   const midY = height / 2
   const peerY = (index: number) => 40 + index * ROW
@@ -50,7 +66,7 @@ export default function NetworkMapCard({ result }: Props) {
       <h2 id="map-title" className="card-title">{t('map.title')}</h2>
       <p className="card-sub">{t('map.intro')}</p>
       <div className="map-scroll">
-        <svg className="map-svg" viewBox={`0 0 ${W} ${height}`} role="img" aria-label={t('map.aria', { count: map.peers.length })}>
+        <svg className={`map-svg${compact ? ' compact' : ''}`} viewBox={`0 0 ${W} ${height}`} role="img" aria-label={t('map.aria', { count: map.peers.length })}>
           {/* host → switch → gateway backbone */}
           {map.switchPort && <line className="map-link" x1={HOST_X} y1={midY} x2={SWITCH_X} y2={midY} />}
           {map.gateway && external.length > 0 && (
@@ -63,7 +79,7 @@ export default function NetworkMapCard({ result }: Props) {
             return (
               <g key={peer.ip} onMouseEnter={() => setFocus(peer.ip)} onMouseLeave={() => setFocus(null)}>
                 <path className={linkClass(peer)}
-                  d={`M${fromX},${fromY} C${fromX + 110},${fromY} ${PEER_X - 110},${y} ${PEER_X - 8},${y}`} />
+                  d={`M${fromX},${fromY} C${fromX + bend},${fromY} ${PEER_X - bend},${y} ${PEER_X - 8},${y}`} />
                 <circle className={`map-node peer${peer.severity ? ` sev-${peer.severity}` : ''}`} cx={PEER_X} cy={y} r={7} />
                 <text className="map-label" x={PEER_X + 14} y={y - 2}>{short(peer.name ?? peer.ip)}</text>
                 <text className="map-sub" x={PEER_X + 14} y={y + 12}>
