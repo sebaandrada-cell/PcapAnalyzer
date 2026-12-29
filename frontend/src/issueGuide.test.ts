@@ -9,8 +9,10 @@ import {
   GUIDES,
   GUIDE_STEPS,
   categoryCounts,
+  commonTitle,
   evidenceRows,
   filterIssues,
+  groupIssues,
   issueCategory,
   issueGuide,
   severityCounts,
@@ -151,6 +153,42 @@ test('confirm and discard read as the end of a sentence', () => {
         assert.match(text, /^[^A-ZÁÉÍÓÚ«].*\.$|^(UDP|ARP) .*\.$/, `${guide}: ${text}`)
       }
       assert.match(step.test, /\.$/, guide)
+    }
+  }
+})
+
+test('repeated findings form one group, placed where the first one was', () => {
+  const groups = groupIssues([
+    issue('a', 'dns_slow', 'warning'),
+    issue('b', 'tcp_retransmissions', 'warning'),
+    issue('c', 'dns_slow', 'critical'),
+    issue('d', 'tls_alert', 'info'),
+  ])
+  assert.deepEqual(groups.map((g) => [g.type, g.severity, g.issues.map((i) => i.id)]), [
+    ['dns_slow', 'critical', ['a', 'c']],
+    ['tcp_retransmissions', 'warning', ['b']],
+    ['tls_alert', 'info', ['d']],
+  ])
+  assert.deepEqual(groupIssues([]), [])
+})
+
+test('the group title keeps what the titles share and drops the values', () => {
+  const same = (...titles: string[]) => commonTitle(titles)
+  assert.equal(same('Retransmisiones TCP elevadas (22.2%)', 'Retransmisiones TCP elevadas (42.9%)'), 'Retransmisiones TCP elevadas')
+  assert.equal(same('DNS SERVFAIL del servidor 10.0.0.1 (3)', 'DNS SERVFAIL del servidor 10.0.0.2 (1)'), 'DNS SERVFAIL')
+  assert.equal(same('Slow TCP handshakes to 10.0.0.1:443 (3, up to 90 ms)', 'Slow TCP handshakes to 10.0.0.2:80 (4, up to 80 ms)'), 'Slow TCP handshakes')
+  assert.equal(same('Audio y vídeo de Teams bloqueados por UDP', 'Audio y vídeo de Zoom bloqueados por UDP'), 'Audio y vídeo bloqueados por UDP')
+  assert.equal(same('10.0.0.1:80 tarda en responder', '10.0.0.2:81 tarda en responder'), 'Tarda en responder')
+  assert.equal(same('IP anunciada por varias MACs: 10.0.0.1', 'IP anunciada por varias MACs: 10.0.0.2'), 'IP anunciada por varias MACs')
+  assert.equal(same('SYN respondido con RST inmediato', 'SYN respondido con RST inmediato'), 'SYN respondido con RST inmediato')
+  assert.equal(same('Túnel A renegociado 3 veces (cada 9 s)', 'Túnel B renegociado 4 veces (cada 8 s)'), null)
+  assert.equal(same(), null)
+})
+
+test('group texts exist in both languages', () => {
+  for (const lang of ['es', 'en'] as const) {
+    for (const key of ['cases', 'moreCases', 'fewerCases', 'inGroups']) {
+      assert.notEqual(translate(lang, `issues.${key}`), `issues.${key}`)
     }
   }
 })

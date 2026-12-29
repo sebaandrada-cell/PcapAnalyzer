@@ -157,6 +157,58 @@ export function filterIssues(issues: readonly Issue[], query: IssueQuery): Issue
     .map(({ issue }) => issue)
 }
 
+export interface IssueGroup {
+  type: string
+  /** Most severe of the group. */
+  severity: Severity
+  issues: Issue[]
+}
+
+/** Findings of the same type together, each group where its first finding was. */
+export function groupIssues(issues: readonly Issue[]): IssueGroup[] {
+  const groups = new Map<string, IssueGroup>()
+  for (const issue of issues) {
+    const group = groups.get(issue.type)
+    if (!group) {
+      groups.set(issue.type, { type: issue.type, severity: issue.severity, issues: [issue] })
+      continue
+    }
+    group.issues.push(issue)
+    if (SEVERITY_RANK[issue.severity] < SEVERITY_RANK[group.severity]) group.severity = issue.severity
+  }
+  return [...groups.values()]
+}
+
+// Words that lead to the part that changes ("de 10.0.0.5"): left hanging once it goes.
+const LINKING = new Set([
+  'de', 'del', 'desde', 'hacia', 'a', 'al', 'en', 'con', 'por', 'para', 'el', 'la', 'cada', 'hasta', 'servidor',
+  'of', 'from', 'to', 'towards', 'at', 'in', 'with', 'by', 'for', 'the', 'every', 'up', 'server',
+])
+const bareWord = (word: string): string => word.replace(/[:;,.→–-]+$/, '')
+
+/**
+ * What the titles of a group share: "Retransmisiones TCP elevadas (22.2%)" and
+ * "(42.9%)" give "Retransmisiones TCP elevadas". Null when too little is common.
+ */
+export function commonTitle(titles: readonly string[]): string | null {
+  if (titles.length === 0) return null
+  if (titles.every((title) => title === titles[0])) return titles[0]
+  const rows = titles.map((title) => title.replace(/\s*\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '').trim().split(/\s+/))
+  const shortest = Math.min(...rows.map((row) => row.length))
+  let start = 0
+  while (start < shortest && rows.every((row) => row[start] === rows[0][start])) start += 1
+  let end = 0
+  while (end < shortest - start && rows.every((row) => row.at(-1 - end) === rows[0].at(-1 - end))) end += 1
+  const head = rows[0].slice(0, start)
+  let tail = end > 0 ? rows[0].slice(-end) : []
+  // "renegociado 3 veces": the ending belongs to a number that is gone.
+  if (tail.length < 2 || rows.some((row) => /^\d+(?:[.,]\d+)?$/.test(row.at(-1 - end) ?? ''))) tail = []
+  while (head.length > 0 && LINKING.has(bareWord(head[head.length - 1]).toLowerCase())) head.pop()
+  const text = bareWord([...head, ...tail].join(' '))
+  if (head.length + tail.length < 2) return null
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 const MAX_TEXT = 160
 const MAX_LIST = 6
 
