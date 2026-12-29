@@ -1,7 +1,7 @@
 # Third-party skills
 
 These folders are copies of skills published by other projects, installed with the
-skills CLI (see `skills-lock.json`). They are development aids, are not part of the
+skills CLI (`skills-lock.json` records the exact commit of each one). They are development aids, are not part of the
 PcapAnalyzer download and keep their own license.
 
 - `docker-compose-patterns`: https://github.com/docker/skills, Apache License 2.0

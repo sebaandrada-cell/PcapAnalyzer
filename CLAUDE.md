@@ -30,6 +30,27 @@ procesamiento local/on-premise como diferenciador frente a competidores cloud-on
   `app/spanish.py` pone la coma al reunir los avisos, solo en números con unidad.
   Una unidad nueva se añade ahí.
 
+## Skills (`.claude/skills/`)
+
+- `publishing-a-release` es nuestra: se corrige en el PR que cambie el proceso.
+- `fastapi`, `docker-compose-patterns` y `python-testing-patterns` son copias de otros
+  proyectos (`skills-lock.json`). No se editan a mano, porque la siguiente
+  actualización lo borraría. Se actualizan con
+  `DISABLE_TELEMETRY=1 npx skills update -p -y`, leyendo el diff antes de fusionar.
+- Donde contradigan a este proyecto, manda lo de aquí:
+  - **Python 3.9** (`backend/.venv` y el CI): pip instala ahí FastAPI 0.128.8. No usar
+    `fastapi.sse`, `app.frontend()`, `app.mcp()`, `telemetry=`, `max_body_size`,
+    `max_concurrency` ni `scope="lifespan"`; tampoco `httpx2`, que pide 3.11. En modelos
+    Pydantic y parámetros, `Optional[X]` y `List[X]`, no `X | None`.
+  - El chat sigue con `StreamingResponse`, la web sin Docker con
+    `app/static_frontend.py`, el MCP con `app/mcp_server.py` y el arranque con `uvicorn`.
+    Las dependencias están en `backend/requirements*.txt`. Nada de SQLModel, `pyproject`
+    ni FastAPI Cloud (`fastapi deploy`) si no lo pide el dueño.
+  - El fichero de Compose se llama `docker-compose.yml`: lo buscan los scripts y los
+    tests. No renombrarlo a `compose.yaml`.
+  - Tests: pytest con `monkeypatch` y los pcaps sintéticos de `tests/pcap_builder.py`.
+    Sin freezegun, pytest-asyncio, hypothesis ni umbral de cobertura.
+
 ## Motor de detección (Fase 1)
 
 Patrones que el motor debe detectar, con severidad:
@@ -299,7 +320,8 @@ Patrones que el motor debe detectar, con severidad:
 
 ### A tener en cuenta
 
-- El dueño hace los `git push`; un cambio = rama nueva + PR.
+- Un cambio = rama nueva + PR. Las sesiones en la nube empujan su rama `claude/...`;
+  en el Mac, los `git push` los hace el dueño.
 - `backend/.venv` usa el Python 3.9 del sistema; el código se mantiene
   compatible con 3.9 (Docker usa 3.12).
 - `opentelemetry-api` está limitado a `<1.46` en `backend/requirements.txt`:
@@ -309,8 +331,8 @@ Patrones que el motor debe detectar, con severidad:
   fuera de iCloud en `/Users/sebas/Code/PcapAnalyzer`: construir las
   releases desde ahí.
 - `gh release create --target` exige el SHA completo del commit, no el corto.
-- Las sesiones en la nube no pueden hacer `git push` de una rama de versión:
-  el commit se lleva al Mac con `git bundle` y el dueño hace el push.
+- Las sesiones en la nube no pueden empujar ramas `release/*` ni crear releases: la
+  versión se prepara en un PR desde `claude/...` y se construye y publica en el Mac.
 - Los PRs ejecutan en CI gitleaks, los tests del frontend y los del backend
   con tshark 4.2 (Ubuntu) y el PPA estable (4.6.9 a 2026-12-08).
 - Wireshark 5.0.0 salió en diciembre de 2026; ideas y riesgos en

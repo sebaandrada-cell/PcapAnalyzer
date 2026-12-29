@@ -1,23 +1,26 @@
 {
-  "version": 1,
   "skills": {
     "docker-compose-patterns": {
-      "source": "docker/skills",
-      "sourceType": "github",
+      "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
+      "computedHash": "9cf1a77802ad89ca8f63c644663dd9fd14746ddec24d3c95bd289649dda2bf96",
       "skillPath": "skills/docker-compose-patterns/SKILL.md",
-      "computedHash": "391f366bb0e60f5c7c48ecc814b917e7dae797edbb58625d228cb951d7a538ee"
+      "source": "docker/skills",
+      "sourceType": "github"
     },
     "fastapi": {
-      "source": "fastapi/fastapi",
-      "sourceType": "github",
+      "commit": "c4a29bcdd871023468fe414ab6faf7b799aabe45",
+      "computedHash": "444555d7e48d591b31a658d8eab3037ca80653973de7b21c542e8eb6e8ca7aa5",
       "skillPath": "fastapi/.agents/skills/fastapi/SKILL.md",
-      "computedHash": "c486e812131d4cc185a3ba0e551fca52369d286ba9e31d5493124295d6fde49f"
+      "source": "fastapi/fastapi",
+      "sourceType": "github"
     },
     "python-testing-patterns": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
+      "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "computedHash": "8113c05a831d4872c9294b0df26a335c09af423ee2e23d8b9b6817b300d96796",
       "skillPath": "plugins/python-development/skills/python-testing-patterns/SKILL.md",
-      "computedHash": "cfec3cbf4023ac0336f37bb28991824d87cc9e92758e4615e1e5d85c5f2ceeed"
+      "source": "wshobson/agents",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
