@@ -569,3 +569,36 @@ IPV6_FALLBACK_WARN_S = float(os.environ.get("IPV6_FALLBACK_WARN_S", 1.0))
 CAPTIVE_MIN_HOSTS = _int_env("CAPTIVE_MIN_HOSTS", 2)
 # Teams / Zoom media over UDP: datagrams with no answer before it counts as blocked.
 SAAS_MEDIA_MIN_UNANSWERED = _int_env("SAAS_MEDIA_MIN_UNANSWERED", 3)
+
+# --- Requests nobody answers and refusals (analysis/requests.py, detectors/ping_problems.py,
+# snmp_unanswered.py, dhcpv6_problems.py, bgp_sessions.py, smtp_rejected.py, sql_errors.py).
+# Provisional: set from synthetic captures. ---
+MAX_REQUEST_PAIRS = _int_env("MAX_REQUEST_PAIRS", 2000)  # per protocol
+MAX_PINGS_PER_PAIR = _int_env("MAX_PINGS_PER_PAIR", 20000)
+# An echo sent less than this before the capture ends may still get its reply.
+PING_REPLY_WAIT_S = float(os.environ.get("PING_REPLY_WAIT_S", 2.0))
+PING_MIN_UNANSWERED = _int_env("PING_MIN_UNANSWERED", 3)
+PING_LOSS_MIN = _int_env("PING_LOSS_MIN", 3)  # lost pings
+PING_LOSS_WARN_PCT = float(os.environ.get("PING_LOSS_WARN_PCT", 2.0))
+PING_LOSS_CRIT_PCT = float(os.environ.get("PING_LOSS_CRIT_PCT", 20.0))
+SNMP_MIN_UNANSWERED = _int_env("SNMP_MIN_UNANSWERED", 3)
+DHCPV6_MIN_ATTEMPTS = _int_env("DHCPV6_MIN_ATTEMPTS", 3)  # same transaction, sent again
+BGP_FLAP_MIN_SESSIONS = _int_env("BGP_FLAP_MIN_SESSIONS", 3)  # OPEN in this many connections
+SMTP_REJECT_WARN = _int_env("SMTP_REJECT_WARN", 3)
+SQL_LOGIN_MIN = _int_env("SQL_LOGIN_MIN", 1)
+SQL_OTHER_ERRORS_MIN = _int_env("SQL_OTHER_ERRORS_MIN", 5)
+
+# --- Broadcast storms and microbursts (analysis/bursts.py). Provisional. ---
+BROADCAST_STORM_PPS = _int_env("BROADCAST_STORM_PPS", 500)
+BROADCAST_STORM_MIN_SECONDS = _int_env("BROADCAST_STORM_MIN_SECONDS", 2)
+# Share of repeated frames that points at a layer-2 loop instead of a chatty host.
+BROADCAST_LOOP_SHARE = float(os.environ.get("BROADCAST_LOOP_SHARE", 0.5))
+MAX_BROADCAST_FRAMES = _int_env("MAX_BROADCAST_FRAMES", 20000)  # distinct frames remembered
+MAX_LOAD_SLICES = _int_env("MAX_LOAD_SLICES", 300_000)  # 100 ms each, only those with traffic
+# A 10 ms peak counts as a burst at this rate and this many times the capture's average.
+BURST_MIN_MBPS = float(os.environ.get("BURST_MIN_MBPS", 100.0))
+BURST_MIN_RATIO = float(os.environ.get("BURST_MIN_RATIO", 10.0))
+BURST_AFTER_SLICES = _int_env("BURST_AFTER_SLICES", 3)  # losses show up to 300 ms later
+BURST_MIN_LOSSES = _int_env("BURST_MIN_LOSSES", 5)  # slices with loss next to a burst
+BURST_MIN_CALM_SLICES = _int_env("BURST_MIN_CALM_SLICES", 30)  # to compare with
+BURST_LOSS_RATIO = float(os.environ.get("BURST_LOSS_RATIO", 5.0))

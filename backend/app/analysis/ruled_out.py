@@ -16,7 +16,7 @@ from ..models import CaptureQuality, Issue, ResponseTimes, RuledOutCheck
 # Findings that keep a check from being ruled out.
 _RELATED = {
     "loss": ("tcp_retransmissions", "tcp_lost_segments", "tcp_dup_acks", "tcp_out_of_order", "tcp_no_sack",
-             "pmtud_blackhole", "periodic_outage", "rtp_quality"),
+             "pmtud_blackhole", "periodic_outage", "rtp_quality", "ping_loss", "microburst_loss"),
     "blocked": ("tcp_syn_rst", "tcp_syn_unanswered", "tcp_synack_rst", "tcp_idle_cut", "quic_blocked",
                 "saas_media_blocked", "icmp_unreachable"),
     "latency": ("tcp_slow_handshake",),

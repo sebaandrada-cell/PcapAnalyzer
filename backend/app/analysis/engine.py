@@ -35,6 +35,8 @@ from .turns import TurnState, TurnsState, build as build_turns, drop_push_conver
 from .ruled_out import build as build_ruled_out
 from .response_split import ResponseSplitState, add_sample as add_response_sample, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
+from .bursts import BurstState, track_broadcast, track_load
+from .requests import RequestsState, track as track_requests
 from .services import ServicesState, note_redirect, track as track_services
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
 from ..i18n import tr
@@ -460,6 +462,8 @@ class CaptureState:
     service_rtts: Dict[Tuple[str, int], List[float]] = field(default_factory=dict)  # filled after the pass
     http_servers: Set[Tuple[str, int]] = field(default_factory=set)  # clear-text HTTP seen
     services: ServicesState = field(default_factory=ServicesState)  # NTP, HTTP redirects
+    requests: RequestsState = field(default_factory=RequestsState)  # ping, SNMP, DHCPv6, BGP, SMTP, SQL
+    bursts: BurstState = field(default_factory=BurstState)  # broadcast storms and microbursts
     # Wireshark-style packet list (first PACKET_LIST_MAX packets)
     packet_rows: List[PacketRow] = field(default_factory=list)
     # HTTP requests + per-stream queue of requests awaiting their response
@@ -1106,6 +1110,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
         bucket[3], bucket[4] = min(bucket[3], frame_number), max(bucket[4], frame_number)
 
     track_silence(state.silence, ts)
+    # Before leaving copies out: a storm is made of copies of the same frame.
+    track_broadcast(state.bursts, layers, chain, src, dst, bucket_key)
 
     if duplicate:
         return
@@ -1120,6 +1126,10 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
     track_response_split(state.response_split, layers, chain, app_src)
     track_voip(state.voip, layers, chain, app_src, app_dst, ts, state.auth.pseudonym)
     track_services(state.services, layers, chain, app_src, app_dst, ts)
+    ping = next((i for i, token in enumerate(chain) if token in ("icmp", "icmpv6")), None)
+    ask_src, ask_dst = (app_src, app_dst) if ping is None else _endpoints_at(layers, chain, ping, src, dst)
+    track_requests(state.requests, layers, chain, ask_src, ask_dst, ts)
+    track_load(state.bursts, layers, chain, length, ts - state.first_ts)
 
     tcp_stream = fget(layers, "tcp.stream")
     udp_stream = fget(layers, "udp.stream")

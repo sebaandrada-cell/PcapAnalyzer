@@ -208,6 +208,11 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     # other attributes, which name users and devices.
     "radius.code", "radius.id", "radius.time", "radius.reqframe", "radius.rspframe",
     "radius.Error_Cause", "eap.code", "eap.type", "eap.desired_type", "eapol.type",
+    # Message types and reason codes of protocols that explain a refusal. Not
+    # the SMTP reply text, the SQL error text or any other field of theirs.
+    "dhcpv6.msgtype", "dhcpv6.xid", "bgp.type", "bgp.notify.major_error",
+    "bgp.notify.minor_error_open", "bgp.notify.minor_error_cease",
+    "smtp.response.code", "tds.error.number", "mysql.error_code", "pgsql.code",
     # SIP and RTP headers only: method, status, CSeq and the RTP stream
     # counters. Never From/To/Contact/Call-ID, which carry numbers and users.
     "sip.Method", "sip.Status-Code", "sip.Status-Line", "sip.CSeq.method", "sip.resend",

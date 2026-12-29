@@ -14,7 +14,7 @@ export type Category = (typeof CATEGORIES)[number]
 export const GUIDES = [
   'tcpBlocked', 'tcpLoss', 'tcpReceiver', 'tcpLatency', 'tcpIdle', 'tcpTuning', 'outage', 'slowServer', 'dns', 'tlsHandshake', 'tlsCert', 'http', 'dhcp', 'rogue',
   'icmp', 'mtu', 'vpn', 'radius', 'windows', 'l2Addressing', 'l2Topology', 'security', 'voip', 'wifi',
-  'services', 'routing', 'time', 'generic',
+  'services', 'routing', 'time', 'reach', 'snmp', 'bgp', 'mail', 'database', 'storm', 'burst', 'generic',
 ] as const
 export type Guide = (typeof GUIDES)[number]
 
@@ -44,6 +44,8 @@ const EXACT_CATEGORY: Record<string, Category> = {
   ipv6_fallback: 'ip',
   asymmetric_route: 'ip',
   periodic_outage: 'lan',
+  dhcpv6_no_response: 'dhcp',
+  microburst_loss: 'tcp',
 }
 
 // Checked in order: the first prefix that matches wins.
@@ -53,6 +55,8 @@ const PREFIX_CATEGORY: readonly [string, Category][] = [
   ['radius_', 'auth'], ['eap', 'auth'], ['windows_', 'auth'],
   ['arp_', 'lan'], ['stp_', 'lan'], ['fhrp_', 'lan'], ['ospf_', 'lan'],
   ['sip_', 'voip'], ['rtp_', 'voip'], ['wifi_', 'wifi'], ['saas_', 'services'], ['ntp_', 'services'],
+  ['ping_', 'ip'], ['bgp_', 'lan'], ['broadcast_', 'lan'],
+  ['snmp_', 'services'], ['smtp_', 'services'], ['sql_', 'services'],
 ]
 
 /** Protocol family of an issue type, used by the filter chips. */
@@ -103,6 +107,15 @@ const EXACT_GUIDE: Record<string, Guide> = {
   captive_portal: 'services',
   ipv6_fallback: 'services',
   asymmetric_route: 'routing',
+  ping_loss: 'reach',
+  ping_unanswered: 'reach',
+  snmp_unanswered: 'snmp',
+  bgp_session_down: 'bgp',
+  smtp_rejected: 'mail',
+  sql_login_failed: 'database',
+  sql_errors: 'database',
+  broadcast_storm: 'storm',
+  microburst_loss: 'burst',
 }
 
 const CATEGORY_GUIDE: Record<Category, Guide> = {

@@ -33,6 +33,10 @@ It runs on your own machine, so captures never leave your network.
     Palo Alto login pages included), NTP that does not answer or a skewed clock, IPv6
     that fails before IPv4 is tried, and Microsoft 365 / Teams / Zoom with media ports
     blocked, SSL inspection or a proxy in the way.
+  - Requests nobody answers and refusals explained: lost or unanswered pings, silent SNMP
+    agents, DHCPv6 with no server, BGP sessions that go down (with the router's own reason),
+    mail a server refuses and database logins or errors, read from their codes only.
+  - Broadcast storms (telling a loop from a noisy host) and packets lost in microbursts.
   - Network access (RADIUS / 802.1X): Access-Reject, servers that never answer or answer
     late, CoA / Disconnect NAK, EAP method mismatch, EAP-Failure, devices without a
     supplicant and EAPOL-Start nobody answers. User names are counted, never shown.

@@ -235,6 +235,26 @@ FIELDS: List[str] = [
     "ntp.rec",
     "ntp.xmt",
     "http.location",
+    # Requests nobody answers and refusals in the protocol's own words
+    # (analysis/requests.py). Codes only: no SNMP community, no SQL text. The
+    # SMTP reply text is read for its enhanced status code (5.7.1) and dropped.
+    "icmp.ident",
+    "icmp.seq",
+    "icmpv6.echo.identifier",
+    "icmpv6.echo.sequence_number",
+    "icmpv6.nd.ra.flag.m",
+    "icmpv6.nd.ra.flag.o",
+    "dhcpv6.msgtype",
+    "dhcpv6.xid",
+    "bgp.type",
+    "bgp.notify.major_error",
+    "bgp.notify.minor_error_open",
+    "bgp.notify.minor_error_cease",
+    "smtp.response.code",
+    "smtp.rsp.parameter",
+    "tds.error.number",
+    "mysql.error_code",
+    "pgsql.code",
 ]
 # What one row of the packet list needs (analysis.engine.build_packet_row).
 ROW_FIELDS: List[str] = [

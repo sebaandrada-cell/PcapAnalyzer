@@ -23,7 +23,7 @@ const WEIGHTS: Record<Symptom, Weights> = {
     guides: {
       tcpLoss: 2, tcpReceiver: 2, tcpLatency: 2, tcpTuning: 2, slowServer: 2, outage: 2, mtu: 2, dns: 1, http: 1, wifi: 1,
       tlsHandshake: 1, tcpIdle: 1,
-      tcpBlocked: 0, l2Topology: 1,
+      tcpBlocked: 0, l2Topology: 1, reach: 1, burst: 2, storm: 2, bgp: 1, database: 1,
     },
     categories: { tcp: 1, ip: 1, wifi: 1, dns: 1, http: 1 },
     types: {
@@ -36,7 +36,7 @@ const WEIGHTS: Record<Symptom, Weights> = {
     guides: {
       tcpBlocked: 2, dns: 2, tlsHandshake: 2, tlsCert: 2, dhcp: 2, rogue: 2, l2Addressing: 2, radius: 1,
       windows: 1, http: 1, icmp: 1, mtu: 1, tcpLatency: 1, tcpIdle: 1,
-      outage: 1, tcpTuning: 0,
+      outage: 1, tcpTuning: 0, reach: 2, storm: 2, bgp: 2, mail: 2, database: 2, burst: 0,
     },
     categories: { tcp: 1, dns: 2, tls: 2, dhcp: 2, lan: 1, auth: 1, http: 1 },
     types: {
@@ -46,12 +46,12 @@ const WEIGHTS: Record<Symptom, Weights> = {
     },
   },
   vpn: {
-    guides: { vpn: 2, mtu: 2, icmp: 1, tcpLoss: 1, tcpBlocked: 1, routing: 1, tcpIdle: 2, outage: 2, tcpTuning: 1 },
+    guides: { vpn: 2, mtu: 2, icmp: 1, tcpLoss: 1, tcpBlocked: 1, routing: 1, tcpIdle: 2, outage: 2, tcpTuning: 1, reach: 2, bgp: 1 },
     categories: { vpn: 2, ip: 1 },
     types: { ntp_clock_offset: 1 },
   },
   voip: {
-    guides: { voip: 2, tcpLoss: 1, mtu: 1, wifi: 1, outage: 2 },
+    guides: { voip: 2, tcpLoss: 1, mtu: 1, wifi: 1, outage: 2, reach: 1, burst: 2, storm: 1 },
     categories: { voip: 2, wifi: 1, ip: 1 },
     types: { saas_media_blocked: 2, saas_ssl_inspection: 1, saas_via_proxy: 1 },
   },
