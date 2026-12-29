@@ -11,7 +11,8 @@ function guessPlatform(): CapturePlatform {
   return 'linux'
 }
 
-export default function CaptureGuide() {
+/** Shown by the "how to capture" button of the upload screen; hidden, it keeps what was typed. */
+export default function CaptureGuide({ id, open }: { id: string; open: boolean }) {
   const { t } = useSettings()
   const [platform, setPlatform] = useState<CapturePlatform>(guessPlatform)
   const [iface, setIface] = useState('')
@@ -32,8 +33,8 @@ export default function CaptureGuide() {
   }
 
   return (
-    <details className="capture-guide">
-      <summary>{t('captureGuide.summary')}</summary>
+    <section className="capture-guide" id={id} hidden={!open} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`}>{t('captureGuide.summary')}</h2>
       <p className="capture-guide-intro">{t('captureGuide.intro')}</p>
 
       <div className="capture-guide-platforms" role="radiogroup" aria-label={t('captureGuide.platformLabel')}>
@@ -116,6 +117,6 @@ export default function CaptureGuide() {
           <li key={tip}>{t(`captureGuide.tips.${tip}`)}</li>
         ))}
       </ul>
-    </details>
+    </section>
   )
 }
