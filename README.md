@@ -59,6 +59,12 @@ It runs on your own machine, so captures never leave your network.
     under another name or type (an `MZ` file served as a PDF or an image).
 - **A report in tabs:** a summary with the most likely cause and the first three things to look at, then
   problems, AI investigation, traffic, packets and tools. The browser's Back button returns to where you were.
+- **Three optional questions** before you upload: who has the problem, when it failed and where you captured.
+  With the time, the report says whether the capture covers that moment and shows its packets. The answers stay
+  in your browser and never reach the AI.
+- **Where the time of each connection went:** DNS lookup, connect, TLS, waiting for the server and receiving,
+  one bar per TCP connection, slowest first. It works on encrypted traffic because it only uses packet times.
+- **What failed at the same time:** a map of finding types against time. Click a square to open its packets.
 - **Capture quality first.** It warns when the capture itself limits the result:
   frames duplicated by a mirror port, traffic seen in one direction only, truncated
   packets, connections already open when the capture started.
