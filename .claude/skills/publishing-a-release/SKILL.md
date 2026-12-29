@@ -146,7 +146,8 @@ both cases check the download at the end of step 12. The script builds
     `https://gumroad.com/products/hspgx/edit/content` in Chrome, where the owner
     is logged in. Upload both files from
     `/Users/sebas/Code/PcapAnalyzer/release` with the `file_upload` tool of the
-    Mac session, delete the OLD rows (`⋮` → "Delete"), "Save changes", then
+    Mac session, one at a time (together, Gumroad puts them in an "Untitled"
+    folder), delete the OLD rows (`⋮` → "Delete"), "Save changes", then
     **reload and read**: exactly two rows, the `.tar.gz` and the `.zip` of X.Y.Z.
     If a notice says files are attached but not on any page, press its "Remove"
     (permanent), save and reload again.

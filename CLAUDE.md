@@ -84,16 +84,26 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.12.0** (commit `8e1f76f`, PR #167), gratis bajo Apache 2.0. Dos
+- **Versión 1.13.0** (commit `65c6545`, PR #175), gratis bajo Apache 2.0. Dos
   archivos con el mismo contenido, construidos en el Mac (descarga de GitHub
   verificada el 2026-12-29):
-  - `pcapanalyzer-1.12.0.tar.gz`, 1008805 bytes, sha256
-    `3670a7a3305ddf990f51c06e8bcf1c7f3243d8364c6255b432dadb0d74239c06`
-  - `pcapanalyzer-1.12.0.zip`, 1227547 bytes, sha256
-    `55c5d247e153e0dd879af3bf1afd6d0e95922ed4be28d7fd193e923217791e07`
-  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.12.0
-  - Ficha, portadas y archivos de Gumroad (nombre y tamaño), landing (PR #168) y
+  - `pcapanalyzer-1.13.0.tar.gz`, 1041959 bytes, sha256
+    `2e9ae49be2220eaf4bcf3e82d30b7cee9e1b1edb137551b0b69e2a37d730c1e9`
+  - `pcapanalyzer-1.13.0.zip`, 1268170 bytes, sha256
+    `6b7b4d0d11ff1afda831745ddcdb9975fd046578476329b8bc3389493f44af3a`
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.13.0
+  - Ficha, portadas y archivos de Gumroad (nombre y tamaño), landing (PR #177) y
     demo comprobados el 2026-12-29.
+- Novedades de la 1.13.0 (71 detectores, 29 comprobaciones):
+  - Aviso de versión nueva (PR #173, `app/updates.py`): pregunta a GitHub una vez al
+    día y no instala nada; `UPDATE_CHECK=0` lo apaga. Lo leen las apps instaladas: la
+    release «latest» debe llevar ya los dos archivos. Los textos públicos citan esta
+    conexión.
+  - Tres preguntas opcionales (PR #169), tiempo de cada conexión (PR #171), qué falló a
+    la vez (PR #172) y modo minimalista (PR #174, `Fold.tsx`).
+- Versión 1.12.0 (commit `8e1f76f`, PR #167, sha256 `3670a7a3…9c06` el `.tar.gz` y
+  `55c5d247…1e07` el `.zip`).
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.12.0
 - Novedades de la 1.12.0 (71 detectores, 28 comprobaciones):
   - Diez avisos nuevos en ocho módulos (PR #162): ping sin respuesta o con pérdida,
     SNMP, DHCPv6, BGP, SMTP, bases de datos, tormentas de difusión y microrráfagas.
@@ -274,19 +284,10 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Pendiente
 
-0. 1.12.0 publicada sin probar dos cosas: lo que hace la IA real con el resumen por
+0. 1.12.0 y 1.13.0 publicadas sin probar dos cosas: lo que hace la IA real con el resumen por
    conversación y la comprobación de citas (gasta de la cuenta del dueño, hasta
    ~1 €, estimación) y `start.cmd` en un Windows con Docker Desktop. Los umbrales de
    los avisos nuevos de la 1.11.0 y la 1.12.0 son provisionales.
-0. **1.13.0 preparada, sin publicar** (71 detectores, 29 comprobaciones). Falta que el
-   dueño dé el visto bueno para publicarla. Qué trae:
-   - Aviso de versión nueva (PR #173, `app/updates.py`): pregunta a GitHub una vez al
-     día, `UPDATE_CHECK=0` lo apaga. Es la única conexión de la app aparte de la IA:
-     los textos públicos tienen que decirlo.
-   - Tres preguntas opcionales (PR #169), tiempo de cada conexión (PR #171), qué falló
-     a la vez (PR #172) y modo minimalista (PR #174).
-   - Notas, comandos, ficha de Gumroad, portadas y parche de la landing están en los
-     archivos del proyecto (`release/` y `gumroad/`).
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.
