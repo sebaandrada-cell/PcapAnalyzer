@@ -12,6 +12,7 @@ import type { AnalysisResult, Issue, IssueProof, Severity, TcpConversation } fro
 import { formatPlain } from './format.ts'
 import { isPrivateIp } from './hostOutput.ts'
 import { GUIDE_STEPS, evidenceRows, issueGuide, type Guide } from './issueGuide.ts'
+import { parseTime, type CaptureContext } from './captureContext.ts'
 import { sortForSymptom, symptomRelevance, type Symptom } from './symptoms.ts'
 
 export type TicketAudience = 'ticket' | 'vendor'
@@ -24,6 +25,7 @@ export interface TicketOptions {
   format: TicketFormat
   lang: 'es' | 'en'
   symptom: Symptom | null
+  context?: CaptureContext
   /** Replace private IPv4 addresses with interno-1, interno-2... */
   maskInternal: boolean
 }
@@ -183,10 +185,21 @@ function captureLine(result: AnalysisResult, w: Writer, t: Translate): string {
   return parts.join(' · ')
 }
 
+/** The answers to who, when and where, as far as they were given. */
+function contextFields(context: CaptureContext | undefined, t: Translate, w: Writer): void {
+  if (!context) return
+  if (context.who) w.field(t('context.ticketWho'), t(`context.who.${context.who}`))
+  if (context.when === 'time' ? parseTime(context.time) : context.when) {
+    w.field(t('context.ticketWhen'), context.when === 'time' ? t('context.localTime', { time: context.time }) : t(`context.when.${context.when}`))
+  }
+  if (context.where) w.field(t('context.ticketWhere'), t(`context.where.${context.where}`))
+}
+
 function ticketBody(result: AnalysisResult, ranked: Issue[], opts: TicketOptions, t: Translate, w: Writer): void {
   const { lang, symptom } = opts
   w.heading(t('ticket.titleTicket'))
   if (symptom) w.field(t('ticket.symptom'), t(`symptoms.${symptom}.label`))
+  contextFields(opts.context, t, w)
   w.field(t('ticket.capture'), captureLine(result, w, t))
   if (result.file.sha256) w.field('SHA-256', w.v(result.file.sha256))
 
@@ -234,6 +247,7 @@ function vendorBody(result: AnalysisResult, ranked: Issue[], opts: TicketOptions
   const { lang, symptom } = opts
   w.heading(t('ticket.titleVendor'))
   if (symptom) w.field(t('ticket.symptom'), t(`symptoms.${symptom}.label`))
+  contextFields(opts.context, t, w)
   const start = utcStamp(result.summary.start_time_epoch)
   const end = utcStamp(result.summary.end_time_epoch)
   w.field(t('ticket.window'), start && end

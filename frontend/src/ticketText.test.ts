@@ -125,3 +125,12 @@ test('the proof gives filter and frames, and never a filter that would not work'
   assert.match(masked, /3 tramas, de la 10 a la 42/)
   assert.ok(!text(`tcp.stream == 1${' || tcp.stream == 2'.repeat(30)}`, false).includes('…'))
 })
+
+test('the ticket carries the answers that were given, and only those', () => {
+  const options = { audience: 'ticket', format: 'text', lang: 'es', symptom: null, maskInternal: false } as const
+  const text = buildTicketText(result, { ...options, context: { who: 'several', when: 'time', time: '10:32', where: null } }, t)
+  assert.match(text, /Alcance: A varios/)
+  assert.match(text, /Cuándo falló: 10:32 \(hora local\)/)
+  assert.doesNotMatch(text, /Dónde se capturó/)
+  assert.doesNotMatch(buildTicketText(result, { ...options, context: { who: null, when: 'time', time: '', where: null } }, t), /Cuándo falló/)
+})

@@ -9,10 +9,12 @@ import ConfigReview from './ConfigReview'
 import FirewallOutput from './FirewallOutput'
 import TlsKeylogPicker from './TlsKeylogPicker'
 import SymptomPicker from './SymptomPicker'
+import ContextQuestions from './ContextQuestions'
 import SavedCases from './SavedCases'
 import Tabs, { TabPanel, type TabItem } from './Tabs'
 import { storageAvailable } from '../cases'
 import type { AnalysisResult } from '../api'
+import { answered, type CaptureContext } from '../captureContext'
 import type { Symptom } from '../symptoms'
 import { collectRules, EMPTY_DRAFT, type DecodeRuleDraft } from '../decodeAs'
 
@@ -35,13 +37,15 @@ interface Props {
   onFile: (file: File, decodeAs: string[], tlsKeylog: File | null) => void
   symptom?: Symptom | null
   onSymptom?: (symptom: Symptom | null) => void
+  context: CaptureContext
+  onContext: (context: CaptureContext) => void
   /** Open an analysis saved in a case or as a baseline. */
   onOpenSaved?: (analysis: AnalysisResult) => void
   /** The report left with the Back button, still in memory. */
   openReport?: { name: string; onReturn: () => void }
 }
 
-export default function UploadScreen({ analyzing, error, onFile, symptom = null, onSymptom, onOpenSaved, openReport }: Props) {
+export default function UploadScreen({ analyzing, error, onFile, symptom = null, onSymptom, context, onContext, onOpenSaved, openReport }: Props) {
   const { t, apiToken } = useSettings()
   const inputRef = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
@@ -188,6 +192,13 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
       {authHint && <div className="upload-error">{t('upload.authNotConfigured')}</div>}
 
       {onSymptom && <SymptomPicker symptom={symptom} disabled={analyzing} onChange={onSymptom} />}
+
+      <details className="capture-guide">
+        <summary>
+          {answered(context) > 0 ? t('upload.contextActive', { count: answered(context) }) : t('upload.context')}
+        </summary>
+        <ContextQuestions id="upload-context" context={context} disabled={analyzing} onChange={onContext} />
+      </details>
 
       <details className="capture-guide" open={activeOptions > 0 || undefined}>
         <summary>

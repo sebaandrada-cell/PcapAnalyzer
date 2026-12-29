@@ -103,3 +103,12 @@ test('findings become chart marks at their own time', () => {
   const marks = issueMarks(result, 'es')
   assert.deepEqual(marks.map((m) => [m.t, m.severity]), [[10, 'critical'], [20, 'warning'], [20, 'info']])
 })
+
+test('a failure outside the capture lowers the confidence', () => {
+  const base = { capture_quality: { verdict: 'good' }, summary: { packets: 500 }, issues: [] } as unknown as AnalysisResult
+  const clean = buildVerdict(base, null, true)
+  assert.deepEqual([clean.confidence, clean.reasons], ['low', ['moment']])
+  const issue = { id: '1', type: 'tcp_syn_rst', severity: 'critical', title: '', detail: '', conversation: null, evidence: {} }
+  const blocked = buildVerdict({ ...base, issues: [issue] } as unknown as AnalysisResult, null, true)
+  assert.deepEqual([blocked.confidence, blocked.reasons], ['medium', ['moment']])
+})
