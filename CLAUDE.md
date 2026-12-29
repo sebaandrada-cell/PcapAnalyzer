@@ -241,6 +241,17 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Pendiente
 
+0. **1.12.0 preparada, sin publicar** (71 detectores, 28 comprobaciones). Falta que
+   el dueño dé el visto bueno para publicarla. Qué trae:
+   - Diez avisos nuevos en ocho módulos (PR #162): ping sin respuesta o con pérdida,
+     SNMP, DHCPv6, BGP, SMTP, bases de datos, tormentas de difusión y microrráfagas.
+     Umbrales provisionales. De SMTP y SQL se leen solo los códigos.
+   - Resumen por conversación para la IA (PR #163, `app/analysis/digest.py`), sin
+     probar con la IA real.
+   - Pantalla de subida e informe en pestañas (PR #164 y #165), «Atrás» del
+     navegador y controles de 24 px (PR #161), mapa en PNG con sus colores (PR #166).
+   - Notas, comandos, ficha de Gumroad, portadas y parche de la landing están en los
+     archivos del proyecto (`release/` y `gumroad/`).
 0. 1.11.0 publicada sin probar dos cosas: la comprobación de citas con la IA real
    (gasta de la cuenta del dueño, hasta ~1 €, estimación) y `start.cmd` en un
    Windows con Docker Desktop. Los umbrales de los seis avisos nuevos son

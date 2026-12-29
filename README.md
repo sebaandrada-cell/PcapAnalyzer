@@ -15,7 +15,7 @@ It runs on your own machine, so captures never leave your network.
 
 ## What it does
 
-- **63 detectors** that run on every capture, each with a severity and a next step:
+- **71 detectors** that run on every capture, each with a severity and a next step:
   - TCP: firewall blocks (SYN→RST), retransmissions, duplicate ACKs, loss and
     reordering, zero and full windows, resets after the handshake, slow handshakes.
   - Time lost between packets: connections cut while idle by a firewall or NAT, 200 ms
@@ -57,6 +57,8 @@ It runs on your own machine, so captures never leave your network.
     HTTP Basic; credentials are never stored or shown), Telnet / SMBv1 / SNMP v1-v2c,
     ARP spoofing, overlapping IP fragments, Windows executables downloaded over HTTP
     under another name or type (an `MZ` file served as a PDF or an image).
+- **A report in tabs:** a summary with the most likely cause and the first three things to look at, then
+  problems, AI investigation, traffic, packets and tools. The browser's Back button returns to where you were.
 - **Capture quality first.** It warns when the capture itself limits the result:
   frames duplicated by a mirror port, traffic seen in one direction only, truncated
   packets, connections already open when the capture started.
