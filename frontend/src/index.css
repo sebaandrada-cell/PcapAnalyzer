@@ -836,6 +836,29 @@ button.link {
   margin: 0;
   font-size: 15px;
 }
+.update-notice {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-wash);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.update-line,
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.update-notice a { color: var(--accent); }
+.update-notice details { margin-top: 6px; }
+.update-notice summary { min-height: 24px; cursor: pointer; }
+.update-notice ol { margin: 8px 0; padding-left: 22px; }
+.update-notice li { margin: 4px 0; }
+.update-notice p { margin: 6px 0 0; }
 .report-open {
   display: flex;
   flex-wrap: wrap;

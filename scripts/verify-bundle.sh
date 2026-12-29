@@ -144,6 +144,10 @@ run_checks() {
     ko "sin análisis previo: se omiten /diagnose y /report"
   fi
 
+  # GitHub may be out of reach from here: only the shape of the answer counts.
+  c=$(http "$base/health/update")
+  if [ "$c" = 200 ] && grep -q '"newer"' "$BODY"; then ok "/health/update → 200 (aviso de versión nueva)"; else ko "/health/update → $c"; fi
+
   echo "Dos puntos de captura / two capture points"
   # Own nginx location (twice the upload limit). The uploads above use the
   # per-IP quota (IP_MAX_UPLOADS_PER_MINUTE, 6): wait for the window to clear.

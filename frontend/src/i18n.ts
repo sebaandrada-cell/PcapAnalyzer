@@ -2357,6 +2357,20 @@ const es: Dict = {
     copyFilter: 'Copiar filtro Wireshark',
     copied: 'Copiado',
   },
+  update: {
+    title: 'Hay una versión nueva: {version}.',
+    current: 'Tienes la {current}.',
+    get: 'Ver novedades y descargar',
+    how: 'Cómo actualizar',
+    stop: 'Para la app: Ctrl+C en la ventana donde la arrancaste.',
+    unpack: 'Descarga la versión nueva y descomprímela en otra carpeta.',
+    env: 'Si pusiste tu clave de Anthropic u otros ajustes, copia el archivo .env de la carpeta vieja a la nueva. En Mac está oculto: se ve en el Finder con Cmd+Mayús+punto.',
+    start: 'Arranca desde la carpeta nueva igual que siempre: start.sh, start.cmd o start-local.sh.',
+    git: 'Si la bajaste con Git, basta con git pull en la carpeta y volver a arrancar.',
+    kept: 'Los expedientes guardados siguen ahí: están en este navegador, no en la carpeta.',
+    off: 'La app pregunta a GitHub una vez al día y no envía nada de tus capturas. Para que no pregunte, pon UPDATE_CHECK=0 en el archivo .env.',
+    skip: 'No avisar de esta versión',
+  },
   cookies: {
     title: 'Política de cookies y almacenamiento',
     back: 'Volver',
@@ -2381,6 +2395,7 @@ const es: Dict = {
     cases: 'Expedientes y líneas base que guardas tú, con los análisis y las notas. Pueden llevar datos de tus clientes; se quedan en este navegador.',
     apiToken: 'Token de acceso de la versión autoalojada. Cada pestaña guarda el suyo; una pestaña nueva lo toma de otra que tengas abierta.',
     auth: 'Sesión de inicio de sesión en la versión alojada (gestionada por Supabase; solo si inicias sesión).',
+    updateSkipped: 'Versión nueva de la que pediste no recibir más avisos.',
     notice: 'Recuerda que ya has cerrado el aviso de almacenamiento.',
     legalTitle: 'Base legal',
     legal:
@@ -2444,7 +2459,7 @@ const es: Dict = {
       'Puedes pedir acceso, rectificación, supresión, oposición, limitación o portabilidad de tus datos escribiendo al correo de contacto (o por el formulario si aún no está publicado). Si crees que no se han atendido bien, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).',
     softwareTitle: 'El programa que descargas',
     software:
-      'La versión que descargas se ejecuta en tu propio equipo y no envía nada al autor: ni capturas, ni telemetría, ni datos de uso. Si activas la IA, usa tu propia clave de Anthropic y los datos van directamente de tu equipo a Anthropic, bajo tus condiciones con Anthropic.',
+      'La versión que descargas se ejecuta en tu propio equipo y no envía nada al autor: ni capturas, ni telemetría, ni datos de uso. Una vez al día pregunta a GitHub si hay una versión nueva, sin datos tuyos ni de tus capturas; GitHub ve la IP, como en cualquier visita, y se puede desactivar. Si activas la IA, usa tu propia clave de Anthropic y los datos van directamente de tu equipo a Anthropic, bajo tus condiciones con Anthropic.',
     termsTitle: 'Condiciones de uso',
     terms:
       'PcapAnalyzer se ofrece «tal cual», sin garantías, según la licencia Apache 2.0. El diagnóstico es automático y orientativo: verifícalo antes de actuar. Analiza solo capturas que tengas derecho a hacer y tratar. Wireshark y el logotipo de la aleta son marcas registradas de la Wireshark Foundation; Anthropic y Claude son marcas de Anthropic, PBC. FortiGate, Palo Alto, Cisco y los demás nombres de producto son marcas de sus titulares y se citan solo para indicar compatibilidad. PcapAnalyzer es un proyecto independiente, no afiliado ni respaldado por ninguna de estas empresas.',
@@ -4816,6 +4831,20 @@ const en: Dict = {
     copyFilter: 'Copy Wireshark filter',
     copied: 'Copied',
   },
+  update: {
+    title: 'A new version is out: {version}.',
+    current: 'You have {current}.',
+    get: 'See what is new and download',
+    how: 'How to update',
+    stop: 'Stop the app: Ctrl+C in the window where you started it.',
+    unpack: 'Download the new version and unpack it into another folder.',
+    env: 'If you added your Anthropic key or other settings, copy the .env file from the old folder to the new one. On a Mac it is hidden: press Cmd+Shift+period in Finder to see it.',
+    start: 'Start it from the new folder as usual: start.sh, start.cmd or start-local.sh.',
+    git: 'If you got it with Git, run git pull in the folder and start it again.',
+    kept: 'Your saved cases are still there: they live in this browser, not in the folder.',
+    off: 'The app asks GitHub once a day and sends nothing about your captures. To stop it from asking, set UPDATE_CHECK=0 in the .env file.',
+    skip: 'Do not tell me about this version',
+  },
   cookies: {
     title: 'Cookies and storage policy',
     back: 'Back',
@@ -4840,6 +4869,7 @@ const en: Dict = {
     cases: 'Cases and baselines you save yourself, with their analyses and notes. They may hold customer data; they stay in this browser.',
     apiToken: 'Access token of the self-hosted version. Each tab keeps its own; a new tab takes it from another one you have open.',
     auth: 'Sign-in session in the hosted version (managed by Supabase; only if you sign in).',
+    updateSkipped: 'New version you asked not to be told about again.',
     notice: 'Remembers that you dismissed the storage notice.',
     legalTitle: 'Legal basis',
     legal:
@@ -4903,7 +4933,7 @@ const en: Dict = {
       'You can ask for access, rectification, erasure, objection, restriction or portability of your data by writing to the contact email (or through the form while it is not published). If you think a request was not handled properly, you can complain to the Spanish Data Protection Agency (www.aepd.es) or to your local authority.',
     softwareTitle: 'The program you download',
     software:
-      'The version you download runs on your own computer and sends nothing to the author: no captures, no telemetry, no usage data. If you turn on the AI, it uses your own Anthropic key and data goes straight from your computer to Anthropic, under your own terms with Anthropic.',
+      'The version you download runs on your own computer and sends nothing to the author: no captures, no telemetry, no usage data. Once a day it asks GitHub whether there is a new version, with no data about you or your captures; GitHub sees the IP address, as with any visit, and you can turn it off. If you turn on the AI, it uses your own Anthropic key and data goes straight from your computer to Anthropic, under your own terms with Anthropic.',
     termsTitle: 'Terms of use',
     terms:
       'PcapAnalyzer is provided “as is”, without warranties, under the Apache 2.0 license. The diagnosis is automatic and meant as a starting point: check it before you act. Only analyse captures you are allowed to make and process. Wireshark and the “fin” logo are registered trademarks of the Wireshark Foundation; Anthropic and Claude are trademarks of Anthropic, PBC. FortiGate, Palo Alto, Cisco and the other product names are trademarks of their owners, mentioned only to indicate compatibility. PcapAnalyzer is an independent project, not affiliated with or endorsed by any of these companies.',

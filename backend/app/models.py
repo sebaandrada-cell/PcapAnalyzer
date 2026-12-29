@@ -314,6 +314,15 @@ class LoginExchangeResponse(BaseModel):
     token: str
 
 
+class UpdateStatus(BaseModel):
+    """Whether a newer release exists (app/updates.py)."""
+
+    enabled: bool  # False: UPDATE_CHECK=0, nobody was asked
+    current: str
+    newer: Optional[str] = None  # None: up to date, or it could not be checked
+    url: Optional[str] = None
+
+
 class AiVisibility(BaseModel):
     """What the AI agent may read, straight from the lists that enforce it
     (app/agent/fields.py and app/agent/masking.py)."""

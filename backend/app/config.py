@@ -157,6 +157,17 @@ SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "")
 SUPABASE_STORAGE_BUCKET = os.environ.get("SUPABASE_STORAGE_BUCKET", "pcap-captures")
 SUPABASE_ENABLED = AUTH_MODE == "supabase"
 
+# Notice of a new release: one anonymous request to GitHub, at most every
+# UPDATE_CHECK_HOURS and only while someone has the app open (app/updates.py).
+# Never in the hosted mode, where the user is not the one who updates.
+UPDATE_CHECK = (
+    os.environ.get("UPDATE_CHECK", "1").strip().lower() in ("1", "true", "yes")
+    and not SUPABASE_ENABLED
+)
+UPDATE_CHECK_HOURS = _float_env("UPDATE_CHECK_HOURS", 24)
+UPDATE_CHECK_RETRY_HOURS = _float_env("UPDATE_CHECK_RETRY_HOURS", 1)  # after a failure
+UPDATE_CHECK_TIMEOUT_S = _float_env("UPDATE_CHECK_TIMEOUT_S", 5)
+
 # CORS origins for the future React frontend (comma-separated).
 CORS_ORIGINS = [
     origin.strip()

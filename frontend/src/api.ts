@@ -4,6 +4,7 @@ import { SseParser } from './sse'
 import { supabaseClient } from './supabase'
 import { getFormatLang } from './format'
 import { translate } from './i18n'
+import type { UpdateStatus } from './updateNotice'
 
 export type Severity = 'critical' | 'warning' | 'info'
 
@@ -871,6 +872,12 @@ export interface AiVisibility {
 export async function fetchAiVisibility(signal?: AbortSignal): Promise<AiVisibility> {
   const response = await fetch(`${API_BASE}/ai/visibility`, { signal })
   return parseOrThrow<AiVisibility>(response)
+}
+
+/** Whether a newer release exists; the backend asks GitHub at most once a day. */
+export async function fetchUpdateStatus(signal?: AbortSignal): Promise<UpdateStatus> {
+  const response = await fetch(`${API_BASE}/health/update`, { signal })
+  return parseOrThrow<UpdateStatus>(response)
 }
 
 export interface ConfigIntentAnswer {

@@ -130,6 +130,22 @@ Diferencia con Docker: el backend corre con tu usuario, sin el aislamiento del
 contenedor. Las capturas y las sesiones van a una carpeta temporal privada
 (`$TMPDIR/pcapanalyzer-<uid>`, permisos 700).
 
+## Actualizar
+
+Cuando sale una versión nueva, la pantalla de subida te avisa. La app no se actualiza
+sola: solo pregunta a GitHub, como mucho una vez al día, y no envía nada de tus capturas.
+
+1. Para la app: `Ctrl+C` en la ventana donde la arrancaste.
+2. Descarga la [última versión](https://github.com/sebaandrada-cell/PcapAnalyzer/releases/latest)
+   y descomprímela en otra carpeta.
+3. Si pusiste tu clave de Anthropic u otros ajustes, copia el archivo `.env` de la carpeta
+   vieja a la nueva. En Mac está oculto: se ve en el Finder con `Cmd+Mayús+punto`.
+4. Arranca desde la carpeta nueva igual que siempre.
+
+Si la bajaste con Git, basta con `git pull` en la carpeta y volver a arrancar. Los
+expedientes guardados siguen ahí, porque están en el navegador. Para que la app no
+pregunte, pon `UPDATE_CHECK=0` en `.env`.
+
 ## Investigación con IA
 
 Al analizar una captura, la IA la **investiga** como lo haría un ingeniero con
@@ -180,6 +196,7 @@ Puedes ponerlas en el `.env` de la raíz:
 | `LLM_MAX_EUR_PER_DAY_GLOBAL` | `10` | Gasto estimado en IA por día en total, en euros |
 | `EUR_PER_USD` | `0.92` | Cambio para pasar a euros los precios de Anthropic (en dólares) |
 | `PCAPANALYZER_PORT` | `8080` | Puerto de la interfaz web |
+| `UPDATE_CHECK` | `1` | Avisar de versiones nuevas (pregunta a GitHub una vez al día); `0` = no |
 | `MAX_UPLOAD_MB` | `200` | Tamaño máximo de subida |
 | `MAX_ANALYSIS_JSON_MB` | `64` | Tamaño máximo del análisis que la web reenvía para el PDF y la IA |
 | `ANALYZE_WORKERS` | `2` | Análisis en paralelo para capturas grandes |
@@ -332,6 +349,22 @@ it builds the web app, creates `.venv-local` with Python 3.12 and starts the
 backend, which also serves the web app, on <http://localhost:8080>. The
 backend then runs as your user, without the container's isolation; captures
 and sessions go to a private temp folder (`$TMPDIR/pcapanalyzer-<uid>`).
+
+## Updating
+
+When a new version is out, the upload screen tells you. The app does not update itself:
+it only asks GitHub, at most once a day, and sends nothing about your captures.
+
+1. Stop the app: `Ctrl+C` in the window where you started it.
+2. Download the [latest version](https://github.com/sebaandrada-cell/PcapAnalyzer/releases/latest)
+   and unpack it into another folder.
+3. If you added your Anthropic key or other settings, copy the `.env` file from the old
+   folder to the new one. On a Mac it is hidden: press `Cmd+Shift+period` in Finder.
+4. Start it from the new folder as usual.
+
+If you got it with Git, run `git pull` in the folder and start it again. Your saved cases
+are still there, because they live in the browser. To stop the app from asking, set
+`UPDATE_CHECK=0` in `.env`.
 
 ## AI investigation
 

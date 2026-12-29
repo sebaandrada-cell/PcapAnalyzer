@@ -44,6 +44,7 @@ from .models import (
     LoginExchangeRequest,
     LoginExchangeResponse,
     TwoPointResult,
+    UpdateStatus,
 )
 from .analysis.two_points import compare_points
 from .sessions import session_info, session_store
@@ -56,6 +57,7 @@ from .agent import fields as ai_fields, masking as ai_masking
 from .decode_as import DecodeAsError, parse_rules as parse_decode_as
 from .tls_keylog import KeylogError, inject_keys, parse_keylog
 from .static_frontend import mount_frontend
+from .updates import update_status
 from .tshark import (
     TsharkError,
     TsharkTimeoutError,
@@ -285,6 +287,12 @@ def health() -> dict:
         "max_upload_mb": config.MAX_UPLOAD_MB,
         "max_decompressed_mb": config.MAX_DECOMPRESSED_MB,
     }
+
+
+@app.get("/health/update", response_model=UpdateStatus)
+def health_update() -> UpdateStatus:
+    """Is there a newer release? Apart from /health, which never leaves the machine."""
+    return update_status()
 
 
 def _attach_session(

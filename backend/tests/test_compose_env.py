@@ -10,7 +10,7 @@ from pathlib import Path
 
 COMPOSE = Path(__file__).resolve().parents[2] / "docker-compose.yml"
 PASSED = ("LLM_MAX_EUR_PER_DAY", "LLM_MAX_EUR_PER_DAY_GLOBAL", "EUR_PER_USD",
-          "LLM_MAX_CALLS_PER_DAY", "LLM_MAX_CALLS_PER_DAY_GLOBAL", "TRUSTED_PROXIES")
+          "LLM_MAX_CALLS_PER_DAY", "LLM_MAX_CALLS_PER_DAY_GLOBAL", "TRUSTED_PROXIES", "UPDATE_CHECK")
 
 
 def _compose_defaults():
