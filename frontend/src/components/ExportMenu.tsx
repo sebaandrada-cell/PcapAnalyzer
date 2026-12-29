@@ -27,7 +27,7 @@ function collectEntries(summaryLabel: string): Entry[] {
   const blocks = document.querySelectorAll<HTMLElement>('#root .metrics, #root .investigation, #root .card')
   const entries: Entry[] = []
   blocks.forEach((element, index) => {
-    if (element.closest('.modal-overlay, .export-menu') || element.offsetHeight === 0) return
+    if (element.closest('.modal-overlay, .export-menu') || element.closest('[hidden]:not(.tab-panel)')) return
     // A card inside another exported block (none today) would export twice.
     if (element.parentElement?.closest('#root .card, #root .investigation')) return
     const heading = element.querySelector('h2')

@@ -1,53 +1,38 @@
-// Which report sections the navigation bar lists, in page order, with the
-// count the problems entry shows. Pure module: `node --test src/sectionNav.test.ts`.
-import type { AnalysisResult } from './api.ts'
+// The tabs of the report and the places inside them that other parts of the
+// page jump to. Pure module: `node --test src/sectionNav.test.ts`.
 
-export type SectionKey =
-  | 'summary' | 'quality' | 'compare' | 'investigation' | 'issues' | 'traffic' | 'packets' | 'expert' | 'protocols'
+export type ReportTab = 'summary' | 'compare' | 'issues' | 'investigation' | 'traffic' | 'packets' | 'tools'
 
-export interface NavSection {
-  key: SectionKey
-  /** id of the element the entry jumps to. */
-  target: string
+/** What stays on screen, one after another, in presentation mode. */
+export const PRESENTED_TABS: readonly ReportTab[] = ['summary', 'issues', 'traffic']
+
+/** Tabs of this report, in reading order: what happens, what to do, the proof. */
+export function reportTabs(hasReference: boolean): ReportTab[] {
+  return ['summary', ...(hasReference ? ['compare' as const] : []), 'issues', 'investigation', 'traffic', 'packets', 'tools']
 }
 
-/** DOM id of each section wrapper in the dashboard. */
-export const SECTION_TARGET: Record<SectionKey, string> = {
-  summary: 'section-summary',
-  quality: 'section-quality',
-  compare: 'section-compare',
-  investigation: 'section-investigation',
+/** The tab of a history entry, or the summary when this report does not have it. */
+export function validTab(tab: string | null, tabs: readonly ReportTab[]): ReportTab {
+  return tabs.find((key) => key === tab) ?? 'summary'
+}
+
+/** DOM id of each block that something else jumps to. */
+export const SECTION_TARGET = {
   issues: 'section-issues',
-  traffic: 'section-traffic',
+  compare: 'section-compare',
   packets: 'section-packets',
-  expert: 'section-expert',
-  protocols: 'section-protocols',
-}
-
-/** Sections that render for this result; empty sections are left out of the menu. */
-export function navSections(result: AnalysisResult, hasReference: boolean): NavSection[] {
-  // Page order. The problems come right after the summary: they are what most
-  // people open the report for.
-  const keys: SectionKey[] = ['summary', 'issues']
-  if (hasReference) keys.push('compare')
-  if ((result.capture_quality?.notes.length ?? 0) > 0) keys.push('quality')
-  keys.push('investigation', 'traffic', 'packets')
-  if ((result.expert_info?.length ?? 0) > 0) keys.push('expert')
-  if (result.http_requests.length + result.dns_queries.length + (result.dhcp_leases?.length ?? 0)
-    + result.tls_sessions.length > 0) keys.push('protocols')
-  return keys.map((key) => ({ key, target: SECTION_TARGET[key] }))
-}
+} as const
 
 /**
- * Scroll to a section and move keyboard focus to it, so the next Tab continues
- * from there. The target briefly flashes so the eye finds it.
+ * Go to a block that may just have come on screen with its tab, and move the
+ * keyboard focus there, so the next Tab continues from it. It flashes briefly
+ * so the eye finds it.
  */
 // Touches the DOM: only called from components, never from the tests.
 export function jumpToSection(target: string) {
   const element = document.getElementById(target)
   if (!element) return
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-  element.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  element.scrollIntoView({ behavior: 'auto', block: 'start' })
   element.focus({ preventScroll: true })
   element.classList.remove('nav-flash')
   // Restart the animation when the same section is chosen twice.

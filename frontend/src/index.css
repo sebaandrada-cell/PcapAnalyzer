@@ -1952,19 +1952,10 @@ h3.compare-section {
   top: 0;
   z-index: 20;
   margin: 0 -16px 16px;
-  padding: 8px 16px;
+  padding: 0 16px;
   background: color-mix(in srgb, var(--page) 92%, transparent);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--border);
-}
-.section-nav ul {
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 .section-nav-item {
   display: inline-flex;
@@ -1980,11 +1971,6 @@ h3.compare-section {
 .section-nav-item:hover {
   background: var(--wash);
   color: var(--ink);
-}
-.section-nav-item.current {
-  background: var(--accent-wash);
-  color: var(--accent);
-  font-weight: 600;
 }
 .nav-count {
   min-width: 20px;
@@ -2226,9 +2212,32 @@ h3.compare-section {
   align-items: center;
   gap: 8px;
 }
-.section-nav ul {
+.section-nav[hidden] {
+  display: none;
+}
+.section-nav .tab-list {
   flex: 1;
   min-width: 0;
+}
+.report-panels {
+  scroll-margin-top: 60px;
+}
+.top-issues ul {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.top-issues li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--grid);
+}
+.top-issue-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .export-menu {
   position: relative;
@@ -2805,6 +2814,9 @@ h3.compare-section {
   overflow-x: auto;
 }
 .map-card,
+.top-issues,
+.timeline-card,
+.ticket-card,
 .issues-card {
   margin-bottom: 20px;
 }
@@ -2969,9 +2981,11 @@ body.presenting .issue-more {
 
 /* Phone: the menu scrolls sideways; the fade says that there is more. */
 @media (max-width: 640px) {
-  .section-nav ul {
+  .section-nav .tab-list {
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    padding-right: 24px;
+    /* The open tab scrolls clear of the fade. */
+    padding-right: 28px;
+    scroll-padding: 0 28px;
     scrollbar-width: none;
   }
 }

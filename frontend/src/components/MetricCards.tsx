@@ -35,7 +35,7 @@ export default function MetricCards({ result, onGoToIssues }: Props) {
             <span className="label">{t('metrics.problems')}</span>
             <span className="value">
               {formatNumber(problemCount)}
-              <span className="metric-arrow" aria-hidden="true"> ↓</span>
+              <span className="metric-arrow" aria-hidden="true"> →</span>
             </span>
           </button>
         ) : (

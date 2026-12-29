@@ -93,7 +93,7 @@ test('new list, nav and metric texts exist in both languages', () => {
     'issues.viewExpertHint', 'issues.stepsTitle', 'issues.technicalTitle', 'issues.ownerTitle', 'issues.filterTitle',
     'issues.noFilter', 'issues.noMatch', 'issues.clearFilters', 'issues.filterLabel', 'issues.categoryLabel',
     'issues.allFamilies', 'nav.label', 'nav.summary', 'nav.issues', 'nav.investigation', 'nav.traffic',
-    'nav.packets', 'nav.expert', 'nav.protocols', 'nav.quality', 'nav.compare', 'metrics.problemsGo']) {
+    'nav.packets', 'nav.tools', 'nav.compare', 'topIssues.title', 'topIssues.all', 'metrics.problemsGo']) {
     const es = translate('es', key)
     const en = translate('en', key)
     assert.notEqual(es, key, `es ${key}`)

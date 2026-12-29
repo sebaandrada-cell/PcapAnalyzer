@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AnalysisResult, Issue, Severity, TopTalker } from './api'
 import { ASYNC_THRESHOLD_BYTES, analyzePcap, analyzePcapAsync, deleteSession } from './api'
 import CaptureProperties from './components/CaptureProperties'
@@ -29,8 +29,10 @@ import OsiCoverage from './components/OsiCoverage'
 import ProtocolBars from './components/ProtocolBars'
 import InvestigationPanel from './components/InvestigationPanel'
 import SettingsBar from './components/SettingsBar'
-import SectionNav from './components/SectionNav'
-import { SECTION_TARGET, jumpToSection, navSections } from './sectionNav'
+import ReportNav from './components/ReportNav'
+import { TabPanel } from './components/Tabs'
+import TopIssues from './components/TopIssues'
+import { PRESENTED_TABS, SECTION_TARGET, jumpToSection, reportTabs, validTab, type ReportTab } from './sectionNav'
 import TopTalkers from './components/TopTalkers'
 import TrafficChart from './components/TrafficChart'
 import UploadScreen from './components/UploadScreen'
@@ -41,7 +43,7 @@ import NetworkMapCard from './components/NetworkMapCard'
 import { issueMarks } from './chartMarks'
 import TimelinePanel from './components/TimelinePanel'
 import type { LogEntry } from './firewallLogs'
-import { REPORT_ENTRY, isReportEntry, pageTitle } from './reportHistory'
+import { entryDepth, entryScroll, entryTab, isReportEntry, pageTitle, reportEntry } from './reportHistory'
 import { loadSymptom, saveSymptom, type Symptom } from './symptoms'
 import SupabaseAuthGate from './components/SupabaseAuthGate'
 import { DEMO_ONLY, loadDemo, useDemoRoute, type DemoData } from './demo'
@@ -102,25 +104,59 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     return () => { document.title = pageTitle(null) }
   }, [captureName])
 
-  // The demo has its own address (#demo), so Back already leaves it.
-  const usesHistory = !demo
+  const [chosenTab, setChosenTab] = useState<string>(() => (demo && entryTab(window.history.state)) || 'summary')
+  const tabs = useMemo(() => reportTabs(reference !== null), [reference])
+  const tab = validTab(chosenTab, tabs)
+  const panels = useRef<HTMLDivElement>(null)
+
+  // The demo opens on its own address (#demo), with the report already there:
+  // the entry without a mark is its first tab, not an upload screen.
+  const isDemo = Boolean(demo)
   useEffect(() => {
-    if (!usesHistory) return
     const onPop = (event: PopStateEvent) => {
-      const open = isReportEntry(event.state)
+      const open = isDemo || isReportEntry(event.state)
       setReportOpen(open)
-      if (!open) setSelection(null)
+      setSelection(null)
+      if (open) setChosenTab(entryTab(event.state) ?? 'summary')
+      // The browser remembers the position after the change of tab, which is
+      // that of the tab opened next.
+      const top = entryScroll(event.state)
+      if (top !== null) window.requestAnimationFrame(() => window.setTimeout(() => window.scrollTo({ top }), 0))
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [usesHistory])
+  }, [isDemo])
 
-  const openReport = useCallback(() => {
+  const openReport = useCallback((first: string) => {
+    const { state } = window.history
     // After a reload the entry can already be there, without a report behind it.
-    if (usesHistory && !isReportEntry(window.history.state)) window.history.pushState(REPORT_ENTRY, '')
+    if (isReportEntry(state)) window.history.replaceState(reportEntry(first, state.depth), '')
+    else if (!isDemo) window.history.pushState(reportEntry(first, 1), '')
+    setChosenTab(first)
     setReportOpen(true)
     window.scrollTo({ top: 0 })
-  }, [usesHistory])
+  }, [isDemo])
+
+  // Every tab is an entry of the browser history: Back returns to the finding
+  // whose packets were being looked at.
+  const goToTab = useCallback((next: ReportTab) => {
+    const { state } = window.history
+    const current = entryTab(state) ?? 'summary'
+    if (current !== next) {
+      const depth = entryDepth(state)
+      window.history.replaceState(reportEntry(current, depth, window.scrollY), '')
+      window.history.pushState(reportEntry(next, depth + 1), '')
+    }
+    setChosenTab(next)
+  }, [])
+
+  // From the tab bar: a new tab starts at its beginning, below the fixed bar.
+  const chooseTab = useCallback((next: ReportTab) => {
+    goToTab(next)
+    window.setTimeout(() => {
+      if ((panels.current?.getBoundingClientRect().top ?? 0) < 0) panels.current?.scrollIntoView({ block: 'start' })
+    }, 0)
+  }, [goToTab])
 
   // What belongs to one report and must not reach the next one.
   const compareRun = useRef(0)
@@ -147,26 +183,29 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setCaptureFile(file)
     setSavedView(file === null)
     clearReport()
-    openReport()
+    openReport('summary')
   }, [clearReport, openReport])
   const marks = useMemo(() => (result ? issueMarks(result, lang) : []), [result, lang])
-  const sections = useMemo(() => (result ? navSections(result, reference !== null) : []), [result, reference])
 
   // From the "Problems detected" card: filter the list and take the user there.
   const goToIssues = useCallback((severity: Severity | null) => {
     setSeverityRequest({ severity, id: Date.now() })
+    goToTab('issues')
     window.setTimeout(() => jumpToSection(SECTION_TARGET.issues), 0)
-  }, [])
+  }, [goToTab])
 
   // Put a display filter in the packet list (from an issue, the expert table or a conversation).
   const showPackets = useCallback((text: string) => {
     setSelection(null)
     setFilterRequest({ text, id: Date.now() })
-    window.setTimeout(
-      () => document.getElementById('packet-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-      0,
-    )
-  }, [])
+    goToTab('packets')
+    window.setTimeout(() => jumpToSection(SECTION_TARGET.packets), 0)
+  }, [goToTab])
+
+  const showComparison = useCallback(() => {
+    goToTab('compare')
+    window.setTimeout(() => jumpToSection(SECTION_TARGET.compare), 0)
+  }, [goToTab])
 
   const handleFile = useCallback((file: File, decodeAs: string[] = [], tlsKeylog: File | null = null) => {
     setAnalyzing(true)
@@ -197,10 +236,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         if (run !== compareRun.current) return // another report is open by now
         // Only the aggregates are compared: the packet rows would just take memory.
         setReference({ ...analysis, session: null, packet_list: { ...analysis.packet_list, rows: [] } })
-        window.setTimeout(
-          () => document.getElementById('compare-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-          0,
-        )
+        showComparison()
       })
       .catch((err: Error) => {
         if (run === compareRun.current) setCompareError(err.message)
@@ -208,7 +244,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       .finally(() => {
         if (run === compareRun.current) setComparing(false)
       })
-  }, [decodeAs])
+  }, [decodeAs, showComparison])
 
   // "Analizar otra captura": drop the server-side session too (best effort).
   // The investigation panel deletes it itself before calling back.
@@ -219,9 +255,9 @@ function Dashboard({ demo }: { demo?: DemoData }) {
     setCaptureFile(null)
     setSavedView(false)
     clearReport()
-    // Leave the entry of the report too, or Back would need two clicks later.
-    if (usesHistory && isReportEntry(window.history.state)) window.history.back()
-  }, [usesHistory, clearReport])
+    // Leave the entries of its tabs too, or Back would go through them later.
+    if (!isDemo && isReportEntry(window.history.state)) window.history.go(-entryDepth(window.history.state))
+  }, [isDemo, clearReport])
 
   // A saved analysis: no capture file and no session behind it.
   const openSaved = useCallback((analysis: AnalysisResult) => {
@@ -231,20 +267,23 @@ function Dashboard({ demo }: { demo?: DemoData }) {
 
   const compareBaseline = useCallback((baseline: AnalysisResult) => {
     setReference(baseline)
-    window.setTimeout(
-      () => document.getElementById('compare-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-      0,
-    )
-  }, [])
+    showComparison()
+  }, [showComparison])
+
+  const closeComparison = useCallback(() => {
+    setReference(null)
+    goToTab('summary')
+  }, [goToTab])
 
   // From the verdict: clear the list filters, then show and mark the finding.
   const showEvidence = useCallback((issue: Issue) => {
     setSeverityRequest({ severity: null, id: Date.now() })
     setHighlighted(new Set([issue.id]))
+    goToTab('issues')
     window.setTimeout(() => {
-      document.getElementById(`issue-${issue.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById(`issue-${issue.id}`)?.scrollIntoView({ behavior: 'auto', block: 'center' })
     }, 50)
-  }, [])
+  }, [goToTab])
 
   const handleIssueSelect = useCallback((issue: Issue) => {
     const streamId = issueStreamId(issue)
@@ -258,7 +297,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
   const upload = visible ? null : (
     <UploadScreen analyzing={analyzing} error={error} onFile={handleFile} symptom={symptom} onSymptom={setSymptom}
       onOpenSaved={DEMO_ONLY ? undefined : openSaved}
-      openReport={result ? { name: result.file.name, onReturn: openReport } : undefined} />
+      openReport={result ? { name: result.file.name, onReturn: () => openReport(tab) } : undefined} />
   )
   if (!result) {
     return (
@@ -268,6 +307,12 @@ function Dashboard({ demo }: { demo?: DemoData }) {
       </>
     )
   }
+
+  const panel = (key: ReportTab, children: ReactNode) => (
+    <TabPanel id="report" tab={key} active={presenting ? PRESENTED_TABS.includes(key) : tab === key}>
+      {children}
+    </TabPanel>
+  )
 
   return (
     <>
@@ -287,121 +332,127 @@ function Dashboard({ demo }: { demo?: DemoData }) {
         presenting={presenting}
         onTogglePresent={() => setPresenting((value) => !value)}
       />
-      {/* Hidden, not unmounted, in presentation mode: pasted logs and open panels survive it. */}
-      <div hidden={presenting}>
-        <SectionNav sections={sections} issues={result.issues} result={result}
-          captureFile={demo ? null : captureFile} demo={Boolean(demo)} />
-      </div>
-      <VerdictCard result={result} symptom={symptom} onEvidence={showEvidence} />
-      <div hidden={presenting}>
-        {compareError && (
-          <div className="upload-error" role="alert">
-            {t('compare.failed', { error: compareError })}
-          </div>
-        )}
-        {reference && (
-          <div id={SECTION_TARGET.compare} className="nav-target" tabIndex={-1}>
-            <ComparisonPanel current={result} reference={reference} onClose={() => setReference(null)} />
-          </div>
-        )}
-        <div id={SECTION_TARGET.quality} className="nav-target" tabIndex={-1}>
-          <CaptureQuality quality={result.capture_quality} />
-        </div>
-      </div>
-      <div id={SECTION_TARGET.summary} className="nav-target" tabIndex={-1}>
-        <MetricCards result={result} onGoToIssues={goToIssues} />
-      </div>
-      {result.meta.truncated_sections.length > 0 && !presenting && (
-        <div className="limit-notice" role="status">
-          {t('limits.notice', {
-            sections: result.meta.truncated_sections.map((section) => t(`limits.${section}`)).join(', '),
-          })}
+      <ReportNav tabs={tabs} value={tab} onChange={chooseTab} hidden={presenting} issues={result.issues} result={result}
+        captureFile={demo ? null : captureFile} demo={Boolean(demo)} />
+      {compareError && !presenting && (
+        <div className="upload-error" role="alert">
+          {t('compare.failed', { error: compareError })}
         </div>
       )}
-      {/* The findings come before everything else: they are what the report is opened for. */}
-      <div id={SECTION_TARGET.issues} className="nav-target" tabIndex={-1}>
-        <IssuesList
-          issues={result.issues}
-          highlightedIds={highlighted}
-          onSelect={handleIssueSelect}
-          onShowPackets={showPackets}
-          severityRequest={severityRequest}
-          captureName={result.file.name}
-          symptom={symptom}
-          onClearSymptom={() => setSymptom(null)}
-          presentation={presenting}
-        />
-        <RuledOut checks={result.ruled_out} />
-      </div>
-      <div hidden={presenting}>
-        <div id={SECTION_TARGET.investigation} className="nav-target" tabIndex={-1}>
-        <InvestigationPanel
-          result={result}
-          demo={Boolean(demo)}
-          demoText={demo?.investigation?.[lang] ?? demo?.diagnosis[lang]}
-          onShowPackets={showPackets}
-          onSelectPacket={(n) => showPackets(`frame.number == ${n}`)}
-          onReportText={setReportText}
-          onSessionDeleted={() => resetAll(true)}
-        />
-        </div>
-        <TicketText result={result} symptom={symptom} />
-      </div>
-      <NetworkMapCard result={result} />
-      <div className="columns" hidden={presenting}>
-        <ProtocolBars protocols={result.protocols} />
-        <TopTalkers result={result} names={names} onSelect={handleTalkerSelect} />
-      </div>
-      <div id={SECTION_TARGET.traffic} className="nav-target" tabIndex={-1}>
-        <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} marks={marks}
-          rows={result.packet_list.rows} rowsComplete={!result.packet_list.truncated}
-          sessionId={demo ? null : (result.session?.id ?? null)} onShowPackets={presenting ? undefined : showPackets} />
-      </div>
-      <div hidden={presenting}>
-        <CaptureProperties result={result} />
-        <NetworkLocation location={result.network_location} />
-        <ResponseTimes times={result.response_times} duration={result.summary.duration_seconds} onShowPackets={showPackets} />
-        <ResponseSplit rows={result.response_split} />
-        <ServiceResponseTimes rows={result.service_response_times} />
-        <div id={SECTION_TARGET.packets} className="nav-target" tabIndex={-1}>
-        <PacketList
-          data={result.packet_list}
-          streamIds={null}
-          queryFilter={null}
-          names={names}
-          startEpoch={result.summary.start_time_epoch}
-          filterRequest={filterRequest}
-          sessionId={demo ? null : (result.session?.id ?? null)}
-        />
-        </div>
-        <div id={SECTION_TARGET.expert} className="nav-target" tabIndex={-1}>
-          <ExpertInfo
-            entries={result.expert_info ?? []}
-            onShowPacket={(packet) => showPackets(`frame.number == ${packet}`)}
+      {/* Every panel stays mounted: pasted logs, filters and the conversation
+          with the AI survive a change of tab and presentation mode, which shows
+          the panels for an audience one after another. */}
+      <div ref={panels} className="report-panels">
+        {panel('summary', (
+          <>
+            <div hidden={presenting}><CaptureQuality quality={result.capture_quality} /></div>
+            <VerdictCard result={result} symptom={symptom} onEvidence={showEvidence} />
+            <MetricCards result={result} onGoToIssues={goToIssues} />
+            {result.meta.truncated_sections.length > 0 && !presenting && (
+              <div className="limit-notice" role="status">
+                {t('limits.notice', {
+                  sections: result.meta.truncated_sections.map((section) => t(`limits.${section}`)).join(', '),
+                })}
+              </div>
+            )}
+            {!presenting && (
+              <TopIssues issues={result.issues} symptom={symptom} onOpen={showEvidence} onOpenAll={() => goToIssues(null)} />
+            )}
+            <RuledOut checks={result.ruled_out} />
+            <NetworkMapCard result={result} />
+            <div hidden={presenting}><NetworkLocation location={result.network_location} /></div>
+          </>
+        ))}
+        {reference && panel('compare', (
+          <div id={SECTION_TARGET.compare} className="nav-target" tabIndex={-1}>
+            <ComparisonPanel current={result} reference={reference} onClose={closeComparison} />
+          </div>
+        ))}
+        {panel('issues', (
+          <div id={SECTION_TARGET.issues} className="nav-target" tabIndex={-1}>
+            <IssuesList
+              issues={result.issues}
+              highlightedIds={highlighted}
+              onSelect={handleIssueSelect}
+              onShowPackets={showPackets}
+              severityRequest={severityRequest}
+              captureName={result.file.name}
+              symptom={symptom}
+              onClearSymptom={() => setSymptom(null)}
+              presentation={presenting}
+            />
+          </div>
+        ))}
+        {panel('investigation', (
+          <InvestigationPanel
+            result={result}
+            demo={Boolean(demo)}
+            demoText={demo?.investigation?.[lang] ?? demo?.diagnosis[lang]}
+            onShowPackets={showPackets}
+            onSelectPacket={(n) => showPackets(`frame.number == ${n}`)}
+            onReportText={setReportText}
+            onSessionDeleted={() => resetAll(true)}
           />
-        </div>
-        <div id={SECTION_TARGET.protocols} className="nav-target" tabIndex={-1}>
-          <HttpRequests requests={result.http_requests} />
-          <DnsQueries queries={result.dns_queries} />
-          <DhcpLeases leases={result.dhcp_leases ?? []} />
-          <TlsSessions sessions={result.tls_sessions} />
-        </div>
+        ))}
+        {panel('traffic', (
+          <>
+            <TrafficChart series={result.time_series} duration={result.summary.duration_seconds} marks={marks}
+              rows={result.packet_list.rows} rowsComplete={!result.packet_list.truncated}
+              sessionId={demo ? null : (result.session?.id ?? null)} onShowPackets={presenting ? undefined : showPackets} />
+            <div hidden={presenting}>
+              <div className="columns">
+                <ProtocolBars protocols={result.protocols} />
+                <TopTalkers result={result} names={names} onSelect={handleTalkerSelect} />
+              </div>
+              <TimelinePanel result={result} entries={logEntries}
+                onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
+              <ResponseTimes times={result.response_times} duration={result.summary.duration_seconds} onShowPackets={showPackets} />
+              <ResponseSplit rows={result.response_split} />
+              <ServiceResponseTimes rows={result.service_response_times} />
+            </div>
+          </>
+        ))}
+        {panel('packets', (
+          <>
+            <div id={SECTION_TARGET.packets} className="nav-target" tabIndex={-1}>
+              <PacketList
+                data={result.packet_list}
+                streamIds={null}
+                queryFilter={null}
+                names={names}
+                startEpoch={result.summary.start_time_epoch}
+                filterRequest={filterRequest}
+                sessionId={demo ? null : (result.session?.id ?? null)}
+              />
+            </div>
+            <ExpertInfo
+              entries={result.expert_info ?? []}
+              onShowPacket={(packet) => showPackets(`frame.number == ${packet}`)}
+            />
+            <HttpRequests requests={result.http_requests} />
+            <DnsQueries queries={result.dns_queries} />
+            <DhcpLeases leases={result.dhcp_leases ?? []} />
+            <TlsSessions sessions={result.tls_sessions} />
+            <CaptureProperties result={result} />
+          </>
+        ))}
+        {panel('tools', (
+          <>
+            <TicketText result={result} symptom={symptom} />
+            {!demo && <CasePanel result={result} onCompareBaseline={compareBaseline} />}
+            <div className="fw-dashboard">
+              <TwoPoints currentFile={demo ? null : captureFile} />
+              <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })}
+                onEntries={setLogEntries} />
+              <FirewallOutput />
+              <ConfigReview result={result} />
+            </div>
+            <OsiCoverage />
+          </>
+        ))}
       </div>
-      <div hidden={presenting}>
-        <TimelinePanel result={result} entries={logEntries}
-          onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
-        {!demo && <CasePanel result={result} onCompareBaseline={compareBaseline} />}
-        <OsiCoverage />
-        <div className="fw-dashboard">
-          <TwoPoints currentFile={demo ? null : captureFile} />
-          <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })}
-            onEntries={setLogEntries} />
-          <FirewallOutput />
-          <ConfigReview result={result} />
-        </div>
-        <div className="footer-note">
-          {t('footer.note', { version: result.meta.engine_version })}
-        </div>
+      <div className="footer-note" hidden={presenting}>
+        {t('footer.note', { version: result.meta.engine_version })}
       </div>
       {selection && (
         <ConversationModal
