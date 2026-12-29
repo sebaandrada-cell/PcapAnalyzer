@@ -152,6 +152,7 @@ const es: Dict = {
     alwaysTitle: 'Lo que ve siempre',
     always: {
       summary: 'El resultado del análisis: conversaciones, avisos, estadísticas, tiempos de respuesta y calidad de la captura.',
+      digests: 'Cómo fue cada conversación con un problema: quién reenvió datos, la respuesta más lenta, el silencio más largo, quién la cerró y en qué paquetes. Sale de las cabeceras TCP, sin contenido.',
       headers: 'Las cabeceras de los paquetes: direcciones IP y MAC, puertos, banderas y análisis TCP, DNS, DHCP, el handshake de TLS y los códigos de RADIUS y EAP.',
       names: 'Nombres que viajan en claro: consultas DNS, host HTTP, nombres DNS de los certificados de servidor y nombres de equipo anunciados por LLDP, CDP o DHCP.',
       paths: 'Método, ruta y código de respuesta HTTP, con la parte de consulta de la URL (lo que va tras «?») tapada.',
@@ -2504,6 +2505,7 @@ const en: Dict = {
     alwaysTitle: 'What it always sees',
     always: {
       summary: 'The analysis result: conversations, findings, statistics, response times and capture quality.',
+      digests: 'How each conversation with a problem went: who resent data, the slowest answer, the longest silence, who closed it and in which packets. It comes from the TCP headers, without content.',
       headers: 'Packet headers: IP and MAC addresses, ports, TCP flags and analysis, DNS, DHCP, the TLS handshake and RADIUS and EAP codes.',
       names: 'Names sent in clear: DNS queries, HTTP host, DNS names in server certificates and device names announced by LLDP, CDP or DHCP.',
       paths: 'HTTP method, path and response code, with the URL query (what follows "?") hidden.',

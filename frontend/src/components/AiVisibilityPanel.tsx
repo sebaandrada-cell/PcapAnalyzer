@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchAiVisibility, type AiVisibility } from '../api'
 import { useSettings } from '../settings'
 
-const ALWAYS = ['summary', 'headers', 'names', 'paths', 'pseudonyms']
+const ALWAYS = ['summary', 'digests', 'headers', 'names', 'paths', 'pseudonyms']
 const NEVER = ['streams', 'queries', 'secrets', 'commands', 'wifi', 'comments', 'people', 'oracle']
 const WITH_CONTENT = ['streams', 'fields', 'masked']
 

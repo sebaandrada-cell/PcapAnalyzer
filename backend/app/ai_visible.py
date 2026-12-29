@@ -61,6 +61,13 @@ AI_VISIBLE: Dict[str, FrozenSet[str]] = {
     "ServiceTiming": _f("server", "port", "name", "encrypted", "responses", "median_ms", "p95_ms",
                         "max_ms", "network_ms"),
     "RuledOutCheck": _f("code", "status", "seen", "value"),
+    # Times, sizes, frame numbers and who did it: TCP headers only.
+    "ConversationDigest": _f("stream_id", "issue_ids", "client", "server", "first_frame", "last_frame",
+                             "start_s", "duration_s", "handshake", "bytes_from_client",
+                             "bytes_from_server", "resent_by_client", "resent_by_server",
+                             "first_resent_frame", "answers", "slowest_answer_ms",
+                             "slowest_answer_frame", "silence_s", "silence_frames", "silence_ended_by",
+                             "closed", "closed_by", "close_frame", "close_after_data_s"),
     "ServiceResponseTime": _f("protocol", "samples", "min_ms", "avg_ms", "max_ms"),
     "ResolvedName": _f("address", "name"),
 }
@@ -91,3 +98,13 @@ def visible_dump(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: visible_dump(v) for k, v in value.items()}
     return value
+
+
+_KEPT_AT_ZERO = ("stream_id", "start_s")
+
+
+def compact(rows: Any) -> Any:
+    """Rows without their empty fields (0, None, []), which cost tokens and say
+    nothing: the prompts tell the model that a missing counter is 0."""
+    return [{k: v for k, v in row.items()
+             if k in _KEPT_AT_ZERO or (v is not None and v != 0 and v != [])} for row in rows]

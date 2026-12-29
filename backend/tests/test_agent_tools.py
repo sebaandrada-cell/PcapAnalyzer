@@ -76,7 +76,7 @@ def test_capture_overview_is_complete(ctx):
     assert not r.is_error and r.content["summary"]["packets"] == 56
     assert len(r.content["issues"]) == 18
     assert len(r.content["tcp_conversations"]) == len(ctx.session.analysis.conversations.tcp)
-    assert {"stream_id", "dup_acks", "rtt_avg_ms"} <= set(r.content["tcp_conversations"][0])
+    assert {"stream_id", "packets", "rtt_avg_ms"} <= set(r.content["tcp_conversations"][0])
 
 
 @needs_tshark

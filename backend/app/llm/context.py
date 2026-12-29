@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-from ..ai_visible import visible_dump
+from ..ai_visible import compact, visible_dump
 from ..models import AnalysisResult
 
 MAX_ISSUES = 30
@@ -44,7 +44,10 @@ def build_llm_context(analysis: AnalysisResult) -> Dict[str, Any]:
             {"address": t.address, "bytes_total": t.bytes_total}
             for t in analysis.conversations.top_talkers[:MAX_TALKERS]
         ],
-        "tcp_conversations": [
+        # How the conversations behind the findings went: the biggest ones, below,
+        # are often not the broken ones.
+        "conversation_digests": compact(visible_dump(analysis.conversation_digests)),
+        "tcp_conversations": compact([
             {
                 "stream_id": c.stream_id,
                 "src": "%s:%d" % (c.src, c.src_port),
@@ -64,7 +67,7 @@ def build_llm_context(analysis: AnalysisResult) -> Dict[str, Any]:
                 "rtt_avg_ms": c.rtt_avg_ms,
             }
             for c in analysis.conversations.tcp[:MAX_TCP_CONVERSATIONS]
-        ],
+        ]),
         "udp_conversations": [
             {
                 "stream_id": c.stream_id,

@@ -157,7 +157,8 @@ def test_dns_and_tcp_inside_gre_name_the_hosts_not_the_gateways(tmp_path):
 
 
 # ---- the agent's overview of a mid-size capture ---------------------------------------
-def test_overview_of_a_big_capture_keeps_its_tables():
+def test_overview_of_a_big_capture_keeps_its_tables(monkeypatch):
+    monkeypatch.setattr(config, "TOOL_MAX_OUTPUT_BYTES", 30_000)  # 200 rows without zeros fit in the default
     analysis = make_analysis()
     conv = analysis.conversations.tcp[0]
     analysis.conversations.tcp = [conv.model_copy(update={"stream_id": i}) for i in range(500)]
