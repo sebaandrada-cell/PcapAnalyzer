@@ -2495,6 +2495,66 @@ h3.compare-section {
   color: var(--accent);
 }
 
+/* Who, when and where */
+.context-card {
+  margin-bottom: 20px;
+  padding: 12px 20px;
+}
+.context-card summary {
+  cursor: pointer;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  min-height: 24px;
+}
+.context-notes {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.context-notes li {
+  margin-bottom: 6px;
+}
+.context-missed {
+  font-weight: 600;
+}
+.context-questions {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  text-align: left;
+}
+.context-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.context-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.context-options .chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.context-options input[type='time'] {
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+[data-theme='dark'] .context-options input[type='time'] {
+  color-scheme: dark;
+}
+
 /* Start from the symptom (upload screen) */
 .symptom-picker {
   margin: 0 0 18px;

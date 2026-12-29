@@ -7,14 +7,16 @@ import { buildVerdict } from '../verdict'
 interface Props {
   result: AnalysisResult
   symptom: Symptom | null
+  /** The failure happened outside the capture. */
+  missed?: boolean
   /** Take the user to the finding that backs the verdict. */
   onEvidence: (issue: Issue) => void
 }
 
 /** One sentence with the most likely cause, at the top of the dashboard. */
-export default function VerdictCard({ result, symptom, onEvidence }: Props) {
+export default function VerdictCard({ result, symptom, missed = false, onEvidence }: Props) {
   const { t, lang } = useSettings()
-  const verdict = useMemo(() => buildVerdict(result, symptom), [result, symptom])
+  const verdict = useMemo(() => buildVerdict(result, symptom, missed), [result, symptom, missed])
   const issue = verdict.issue
   return (
     <section className={`verdict-card conf-${verdict.confidence}`} aria-labelledby="verdict-title">

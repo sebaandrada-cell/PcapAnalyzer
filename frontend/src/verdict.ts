@@ -34,7 +34,8 @@ export function conversationTarget(conversation: string | null): string | null {
   return target.length > 80 ? `${target.slice(0, 79)}…` : target || null
 }
 
-export function buildVerdict(result: AnalysisResult, symptom: Symptom | null): Verdict {
+/** `missed`: the technician says the failure happened outside the capture. */
+export function buildVerdict(result: AnalysisResult, symptom: Symptom | null, missed = false): Verdict {
   const quality = result.capture_quality?.verdict ?? 'good'
   const ranked = rankIssues(result.issues, symptom)
   const top = ranked.find((issue) => issue.severity !== 'info') ?? ranked[0] ?? null
@@ -46,6 +47,10 @@ export function buildVerdict(result: AnalysisResult, symptom: Symptom | null): V
     if (result.summary.packets < 50) {
       confidence = 'low'
       reasons.push('fewPackets')
+    }
+    if (missed) {
+      confidence = 'low'
+      reasons.push('moment')
     }
     return { key: 'verdict.clean', target: null, confidence, reasons, issue: null, others: 0 }
   }
@@ -62,6 +67,10 @@ export function buildVerdict(result: AnalysisResult, symptom: Symptom | null): V
   if (symptom && symptomRelevance(symptom, top.type) === 0) {
     confidence = LOWER[confidence]
     reasons.push('symptom')
+  }
+  if (missed) {
+    confidence = LOWER[confidence]
+    reasons.push('moment')
   }
   const guide: Guide = issueGuide(top.type)
   const others = result.issues.filter((issue) => issue !== top && issue.severity !== 'info'
