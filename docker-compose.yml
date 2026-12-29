@@ -16,6 +16,8 @@ services:
       - CACHE_TTL_PREFIX=${CACHE_TTL_PREFIX:-1h}
       - CACHE_TTL_MESSAGES=${CACHE_TTL_MESSAGES:-5m}
       - LOG_USAGE=${LOG_USAGE:-}
+      # Notice of a new release (asks GitHub once a day; 0 = never).
+      - UPDATE_CHECK=${UPDATE_CHECK:-1}
       - AUTH_MODE=${AUTH_MODE:-token}
       - SUPABASE_URL=${SUPABASE_URL:-}
       - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}

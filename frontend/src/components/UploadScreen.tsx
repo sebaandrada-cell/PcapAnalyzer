@@ -11,6 +11,9 @@ import TlsKeylogPicker from './TlsKeylogPicker'
 import SymptomPicker from './SymptomPicker'
 import ContextQuestions from './ContextQuestions'
 import SavedCases from './SavedCases'
+import UpdateNotice from './UpdateNotice'
+import { DEMO_ONLY } from '../demo'
+import { isSupabaseConfigured } from '../supabase'
 import Tabs, { TabPanel, type TabItem } from './Tabs'
 import { storageAvailable } from '../cases'
 import type { AnalysisResult } from '../api'
@@ -123,6 +126,7 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
       <h1>PcapAnalyzer</h1>
       <p className="sub">{t('upload.subtitle')}</p>
 
+      {!DEMO_ONLY && !isSupabaseConfigured && <UpdateNotice />}
       {openReport && (
         <div className="report-open" role="status">
           <span>{t('upload.reportOpen', { name: openReport.name })}</span>

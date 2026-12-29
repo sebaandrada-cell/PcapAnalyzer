@@ -548,6 +548,10 @@ instalación paga solo su propio uso, con su propia clave.
 - La captura se analiza en tu máquina. Mientras dura una investigación con IA se guarda
   cifrada (60 minutos sin actividad, o hasta que pulses «Borrar captura ahora») y luego
   se borra. La versión autoalojada no tiene telemetría ni cuentas.
+- Mientras tienes la app abierta, pregunta a GitHub como mucho una vez al día si hay una
+  versión nueva y, si la hay, te avisa. La petición no lleva nada tuyo, de tus capturas ni
+  de la versión que usas; GitHub ve tu IP, como en cualquier visita. Nunca descarga ni
+  instala nada. Con `UPDATE_CHECK=0` en `.env` no pregunta.
 - La IA es opcional y usa tu propia clave de Anthropic. Recibe lo que devuelven sus
   herramientas, nunca el pcap: con «Permitir contenido» apagado (por defecto), metadatos
   de los paquetes (IPs, MACs, puertos, nombres DNS, SNI de TLS, host y ruta HTTP). No se
@@ -558,7 +562,7 @@ instalación paga solo su propio uso, con su propia clave.
   Processing Addendum; por defecto no entrena con ellos y los borra en 30 días
   ([detalle](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)),
   y están en servidores de EE. UU. El autor de PcapAnalyzer no recibe nada. Sin clave, o
-  en modo demo, nada sale de tu equipo.
+  en modo demo, nada de tus capturas sale de tu equipo.
 - Analiza solo capturas que tengas derecho a hacer y a tratar.
 - El diagnóstico es automático y orientativo: verifícalo antes de actuar o de
   trasladarlo a un cliente. El software se ofrece «tal cual», sin garantías (secciones 7

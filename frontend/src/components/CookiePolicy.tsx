@@ -17,6 +17,7 @@ export default function CookiePolicy() {
     { key: 'pcapanalyzer (IndexedDB)', purpose: t('cookies.cases'), duration: t('cookies.durPersistent'), demo: false },
     { key: 'pcap.apiToken (sessionStorage)', purpose: t('cookies.apiToken'), duration: t('cookies.durSession'), demo: false },
     { key: 'sb-…-auth-token', purpose: t('cookies.auth'), duration: t('cookies.durAuth'), demo: false },
+    { key: 'pcap.updateSkipped', purpose: t('cookies.updateSkipped'), duration: t('cookies.durPersistent'), demo: false },
     { key: 'pcap.noticeSeen', purpose: t('cookies.notice'), duration: t('cookies.durPersistent'), demo: true },
   ]
   // The demo build has no sign-in, API token, upload screen or saved cases: list only what it can store.

@@ -220,13 +220,17 @@ own use, with its own key.
   path, command line) are hidden.
   Nothing is anonymised: IP addresses and hostnames are sent as they are.
 - No telemetry and no accounts for the self-hosted version.
+- While you have the app open, it asks GitHub at most once a day whether there is a new
+  version, and tells you if so. The request carries nothing about you, your captures or
+  the version you run; GitHub sees your IP address, as with any visit. It never downloads
+  or installs anything. `UPDATE_CHECK=0` in `.env` turns it off.
 - If the capture belongs to a customer, you decide what reaches Anthropic and you are
   responsible for that data. Anthropic processes API data under its
   [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) and Data Processing
   Addendum; by default it does not train on it and deletes it within 30 days
   ([details](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)).
   The author of PcapAnalyzer receives nothing. Without a key, or in demo mode, nothing
-  leaves your machine.
+  from your captures leaves your machine.
 - Only analyse captures you are allowed to make and to process.
 
 ## Tests
