@@ -5,7 +5,7 @@ import { translate } from './i18n.ts'
 import { GUIDES } from './issueGuide.ts'
 import { buildVerdict, conversationTarget } from './verdict.ts'
 import { buildNetworkMap, captureHost, issueAddresses } from './networkMap.ts'
-import { issueMarks, snapMarks } from './chartMarks.ts'
+import { issueMarks } from './chartMarks.ts'
 
 const issue = (id: string, type: string, severity: Issue['severity'], conversation: string | null = null,
   evidence: Record<string, unknown> = {}): Issue => ({ id, type, severity, title: type, detail: '', conversation, evidence })
@@ -93,7 +93,7 @@ test('the map finds the captured host, the gateway, the switch and the worst lin
   assert.deepEqual([...issueAddresses(issue('x', 't', 'info', null, { router: '10.0.0.254', n: 3 }))], ['10.0.0.254'])
 })
 
-test('findings become chart marks on the series points, worst first', () => {
+test('findings become chart marks at their own time', () => {
   const result = base([
     issue('a', 'tcp_syn_rst', 'critical', '10.0.0.5:50000 <-> 10.2.0.8:445', { stream_id: 0 }),
     issue('b', 'tcp_retransmissions', 'warning', null, { stream_id: 1 }),
@@ -102,8 +102,4 @@ test('findings become chart marks on the series points, worst first', () => {
   ])
   const marks = issueMarks(result, 'es')
   assert.deepEqual(marks.map((m) => [m.t, m.severity]), [[10, 'critical'], [20, 'warning'], [20, 'info']])
-  const series = [0, 5, 10, 15, 20].map((t) => ({ t, packets: 1, bytes: 1, retransmissions: 0 }))
-  const snapped = snapMarks(marks, series)
-  assert.deepEqual(snapped.map((m) => [m.t, m.severity, m.count]), [[10, 'critical', 1], [20, 'warning', 2]])
-  assert.deepEqual(snapMarks(marks, []), [])
 })

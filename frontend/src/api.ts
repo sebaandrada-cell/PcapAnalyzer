@@ -37,6 +37,24 @@ export interface TimeSeriesPoint {
   packets: number
   bytes: number
   retransmissions: number
+  /** Frames of that second (missing in older results). */
+  first_frame?: number
+  last_frame?: number
+}
+
+export interface TrafficWindow {
+  start: number
+  end: number
+  width: number
+  buckets: {
+    t: number
+    packets: number
+    bytes: number
+    retransmissions: number
+    first_frame: number
+    last_frame: number
+  }[]
+  truncated: boolean
 }
 
 export interface TcpConversation {
@@ -782,6 +800,16 @@ export async function fetchStreamGraph(sessionId: string, stream: number, signal
     { headers: await authHeaders(), signal },
   )
   return parseOrThrow<StreamGraph>(response)
+}
+
+/** The traffic between two moments (seconds from the start), in finer intervals. */
+export async function fetchTraffic(sessionId: string, start: number, end: number, signal?: AbortSignal): Promise<TrafficWindow> {
+  const query = new URLSearchParams({ start: String(start), end: String(end) })
+  const response = await fetch(
+    `${API_BASE}/sessions/${encodeURIComponent(sessionId)}/traffic?${query}`,
+    { headers: await authHeaders(), signal },
+  )
+  return parseOrThrow<TrafficWindow>(response)
 }
 
 export interface AiVisibility {
