@@ -3,6 +3,7 @@ import { API_BASE } from '../api'
 import { API_TOKEN_INPUT_ID } from './apiTokenField'
 import { useSettings } from '../settings'
 import CaptureGuide from './CaptureGuide'
+import Fold from './Fold'
 import DecodeAsRules from './DecodeAsRules'
 import FirewallLogs from './FirewallLogs'
 import ConfigReview from './ConfigReview'
@@ -191,7 +192,11 @@ export default function UploadScreen({ analyzing, error, onFile, symptom = null,
       {tsharkHint && <div className="tshark-warn">{tsharkHint}</div>}
       {authHint && <div className="upload-error">{t('upload.authNotConfigured')}</div>}
 
-      {onSymptom && <SymptomPicker symptom={symptom} disabled={analyzing} onChange={onSymptom} />}
+      {onSymptom && (
+        <Fold title={t('symptoms.title')} note={symptom ? t(`symptoms.${symptom}.label`) : undefined}>
+          <SymptomPicker symptom={symptom} disabled={analyzing} onChange={onSymptom} />
+        </Fold>
+      )}
 
       <details className="capture-guide">
         <summary>

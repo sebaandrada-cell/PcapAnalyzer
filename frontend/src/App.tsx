@@ -6,6 +6,7 @@ import ComparisonPanel from './components/ComparisonPanel'
 import ConversationModal, { type Selection } from './components/ConversationModal'
 import DemoBanner from './components/DemoBanner'
 import DnsQueries from './components/DnsQueries'
+import Fold, { FoldGroup } from './components/Fold'
 import DhcpLeases from './components/DhcpLeases'
 import NetworkLocation from './components/NetworkLocation'
 import ResponseSplit from './components/ResponseSplit'
@@ -374,8 +375,12 @@ function Dashboard({ demo }: { demo?: DemoData }) {
               <TopIssues issues={result.issues} symptom={symptom} onOpen={showEvidence} onOpenAll={() => goToIssues(null)} />
             )}
             <RuledOut checks={result.ruled_out} />
-            <NetworkMapCard result={result} />
-            <div hidden={presenting}><NetworkLocation location={result.network_location} /></div>
+            <FoldGroup flat={presenting} tools={false}>
+              <Fold title={t('map.title')}><NetworkMapCard result={result} /></Fold>
+              <div hidden={presenting}>
+                <Fold title={t('netLocation.title')}><NetworkLocation location={result.network_location} /></Fold>
+              </div>
+            </FoldGroup>
           </>
         ))}
         {reference && panel('compare', (
@@ -415,17 +420,23 @@ function Dashboard({ demo }: { demo?: DemoData }) {
               rows={result.packet_list.rows} rowsComplete={!result.packet_list.truncated}
               sessionId={demo ? null : (result.session?.id ?? null)} onShowPackets={presenting ? undefined : showPackets} />
             <div hidden={presenting}>
-              <HeatmapCard issues={result.issues} onShowPackets={showPackets} />
-              <div className="columns">
-                <ProtocolBars protocols={result.protocols} />
-                <TopTalkers result={result} names={names} onSelect={handleTalkerSelect} />
-              </div>
-              <TimelinePanel result={result} entries={logEntries}
-                onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
-              <Waterfall data={result.waterfall} onShowPackets={showPackets} />
-              <ResponseTimes times={result.response_times} duration={result.summary.duration_seconds} onShowPackets={showPackets} />
-              <ResponseSplit rows={result.response_split} />
-              <ServiceResponseTimes rows={result.service_response_times} />
+              <FoldGroup>
+                <Fold title={t('heatmap.title')}><HeatmapCard issues={result.issues} onShowPackets={showPackets} /></Fold>
+                <div className="columns">
+                  <Fold title={t('protocols.title')} note={result.protocols.length}><ProtocolBars protocols={result.protocols} /></Fold>
+                  <Fold title={t('talkers.title')}><TopTalkers result={result} names={names} onSelect={handleTalkerSelect} /></Fold>
+                </div>
+                <Fold title={t('timeline.title')}>
+                  <TimelinePanel result={result} entries={logEntries}
+                    onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
+                </Fold>
+                <Fold title={t('waterfall.title')}><Waterfall data={result.waterfall} onShowPackets={showPackets} /></Fold>
+                <Fold title={t('responses.title')}>
+                  <ResponseTimes times={result.response_times} duration={result.summary.duration_seconds} onShowPackets={showPackets} />
+                </Fold>
+                <Fold title={t('netapp.title')}><ResponseSplit rows={result.response_split} /></Fold>
+                <Fold title={t('srt.title')}><ServiceResponseTimes rows={result.service_response_times} /></Fold>
+              </FoldGroup>
             </div>
           </>
         ))}
@@ -442,21 +453,25 @@ function Dashboard({ demo }: { demo?: DemoData }) {
                 sessionId={demo ? null : (result.session?.id ?? null)}
               />
             </div>
-            <ExpertInfo
-              entries={result.expert_info ?? []}
-              onShowPacket={(packet) => showPackets(`frame.number == ${packet}`)}
-            />
-            <HttpRequests requests={result.http_requests} />
-            <DnsQueries queries={result.dns_queries} />
-            <DhcpLeases leases={result.dhcp_leases ?? []} />
-            <TlsSessions sessions={result.tls_sessions} />
-            <CaptureProperties result={result} />
+            <FoldGroup>
+              <Fold title={t('expert.title')} note={result.expert_info?.length}>
+                <ExpertInfo
+                  entries={result.expert_info ?? []}
+                  onShowPacket={(packet) => showPackets(`frame.number == ${packet}`)}
+                />
+              </Fold>
+              <Fold title={t('http.title')} note={result.http_requests.length}><HttpRequests requests={result.http_requests} /></Fold>
+              <Fold title={t('dns.title')} note={result.dns_queries.length}><DnsQueries queries={result.dns_queries} /></Fold>
+              <Fold title={t('dhcp.title')} note={result.dhcp_leases?.length}><DhcpLeases leases={result.dhcp_leases ?? []} /></Fold>
+              <Fold title={t('tls.title')} note={result.tls_sessions.length}><TlsSessions sessions={result.tls_sessions} /></Fold>
+              <Fold title={t('capture.title')}><CaptureProperties result={result} /></Fold>
+            </FoldGroup>
           </>
         ))}
         {panel('tools', (
           <>
-            <TicketText result={result} symptom={symptom} context={context} />
-            {!demo && <CasePanel result={result} onCompareBaseline={compareBaseline} />}
+            <Fold title={t('ticket.title')}><TicketText result={result} symptom={symptom} context={context} /></Fold>
+            {!demo && <Fold title={t('cases.title')}><CasePanel result={result} onCompareBaseline={compareBaseline} /></Fold>}
             <div className="fw-dashboard">
               <TwoPoints currentFile={demo ? null : captureFile} />
               <FirewallLogs result={result} onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })}

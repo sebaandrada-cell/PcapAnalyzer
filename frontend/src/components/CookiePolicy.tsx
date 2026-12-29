@@ -9,6 +9,7 @@ export default function CookiePolicy() {
   const all: { key: string; purpose: string; duration: string; demo: boolean }[] = [
     { key: 'pcap.lang', purpose: t('cookies.lang'), duration: t('cookies.durPersistent'), demo: true },
     { key: 'pcap.theme', purpose: t('cookies.theme'), duration: t('cookies.durPersistent'), demo: true },
+    { key: 'pcap.style', purpose: t('cookies.style'), duration: t('cookies.durPersistent'), demo: true },
     { key: 'pcap.rowColors', purpose: t('cookies.rowColors'), duration: t('cookies.durPersistent'), demo: true },
     { key: 'pcap.issueView', purpose: t('cookies.issueView'), duration: t('cookies.durPersistent'), demo: true },
     { key: 'pcap.cmdVendor', purpose: t('cookies.cmdVendor'), duration: t('cookies.durPersistent'), demo: true },
