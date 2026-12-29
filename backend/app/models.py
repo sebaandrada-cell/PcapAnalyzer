@@ -381,6 +381,31 @@ class ResponseTimes(BaseModel):
     total_points: int = 0  # before thinning ``points`` for the chart
 
 
+class ConnectionTiming(BaseModel):
+    """Where the time of one TCP connection went. None = not seen or not measurable."""
+
+    stream_id: int
+    client: str
+    server: str
+    port: int
+    name: Optional[str] = None
+    start_s: float  # SYN, from the start of the capture
+    dns_ms: Optional[float] = None
+    connect_ms: float
+    tls_ms: Optional[float] = None
+    wait_ms: Optional[float] = None     # every request added up, the unanswered one too
+    receive_ms: Optional[float] = None
+    total_ms: float
+    answers: int = 0
+    slowest_frame: Optional[int] = None  # answer that took longest to start
+    outcome: Literal["ok", "refused", "no_answer", "tls_failed", "tls_no_answer", "unanswered"] = "ok"
+
+
+class Waterfall(BaseModel):
+    connections: List[ConnectionTiming] = Field(default_factory=list)  # slowest first
+    total: int = 0  # connections measured, before the limit
+
+
 ExpertSeverity = Literal["error", "warning", "note", "chat"]
 
 
@@ -546,6 +571,8 @@ class AnalysisResult(BaseModel):
     network_location: NetworkLocation = Field(default_factory=NetworkLocation)
     response_split: List[ResponseSplit] = Field(default_factory=list)
     response_times: ResponseTimes = Field(default_factory=ResponseTimes)
+    # Per connection: DNS, connection set-up, TLS, waiting and receiving.
+    waterfall: Waterfall = Field(default_factory=Waterfall)
     ruled_out: List[RuledOutCheck] = Field(default_factory=list)
     conversation_digests: List[ConversationDigest] = Field(default_factory=list)
     # "Decode As" rules the capture was analysed with (app/decode_as.py).

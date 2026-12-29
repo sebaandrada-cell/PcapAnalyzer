@@ -311,6 +311,11 @@ MAX_TURN_SERVICES = _int_env("MAX_TURN_SERVICES", 2000)
 MAX_TURN_SAMPLES = _int_env("MAX_TURN_SAMPLES", 100000)
 MAX_TURN_ROWS = _int_env("MAX_TURN_ROWS", 20)
 MAX_TURN_POINTS = _int_env("MAX_TURN_POINTS", 1500)
+# Where the time of each connection went (analysis/waterfall.py).
+MAX_WATERFALL_ROWS = _int_env("MAX_WATERFALL_ROWS", 40)
+MAX_DNS_ANSWER_ADDRESSES = _int_env("MAX_DNS_ANSWER_ADDRESSES", 16)
+WATERFALL_DNS_GAP_S = float(os.environ.get("WATERFALL_DNS_GAP_S", 2.0))  # answer -> SYN, at most
+WATERFALL_UNANSWERED_S = float(os.environ.get("WATERFALL_UNANSWERED_S", 1.0))
 
 # "Ruled out" list (analysis/ruled_out.py): traffic needed before saying it is fine.
 RULED_OUT_MIN_PACKETS = _int_env("RULED_OUT_MIN_PACKETS", 100)

@@ -14,6 +14,7 @@ import RuledOut from './components/RuledOut'
 import Header from './components/Header'
 import HttpRequests from './components/HttpRequests'
 import ServiceResponseTimes from './components/ServiceResponseTimes'
+import Waterfall from './components/Waterfall'
 import TlsSessions from './components/TlsSessions'
 import CaptureQuality from './components/CaptureQuality'
 import ExpertInfo from './components/ExpertInfo'
@@ -419,6 +420,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
               </div>
               <TimelinePanel result={result} entries={logEntries}
                 onSelectStream={(streamId) => setSelection({ view: 'conv', streamId })} />
+              <Waterfall data={result.waterfall} onShowPackets={showPackets} />
               <ResponseTimes times={result.response_times} duration={result.summary.duration_seconds} onShowPackets={showPackets} />
               <ResponseSplit rows={result.response_split} />
               <ServiceResponseTimes rows={result.service_response_times} />

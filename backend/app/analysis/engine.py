@@ -36,6 +36,7 @@ from .ruled_out import build as build_ruled_out
 from .response_split import ResponseSplitState, add_sample as add_response_sample, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
 from .bursts import BurstState, track_broadcast, track_load
+from .waterfall import build as build_waterfall
 from .digest import FlowState, build as build_digests, track as track_flow
 from .requests import RequestsState, track as track_requests
 from .services import ServicesState, note_redirect, track as track_services
@@ -162,6 +163,8 @@ class DnsExchange:
     client: str
     latency_s: float
     status: str = "ok"
+    answer_ts: float = 0.0
+    addresses: Tuple[str, ...] = ()  # A/AAAA records of the answer
 
 
 @dataclass
@@ -996,6 +999,11 @@ def scan_executable_downloads(
             close()
 
 
+def _answer_addresses(layers: Dict[str, Any]) -> Tuple[str, ...]:
+    found = _as_list(layers.get("dns_a")) + _as_list(layers.get("dns_aaaa"))
+    return tuple(_sanitize(str(addr), 45) for addr in found[:config.MAX_DNS_ANSWER_ADDRESSES])
+
+
 def _learn_resolved(state: "CaptureState", layers: Dict[str, Any], name: str) -> None:
     """Record the A/AAAA addresses of an answer under the queried name."""
     for addr in _as_list(layers.get("dns_a")) + _as_list(layers.get("dns_aaaa")):
@@ -1405,7 +1413,8 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
                 if len(state.dns_answered) < config.MAX_DNS_TRANSACTIONS:
                     state.dns_answered.append(
                         DnsExchange(name=name, server=app_src, client=app_dst,
-                                    latency_s=ts - query.ts,
+                                    latency_s=ts - query.ts, answer_ts=ts,
+                                    addresses=_answer_addresses(layers),
                                     status={2: "servfail", 3: "nxdomain"}.get(rcode, "ok"))
                     )
                 else:
@@ -2055,6 +2064,7 @@ def _analyze(
         state.truncated_sections.add("response_split")
     response_times = build_turns(state.turns, state.service_rtts, _service_names(state),
                                  state.first_ts if state.first_ts is not None else 0.0)
+    waterfall = build_waterfall(state)
     quality = build_capture_quality(state)
     issues = apply_quality_caveats(build_issues(state), quality)
     ruled_out = build_ruled_out(state, issues, response_times, quality)
@@ -2089,6 +2099,7 @@ def _analyze(
         resolved_names=_build_resolved_names(state),
         response_split=response_split,
         response_times=response_times,
+        waterfall=waterfall,
         ruled_out=ruled_out,
         conversation_digests=build_digests(
             issues, state.tcp_convs, state.turns,

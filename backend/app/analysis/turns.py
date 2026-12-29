@@ -55,6 +55,15 @@ class TurnState:
     resp_last_ts: float = 0.0
     lossy: bool = False
     unprompted: int = 0  # times one side spoke again after a pause, unasked
+    # Where the time went, for analysis/waterfall.py. Unlike the samples, turns
+    # with retransmissions count: that time was spent all the same.
+    tls_ts: Optional[float] = None        # first TLS message
+    tls_last_ts: float = 0.0              # last one before application data
+    tls_done_ts: Optional[float] = None   # handshake over
+    wait_s: float = 0.0
+    receive_s: float = 0.0
+    slowest_s: float = -1.0
+    slowest_frame: int = 0
 
 
 @dataclass
@@ -106,12 +115,18 @@ def track(state: TurnsState, conv, chain: List[str], ts: float, forward: bool, l
         return
     if "tls" in chain:
         if not turn.tls:  # a first segment without the TLS layer may have started a turn
-            turn.tls = True
+            turn.tls, turn.tls_ts = True, ts
             _clear(turn)
         if not turn.started:
             turn.started = _APPLICATION_DATA in _content_types(record_types)
+            if not turn.started:
+                turn.tls_last_ts = ts
+            elif forward == _client_is_src(conv):  # TLS 1.2: this is already a request
+                turn.tls_done_ts = turn.tls_last_ts or ts
     if turn.tls and not turn.started:
         return
+    if turn.tls and turn.tls_done_ts is None and forward == _client_is_src(conv):
+        turn.tls_done_ts = ts  # TLS 1.3: the client's Finished
 
     if forward == _client_is_src(conv):
         if turn.resp_ts is not None:
@@ -121,7 +136,9 @@ def track(state: TurnsState, conv, chain: List[str], ts: float, forward: bool, l
             finish(state, conv)
         if turn.req_ts is None:
             turn.lossy = False
-        elif ts - turn.req_ts >= config.TURN_UNPROMPTED_S:
+        elif (ts - turn.req_ts >= config.TURN_UNPROMPTED_S
+              # A pause between the handshake's last message and the request.
+              and not (turn.tls and turn.turns == 0 and turn.req_bytes <= _FINISHED_MAX)):
             turn.unprompted += 1
         turn.req_ts = ts
         turn.req_bytes += length
@@ -152,6 +169,11 @@ def finish(state: TurnsState, conv) -> None:
     if not handshake_only:
         turn.turns += 1
         wait = turn.resp_ts - turn.req_ts
+        if 0 <= wait <= config.TURN_MAX_WAIT_S:
+            turn.wait_s += wait
+            turn.receive_s += max(0.0, turn.resp_last_ts - turn.resp_ts)
+            if wait > turn.slowest_s:
+                turn.slowest_s, turn.slowest_frame = wait, turn.resp_frame
         if not turn.lossy and 0 <= wait <= config.TURN_MAX_WAIT_S:
             _keep(state, conv, wait)
     _clear(turn)
@@ -171,6 +193,20 @@ def _keep(state: TurnsState, conv, wait: float) -> None:
         return
     state.samples += 1
     service.samples.append((conv.turn.resp_ts, wait, conv.stream_id, conv.turn.resp_frame))
+
+
+def takes_turns(turn: TurnState) -> bool:
+    """False when the two sides talk on their own (chat, P2P, feeds)."""
+    return not turn.ignored and turn.unprompted <= config.TURN_MAX_UNPROMPTED_SHARE * turn.turns
+
+
+def unanswered_since(turn: TurnState) -> Optional[float]:
+    """When the last request was sent, if nothing came back. Call after ``finish``."""
+    if turn.req_ts is None or turn.resp_ts is not None:
+        return None
+    if turn.tls and turn.req_bytes <= (_SMALL_RECORD if turn.turns else _FINISHED_MAX):
+        return None  # close_notify, or a handshake with no request after it
+    return turn.req_ts
 
 
 def drop_push_conversations(state: TurnsState, convs: Dict[int, object]) -> None:

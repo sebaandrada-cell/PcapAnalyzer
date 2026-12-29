@@ -272,6 +272,30 @@ export interface ResponseTimes {
   total_points: number
 }
 
+/** Milliseconds per phase; null = not seen or not measurable. */
+export interface ConnectionTiming {
+  stream_id: number
+  client: string
+  server: string
+  port: number
+  name: string | null
+  start_s: number
+  dns_ms: number | null
+  connect_ms: number
+  tls_ms: number | null
+  wait_ms: number | null
+  receive_ms: number | null
+  total_ms: number
+  answers: number
+  slowest_frame: number | null
+  outcome: 'ok' | 'refused' | 'no_answer' | 'tls_failed' | 'tls_no_answer' | 'unanswered'
+}
+
+export interface Waterfall {
+  connections: ConnectionTiming[]
+  total: number
+}
+
 export interface RuledOutCheck {
   code: 'loss' | 'blocked' | 'latency' | 'server' | 'receiver' | 'mtu' | 'dns' | 'tls' | 'dhcp' | 'addresses'
   status: 'ok' | 'one_way' | 'no_data'
@@ -386,6 +410,7 @@ export interface AnalysisResult {
   // Absent in results from older versions.
   response_split?: ResponseSplit[]
   response_times?: ResponseTimes
+  waterfall?: Waterfall
   ruled_out?: RuledOutCheck[]
   decode_as?: string[]
   tls_decryption?: { keys: number; decrypted_streams: number } | null
