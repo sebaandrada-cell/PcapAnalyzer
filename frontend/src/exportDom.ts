@@ -1,6 +1,7 @@
 // Browser-side export helpers: download a file, read a rendered table, and
 // rasterize a part of the page to PNG. Everything stays in the browser.
 import { cellText } from './exportData'
+import { inlineSvgStyles } from './svgStyles'
 
 /** Elements inside a capture that are controls, not content, are left out of images. */
 export const NO_EXPORT_CLASS = 'no-export'
@@ -30,14 +31,20 @@ export function tableRows(table: HTMLTableElement): string[][] {
 export async function downloadPng(element: HTMLElement, fileName: string) {
   const { toBlob } = await import('html-to-image')
   const background = getComputedStyle(document.body).backgroundColor
-  const blob = await toBlob(element, {
-    backgroundColor: background,
-    pixelRatio: Math.min(2, Math.max(1, window.devicePixelRatio || 1)),
-    // Very tall sections at 2x would exceed the browser canvas limit.
-    ...(element.offsetHeight > 6000 ? { pixelRatio: 1 } : {}),
-    filter: (node) => !(node instanceof HTMLElement && node.classList.contains(NO_EXPORT_CLASS)),
-    style: { margin: '0' },
-  })
+  const restore = inlineSvgStyles(element)
+  let blob: Blob | null
+  try {
+    blob = await toBlob(element, {
+      backgroundColor: background,
+      pixelRatio: Math.min(2, Math.max(1, window.devicePixelRatio || 1)),
+      // Very tall sections at 2x would exceed the browser canvas limit.
+      ...(element.offsetHeight > 6000 ? { pixelRatio: 1 } : {}),
+      filter: (node) => !(node instanceof HTMLElement && node.classList.contains(NO_EXPORT_CLASS)),
+      style: { margin: '0' },
+    })
+  } finally {
+    restore()
+  }
   if (!blob) throw new Error('empty image')
   downloadBlob(blob, fileName)
 }
