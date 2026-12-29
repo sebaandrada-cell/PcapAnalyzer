@@ -602,3 +602,8 @@ BURST_AFTER_SLICES = _int_env("BURST_AFTER_SLICES", 3)  # losses show up to 300 
 BURST_MIN_LOSSES = _int_env("BURST_MIN_LOSSES", 5)  # slices with loss next to a burst
 BURST_MIN_CALM_SLICES = _int_env("BURST_MIN_CALM_SLICES", 30)  # to compare with
 BURST_LOSS_RATIO = float(os.environ.get("BURST_LOSS_RATIO", 5.0))
+
+# How the conversations behind the findings went (analysis/digest.py), for the AI.
+MAX_DIGESTS = _int_env("MAX_DIGESTS", 12)
+DIGEST_PER_ISSUE = _int_env("DIGEST_PER_ISSUE", 3)  # conversations told about per finding
+DIGEST_SILENCE_MIN_S = float(os.environ.get("DIGEST_SILENCE_MIN_S", 0.2))  # shorter ones say nothing

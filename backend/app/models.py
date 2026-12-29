@@ -481,6 +481,35 @@ class CaptureQuality(BaseModel):
     notes: List[QualityNote] = Field(default_factory=list)
 
 
+class ConversationDigest(BaseModel):
+    """How a TCP conversation behind a finding went (analysis/digest.py)."""
+
+    stream_id: int
+    issue_ids: List[str]  # findings that name it
+    client: str  # address:port
+    server: str
+    first_frame: int
+    last_frame: int
+    start_s: float  # seconds since the start of the capture
+    duration_s: float
+    handshake: Literal["completed", "refused", "no_answer", "not_captured"]
+    bytes_from_client: int
+    bytes_from_server: int
+    resent_by_client: int = 0  # retransmissions, already-ACKed data left out
+    resent_by_server: int = 0
+    first_resent_frame: Optional[int] = None
+    answers: int = 0  # request -> answer turns measured
+    slowest_answer_ms: Optional[float] = None
+    slowest_answer_frame: Optional[int] = None
+    silence_s: Optional[float] = None  # the longest one while it was open
+    silence_frames: List[int] = Field(default_factory=list)  # before and after it
+    silence_ended_by: Optional[Literal["client", "server"]] = None
+    closed: Literal["fin", "rst", "open"] = "open"
+    closed_by: Optional[Literal["client", "server"]] = None
+    close_frame: Optional[int] = None
+    close_after_data_s: Optional[float] = None  # since the last byte of data
+
+
 class RuledOutCheck(BaseModel):
     """Something the capture shows to be fine ("ok"), or cannot tell about."""
 
@@ -518,6 +547,7 @@ class AnalysisResult(BaseModel):
     response_split: List[ResponseSplit] = Field(default_factory=list)
     response_times: ResponseTimes = Field(default_factory=ResponseTimes)
     ruled_out: List[RuledOutCheck] = Field(default_factory=list)
+    conversation_digests: List[ConversationDigest] = Field(default_factory=list)
     # "Decode As" rules the capture was analysed with (app/decode_as.py).
     decode_as: List[str] = Field(default_factory=list)
     tls_decryption: Optional[TlsDecryption] = None

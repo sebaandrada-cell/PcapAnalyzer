@@ -36,6 +36,7 @@ from .ruled_out import build as build_ruled_out
 from .response_split import ResponseSplitState, add_sample as add_response_sample, build as build_response_split, track as track_response_split
 from .security import SecurityState, track as track_security
 from .bursts import BurstState, track_broadcast, track_load
+from .digest import FlowState, build as build_digests, track as track_flow
 from .requests import RequestsState, track as track_requests
 from .services import ServicesState, note_redirect, track as track_services
 from .quality import apply_quality_caveats, build_capture_quality, duplicate_key, is_duplicate
@@ -121,6 +122,7 @@ class ConvState:
     sack_server: Optional[bool] = None
     pause: PauseState = field(default_factory=PauseState)  # analysis/pauses.py
     turn: TurnState = field(default_factory=TurnState)  # analysis/turns.py
+    flow: FlowState = field(default_factory=FlowState)  # analysis/digest.py
     full_size_retrans: int = 0  # retransmissions of MSS-sized segments (PMTUD)
     # The conversation travels inside a tunnel the capture can see into (GRE,
     # decrypted ESP): the tunnel's key in CaptureState.tunnels.
@@ -1204,6 +1206,12 @@ def _consume_packet(state: CaptureState, layers: dict) -> None:
             keep_alive=field_present(layers, "tcp.analysis.keep_alive"),
             retransmission=field_present(layers, "tcp.analysis.retransmission"),
             mss=conv.mss_client if forward else conv.mss_server, rtt_s=conv.initial_rtt)
+        track_flow(
+            conv.flow, ts, frame_number, forward, _opt_int(fget(layers, "tcp.len")) or 0,
+            fin=field_bool(layers, "tcp.flags.fin"), reset=reset,
+            resent=not field_present(layers, "tcp.analysis.spurious_retransmission")
+            and (field_present(layers, "tcp.analysis.retransmission")
+                 or field_present(layers, "tcp.analysis.fast_retransmission")))
         if "http" in chain:
             state.http_servers.add(server_end(conv))
         track_turn(
@@ -2082,6 +2090,9 @@ def _analyze(
         response_split=response_split,
         response_times=response_times,
         ruled_out=ruled_out,
+        conversation_digests=build_digests(
+            issues, state.tcp_convs, state.turns,
+            state.first_ts if state.first_ts is not None else 0.0),
         decode_as=decode_as,
         tls_decryption=(
             TlsDecryption(keys=tls_keys, decrypted_streams=len(state.tls_decrypted_streams))

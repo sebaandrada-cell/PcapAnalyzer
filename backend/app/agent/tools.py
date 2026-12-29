@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .. import config
-from ..ai_visible import visible_dump
+from ..ai_visible import compact, visible_dump
 from ..sessions import Session
 from . import stats_parse
 from .fields import (
@@ -79,8 +79,10 @@ def capture_overview(ctx: ToolContext) -> ToolResult:
         # Limits of the capture itself; read before trusting the findings below.
         "capture_quality": v(a.capture_quality),
         "protocols": v(a.protocols),
-        "tcp_conversations": v(_cap(tcp, "tcp_conversations", truncated)),
-        "udp_conversations": v(_cap(udp, "udp_conversations", truncated)),
+        # How the conversations behind the findings went, with their frames.
+        "conversation_digests": compact(v(a.conversation_digests)),
+        "tcp_conversations": compact(v(_cap(tcp, "tcp_conversations", truncated))),
+        "udp_conversations": compact(v(_cap(udp, "udp_conversations", truncated))),
         "top_talkers": v(a.conversations.top_talkers),
         "tunnels": v(a.tunnels),
         "issues": v(_cap(list(a.issues), "issues", truncated)),
@@ -490,7 +492,9 @@ TOOL_DEFINITIONS: List[Dict[str, Any]] = [
         "name": "capture_overview",
         "description": (
             "Everything the analysis engine already computed for this capture: summary, protocols, "
-            "TCP/UDP conversations with per-stream counters (retransmissions, dup ACKs, RTT...), top "
+            "conversation_digests (how each TCP conversation behind an issue went: handshake, which side "
+            "resent data, slowest answer, longest silence, who closed it, with frame numbers to cite), "
+            "TCP/UDP conversations with per-stream counters (retransmissions, dup ACKs, RTT...; a counter that is missing is 0), top "
             "talkers, tunnels, detected issues with evidence, Wireshark expert info, DNS/TLS/HTTP/DHCP "
             "tables, service response times and resolved names. Call it first, once." + _TRUNCATION_NOTE
         ),
@@ -662,12 +666,15 @@ def _json_size(value: Any) -> int:
     return len(json.dumps(value, ensure_ascii=False, default=str).encode("utf-8"))
 
 
+_KEEP_LONGEST = ("issues", "conversation_digests")
+
+
 def _shrink_tables(content: Dict[str, Any], max_bytes: int) -> Dict[str, Any]:
     """Shorten the longest tables of a result made of several (capture_overview).
 
     Rows are dropped from the end of whichever table weighs most, half at a
-    time, so the small ones survive whole. The issues count for a quarter of
-    their size: they are what the model needs most. ``rows_shown`` says how
+    time, so the small ones survive whole. The issues and the story of their
+    conversations count for a quarter of their size: the model needs them most. ``rows_shown`` says how
     much of each table is left.
     """
     shrunk = dict(content)
@@ -679,7 +686,7 @@ def _shrink_tables(content: Dict[str, Any], max_bytes: int) -> Dict[str, Any]:
         candidates = [k for k in sizes if len(shrunk[k]) > 1]
         if not candidates:
             break
-        key = max(candidates, key=lambda k: sizes[k] / (4 if k == "issues" else 1))
+        key = max(candidates, key=lambda k: sizes[k] / (4 if k in _KEEP_LONGEST else 1))
         shrunk[key] = shrunk[key][: len(shrunk[key]) // 2]
         before, sizes[key] = sizes[key], _json_size(shrunk[key])
         excess -= before - sizes[key]

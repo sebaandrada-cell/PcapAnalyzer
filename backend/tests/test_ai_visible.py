@@ -16,7 +16,7 @@ from tests.test_llm import make_analysis
 SECTIONS = (
     "file", "summary", "capture_quality", "protocols", "conversations", "tunnels", "issues",
     "expert_info", "dns_queries", "tls_sessions", "http_requests", "dhcp_leases",
-    "network_location", "response_split", "response_times", "ruled_out", "service_response_times", "resolved_names",
+    "network_location", "response_split", "response_times", "ruled_out", "conversation_digests", "service_response_times", "resolved_names",
 )
 
 
