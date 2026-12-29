@@ -3253,3 +3253,460 @@ body.presenting .issue-more {
 .issue-cases + .chip {
   margin-top: 8px;
 }
+
+/* ---- Folds: no trace in the full look, one line each in the minimalist one ---- */
+.fold,
+.fold-body {
+  display: contents;
+}
+.fold.on,
+.fold.on > .fold-body {
+  display: block;
+}
+.fold > .fold-body[hidden] {
+  display: none;
+}
+/* A section with nothing to say in this capture draws nothing: neither its line. */
+.fold.on:not(:has(> .fold-body > *)) {
+  display: none;
+}
+.fold.on {
+  border-top: 1px solid var(--grid);
+}
+.fold-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fold-title > button,
+.issue-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.issue-toggle {
+  padding: 0;
+}
+.fold-note {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.fold-title > button::after,
+.issue-toggle::after {
+  content: '+' / '';
+  flex: 0 0 12px;
+  color: var(--ink-muted);
+  font-weight: 400;
+  text-align: center;
+}
+.fold-title > button:not(:has(.fold-note))::after {
+  margin-left: auto;
+}
+.fold-title > button[aria-expanded='true']::after,
+.issue-toggle[aria-expanded='true']::after {
+  content: '−' / '';
+}
+.fold-title > button:hover > span:first-child,
+.issue-toggle:hover > span:first-child {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.fold-title > button:focus-visible,
+.issue-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The line above already says the title; an exported image still needs it. */
+.fold.on > .fold-body > .card:not(.exporting) > .card-title,
+.fold.on > .fold-body > .symptom-picker > .symptom-title {
+  display: none;
+}
+.fold-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
+  padding-bottom: 6px;
+}
+
+/* ---- Minimalist look ----
+   Same content and same severity colours. What goes is the furniture: boxes,
+   fills, pills and coloured bars. Order comes from type, space and hairlines. */
+:root[data-style='minimal'] {
+  --page: #ffffff;
+  --surface: #ffffff;
+  --wash: #f6f6f4;
+  --ink-muted: #696761;
+}
+:root[data-style='minimal'][data-theme='dark'] {
+  --page: #121211;
+  --surface: #121211;
+  --wash: #1d1d1b;
+  --ink: #ecebe6;
+  --ink-muted: #9b9992;
+}
+[data-style='minimal'] #root {
+  max-width: 1040px;
+  padding-top: 16px;
+}
+[data-style='minimal'] .card:not(.exporting),
+[data-style='minimal'] .investigation:not(.exporting) {
+  margin-bottom: 32px !important; /* some cards set theirs inline */
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+[data-style='minimal'] .exporting {
+  border-color: transparent;
+  border-radius: 0;
+}
+[data-style='minimal'] .fold.on > .fold-body > .card:not(.exporting) {
+  margin-bottom: 0 !important;
+  padding: 2px 0 28px;
+}
+[data-style='minimal'] .investigation h2 {
+  color: var(--ink);
+}
+[data-style='minimal'] .columns {
+  display: block;
+  margin: 0;
+}
+
+/* Settings and header: words, not buttons */
+[data-style='minimal'] .settings-bar {
+  gap: 6px 20px;
+  margin-bottom: 20px;
+}
+[data-style='minimal'] :is(.seg, .segmented) {
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+[data-style='minimal'] :is(.seg-btn, .segmented button) {
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+}
+[data-style='minimal'] :is(.seg-btn, .segmented button):hover {
+  color: var(--ink);
+}
+[data-style='minimal'] :is(.seg-btn, .segmented button).active {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+[data-style='minimal'] .header {
+  margin-bottom: 20px;
+}
+[data-style='minimal'] .header .actions {
+  gap: 4px 20px;
+}
+[data-style='minimal'] :is(.header .actions button, .export-toggle, .upload-actions button, .top-issues > button) {
+  flex: none;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+[data-style='minimal'] :is(.header .actions button, .export-toggle, .upload-actions button, .top-issues > button):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-style='minimal'] .header .actions button:disabled {
+  color: var(--ink-muted);
+}
+[data-style='minimal'] .upload-actions {
+  gap: 24px;
+}
+[data-style='minimal'] .demo-banner {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+[data-style='minimal'] .demo-banner .demo-buy {
+  padding: 4px 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+/* Tabs */
+[data-style='minimal'] .section-nav {
+  margin-bottom: 32px;
+}
+[data-style='minimal'] .tab-list {
+  gap: 24px;
+}
+[data-style='minimal'] .tab {
+  padding: 9px 0;
+  border-bottom-width: 2px;
+  border-radius: 0;
+}
+[data-style='minimal'] .tab:hover {
+  background: none;
+}
+[data-style='minimal'] .tab[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-style='minimal'] .nav-count {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink-muted);
+}
+[data-style='minimal'] .nav-count.critical {
+  color: var(--critical-fg);
+}
+[data-style='minimal'] .nav-count.warning {
+  color: var(--warning-fg);
+}
+
+/* Summary: the answer is the largest thing on the page */
+[data-style='minimal'] .verdict-card {
+  margin-bottom: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+[data-style='minimal'] .verdict-head {
+  justify-content: flex-start;
+  gap: 4px 20px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+[data-style='minimal'] .verdict-confidence {
+  font-weight: 400;
+}
+[data-style='minimal'] .verdict-text {
+  max-width: 32em;
+  margin: 8px 0 12px;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+[data-style='minimal'] .metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 48px;
+  margin-bottom: 36px;
+}
+[data-style='minimal'] :is(.metric, .metric.alert) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+[data-style='minimal'] .metric .value {
+  margin-top: 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+[data-style='minimal'] .metric-severities {
+  gap: 14px;
+  margin-top: 2px;
+}
+[data-style='minimal'] .quality {
+  border: 0;
+}
+[data-style='minimal'] .quality-note:not(.quality-note-warning) {
+  padding: 0;
+  background: none;
+}
+
+/* Severity: the word in its colour, without the pill */
+[data-style='minimal'] :is(.badge, .expert-badge, .quality-badge, .issue-family) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+[data-style='minimal'] .badge-button {
+  border: 0;
+}
+[data-style='minimal'] .badge-button:hover {
+  text-decoration: underline;
+}
+[data-style='minimal'] :is(.issue > .badge, .top-issues .badge) {
+  min-width: 56px;
+  text-align: left;
+}
+[data-style='minimal'] .issue-family {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 400;
+}
+[data-style='minimal'] .issue-family.symptom-match {
+  font-weight: 600;
+}
+/* The closed line already names the family. */
+[data-style='minimal'] .issues-card:has(.issue-toggle) .issue-family:not(.symptom-match) {
+  display: none;
+}
+[data-style='minimal'] .issues-head-tools {
+  gap: 28px;
+}
+[data-style='minimal'] .issue {
+  gap: 16px;
+  padding: 13px 0;
+}
+[data-style='minimal'] .issue > .issue-body {
+  flex: 1;
+}
+[data-style='minimal'] .issue.highlighted {
+  outline: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-style='minimal'] .issue.highlighted .title {
+  color: var(--accent);
+}
+[data-style='minimal'] .issue-body > [id^='issue-body-'] {
+  padding: 4px 0 12px;
+}
+
+/* Filters and small actions as text */
+[data-style='minimal'] :is(.proto-chips, .issue-actions, .export-quick, .chart-zoom) {
+  gap: 4px 18px;
+}
+[data-style='minimal'] :is(.proto-chips, .issue-actions, .export-quick, .chart-zoom, .top-issues, .verdict-card, .packet-tools, .context-notes) .chip {
+  padding: 3px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--accent);
+}
+[data-style='minimal'] .proto-chips .chip {
+  color: var(--ink-secondary);
+}
+[data-style='minimal'] :is(.proto-chips, .issue-actions, .export-quick, .chart-zoom, .top-issues, .verdict-card, .packet-tools, .context-notes) .chip:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-style='minimal'] :is(.chart-zoom, .packet-tools) .chip:disabled {
+  color: var(--ink-muted);
+}
+[data-style='minimal'] .proto-chips .chip.active {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+
+/* Tables */
+[data-style='minimal'] .table-scroll {
+  border: 0;
+  border-radius: 0;
+}
+[data-style='minimal'] .data-table th {
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--axis);
+}
+[data-style='minimal'] .data-table :is(th, td):first-child {
+  padding-left: 2px;
+}
+[data-style='minimal'] :is(.session-bar, .query-hint) {
+  padding: 0;
+  background: none;
+}
+
+/* Folded blocks of the upload screen and the tools: same line as the rest */
+[data-style='minimal'] .capture-guide {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--grid);
+  border-radius: 0;
+  background: none;
+}
+[data-style='minimal'] details.capture-guide > summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  list-style: none;
+}
+[data-style='minimal'] details.capture-guide > summary::-webkit-details-marker {
+  display: none;
+}
+[data-style='minimal'] details.capture-guide > summary::after {
+  content: '+' / '';
+  flex: 0 0 12px;
+  color: var(--ink-muted);
+  font-weight: 400;
+  text-align: center;
+}
+[data-style='minimal'] details.capture-guide[open] > summary::after {
+  content: '−' / '';
+}
+[data-style='minimal'] details.capture-guide[open] {
+  padding-bottom: 24px;
+}
+[data-style='minimal'] div.capture-guide:not([hidden]) {
+  margin: 20px 0;
+  padding: 16px 0;
+}
+[data-style='minimal'] .upload-wrap .tab-list {
+  border-bottom: 0;
+}
+[data-style='minimal'] .dropzone {
+  border: 1px solid var(--axis);
+  border-radius: 4px;
+}
+[data-style='minimal'] .dropzone.drag {
+  border-color: var(--accent);
+}
+[data-style='minimal'] .upload-wrap .fold.on {
+  margin-top: 36px;
+}
+[data-style='minimal'] .upload-wrap .symptom-picker {
+  margin: 0;
+  padding-bottom: 20px;
+}
+@media (max-width: 640px) {
+  [data-style='minimal'] .settings-bar {
+    justify-content: flex-start;
+  }
+  [data-style='minimal'] .tab-list {
+    gap: 18px;
+  }
+  [data-style='minimal'] .verdict-text {
+    font-size: 20px;
+  }
+  [data-style='minimal'] .metrics {
+    gap: 16px 28px;
+  }
+  [data-style='minimal'] .issue {
+    gap: 2px;
+  }
+}
+@media (forced-colors: active) {
+  [data-style='minimal'] :is(.tab[aria-selected='true']) {
+    border-bottom-color: Highlight;
+  }
+}

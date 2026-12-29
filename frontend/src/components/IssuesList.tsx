@@ -18,6 +18,7 @@ import {
 } from '../issueGuide'
 import { NEXT_STEP_KEYS } from '../nextSteps'
 import { useSettings } from '../settings'
+import { ALL_CLOSED, ALL_OPEN, isOpen, opened, toggled } from '../uiStyle'
 import IssueCommands from './IssueCommands'
 import { directMatches, sortForSymptom, symptomRelevance, type Symptom } from '../symptoms'
 import { downloadPng, downloadText, NO_EXPORT_CLASS } from '../exportDom'
@@ -60,7 +61,7 @@ export function issueStreamId(issue: Issue): number | null {
 }
 
 export default function IssuesList({ issues, highlightedIds, onSelect, onShowPackets, severityRequest, captureName = 'capture', symptom = null, onClearSymptom, presentation = false }: Props) {
-  const { t, lang } = useSettings()
+  const { t, lang, uiStyle } = useSettings()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [severity, setSeverity] = useState<Severity | null>(null)
   const [category, setCategory] = useState<Category | null>(null)
@@ -68,6 +69,9 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
   const view: View = presentation ? 'guided' : chosenView
   /** Groups the reader asked to see whole, by issue type. */
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  // Minimalist look: one line per type of finding, opened one at a time.
+  const minimal = uiStyle === 'minimal' && !presentation
+  const [rows, setRows] = useState(ALL_CLOSED)
   const card = useRef<HTMLDivElement>(null)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
@@ -77,6 +81,13 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
     setSeverity(severityRequest.severity)
     setCategory(null)
   }, [severityRequest])
+
+  // Whoever comes from the verdict or the summary finds that one open.
+  useEffect(() => {
+    if (!highlightedIds?.size) return
+    const types = issues.filter((issue) => highlightedIds.has(issue.id)).map((issue) => issue.type)
+    setRows((state) => opened(state, types))
+  }, [highlightedIds, issues])
 
   const chooseView = (next: View) => {
     setView(next)
@@ -160,7 +171,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
   const renderGuide = (type: string, marked: boolean) => {
     const guide = issueGuide(type)
     return (
-      <details className="issue-more" key={`steps-${view}`} open={view === 'guided' && (presentation || marked || type === firstType)}>
+      <details className="issue-more" key={`steps-${view}`} open={view === 'guided' && (presentation || minimal || marked || type === firstType)}>
         <summary>{t('issues.stepsTitle')}</summary>
         <dl className="issue-next">
           <div>
@@ -248,8 +259,26 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
     </>
   )
 
+  const bodyId = (type: string) => `issue-body-${type}`
+  const renderTitle = (type: string, title: string, cases: number) => (
+    <h3 className="title">
+      {minimal ? (
+        <button type="button" className="issue-toggle" aria-expanded={isOpen(rows, type)} aria-controls={bodyId(type)}
+          onClick={() => setRows((state) => toggled(state, type))}>
+          <span>{title}</span>
+          <span className="fold-note">
+            {t(`issues.category.${issueCategory(type)}`)}
+            {cases > 1 && ` · ${t('issues.cases', { n: cases })}`}
+          </span>
+        </button>
+      ) : title}
+    </h3>
+  )
+  const closed = (type: string) => minimal && !isOpen(rows, type)
+
   const renderSingle = (issue: Issue) => {
-    const clickable = issueStreamId(issue) !== null
+    // In the minimalist look the row opens and closes; its button opens the conversation.
+    const clickable = !minimal && issueStreamId(issue) !== null
     const marked = highlightedIds?.has(issue.id) ?? false
     return (
       <article
@@ -261,14 +290,16 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
       >
         <span className={`badge ${issue.severity}`}>{t(`issues.${issue.severity}`)}</span>
         <div className="issue-body">
-          <h3 className="title">{titleOf(issue)}</h3>
-          <div className="detail">
-            {renderTags(issue.type)}
-            {detailOf(issue)}
+          {renderTitle(issue.type, titleOf(issue), 1)}
+          <div id={bodyId(issue.type)} hidden={closed(issue.type)}>
+            <div className="detail">
+              {renderTags(issue.type)}
+              {detailOf(issue)}
+            </div>
+            {renderActions(issue)}
+            {renderGuide(issue.type, marked)}
+            {renderTechnical(issue)}
           </div>
-          {renderActions(issue)}
-          {renderGuide(issue.type, marked)}
-          {renderTechnical(issue)}
         </div>
       </article>
     )
@@ -313,29 +344,31 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
       <article key={group.type} className="issue issue-group">
         <span className={`badge ${group.severity}`}>{t(`issues.${group.severity}`)}</span>
         <div className="issue-body">
-          <h3 className="title">{title}</h3>
-          <div className="detail">
-            {renderTags(group.type)}
-            <span className="case-count">{t('issues.cases', { n: group.issues.length })}</span>
+          {renderTitle(group.type, title, group.issues.length)}
+          <div id={bodyId(group.type)} hidden={closed(group.type)}>
+            <div className="detail">
+              {renderTags(group.type)}
+              <span className="case-count">{t('issues.cases', { n: group.issues.length })}</span>
+            </div>
+            {renderGuide(group.type, marked)}
+            <ul className="issue-cases">
+              {visible.map((issue) => renderCase(issue, title, mixed))}
+            </ul>
+            {foldable && !hiddenMark && (
+              <button
+                type="button"
+                className={`chip small ${NO_EXPORT_CLASS}`}
+                aria-expanded={whole}
+                onClick={() => setExpanded((current) => {
+                  const next = new Set(current)
+                  if (!next.delete(group.type)) next.add(group.type)
+                  return next
+                })}
+              >
+                {whole ? t('issues.fewerCases') : t('issues.moreCases', { n: group.issues.length - CASES_SHOWN })}
+              </button>
+            )}
           </div>
-          {renderGuide(group.type, marked)}
-          <ul className="issue-cases">
-            {visible.map((issue) => renderCase(issue, title, mixed))}
-          </ul>
-          {foldable && !hiddenMark && (
-            <button
-              type="button"
-              className={`chip small ${NO_EXPORT_CLASS}`}
-              aria-expanded={whole}
-              onClick={() => setExpanded((current) => {
-                const next = new Set(current)
-                if (!next.delete(group.type)) next.add(group.type)
-                return next
-              })}
-            >
-              {whole ? t('issues.fewerCases') : t('issues.moreCases', { n: group.issues.length - CASES_SHOWN })}
-            </button>
-          )}
         </div>
       </article>
     )
@@ -429,6 +462,11 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
           <p className="issue-count" role="status" aria-live="polite">
             {t('issues.showing', { shown: shown.length, total: issues.length })}
             {groups.length < shown.length && `, ${t('issues.inGroups', { n: groups.length })}`}
+            {minimal && groups.length > 1 && (
+              <button type="button" className={`link ${NO_EXPORT_CLASS}`} onClick={() => setRows(rows.all ? ALL_CLOSED : ALL_OPEN)}>
+                {t(rows.all ? 'fold.closeAll' : 'fold.openAll')}
+              </button>
+            )}
             {filtered && (
               <button
                 type="button"

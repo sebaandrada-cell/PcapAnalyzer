@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { DEMO_ONLY } from '../demo'
 import { API_TOKEN_INPUT_ID } from './apiTokenField'
 import { useSettings } from '../settings'
+import { UI_STYLES } from '../uiStyle'
 import { isSupabaseConfigured, supabaseClient } from '../supabase'
 
 // Compact settings control (top-right): theme and language toggles.
 export default function SettingsBar() {
-  const { t, theme, setTheme, lang, setLang, apiToken, setApiToken } = useSettings()
+  const { t, theme, setTheme, uiStyle, setUiStyle, lang, setLang, apiToken, setApiToken } = useSettings()
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [authError, setAuthError] = useState<string | null>(null)
 
@@ -65,6 +66,15 @@ export default function SettingsBar() {
         </label>
       )}
       {authError && <span role="alert">{authError}</span>}
+      <div className="seg" role="group" aria-label={t('settings.style')}>
+        {UI_STYLES.map((style) => (
+          <button key={style} type="button" className={uiStyle === style ? 'seg-btn active' : 'seg-btn'}
+            aria-pressed={uiStyle === style} onClick={() => setUiStyle(style)}
+            title={style === 'minimal' ? t('settings.minimalHint') : undefined}>
+            {t(`settings.${style}`)}
+          </button>
+        ))}
+      </div>
       <div className="seg" role="group" aria-label={t('settings.theme')}>
         <button
           className={theme === 'light' ? 'seg-btn active' : 'seg-btn'}

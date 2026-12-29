@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { pickInitialLang, translate, type Lang } from './i18n'
 import { setFormatLang } from './format'
 import { onLoginToken, shareToken } from './loginLink'
+import { pickUiStyle, type UiStyle } from './uiStyle'
 
 const TOKEN_KEY = 'pcap.apiToken'
 
@@ -11,9 +12,11 @@ type Theme = 'light' | 'dark'
 interface Settings {
   lang: Lang
   theme: Theme
+  uiStyle: UiStyle
   apiToken: string
   setLang: (lang: Lang) => void
   setTheme: (theme: Theme) => void
+  setUiStyle: (style: UiStyle) => void
   setApiToken: (token: string) => void
   t: (key: string, params?: Record<string, string | number>) => string
 }
@@ -36,15 +39,27 @@ function initialTheme(): Theme {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+function initialUiStyle(): UiStyle {
+  try {
+    return pickUiStyle(localStorage.getItem('pcap.style'))
+  } catch {
+    return 'full'
+  }
+}
+
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang)
   const [theme, setThemeState] = useState<Theme>(initialTheme)
+  const [uiStyle, setUiStyleState] = useState<UiStyle>(initialUiStyle)
   const [apiToken, setApiTokenState] = useState(() => sessionStorage.getItem(TOKEN_KEY) ?? '')
 
   // Keep the <html data-theme> attribute and number-formatting locale in sync.
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+  useEffect(() => {
+    document.documentElement.dataset.style = uiStyle
+  }, [uiStyle])
   useEffect(() => {
     setFormatLang(lang)
     document.documentElement.lang = lang
@@ -57,6 +72,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const setTheme = useCallback((next: Theme) => {
     localStorage.setItem('pcap.theme', next)
     setThemeState(next)
+  }, [])
+  const setUiStyle = useCallback((next: UiStyle) => {
+    try {
+      localStorage.setItem('pcap.style', next)
+    } catch {
+      /* storage blocked: the choice lasts for this page only */
+    }
+    setUiStyleState(next)
   }, [])
   const setApiToken = useCallback((next: string) => {
     if (next) sessionStorage.setItem(TOKEN_KEY, next)
@@ -78,13 +101,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     () => ({
       lang,
       theme,
+      uiStyle,
       apiToken,
       setLang,
       setTheme,
+      setUiStyle,
       setApiToken,
       t: (key, params) => translate(lang, key, params),
     }),
-    [lang, theme, apiToken, setLang, setTheme, setApiToken],
+    [lang, theme, uiStyle, apiToken, setLang, setTheme, setUiStyle, setApiToken],
   )
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>

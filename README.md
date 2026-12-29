@@ -96,6 +96,7 @@ It runs on your own machine, so captures never leave your network.
 - **Compare with a reference capture** (before/after, or a working site against a failing one): new, worse, better and resolved findings by type, key metrics and protocol changes. Computed in the browser; nothing is stored.
 - **Findings anyone can check:** each one carries the Wireshark filter that shows it, how many frames it matches and which are the first and last (counted by `tshark`), and the command that lists them. With the SHA-256 of the capture, it is all in the PDF report, the ticket text, the command line and the web.
 - **PDF report**, Spanish and English interface, light and dark theme.
+- **Minimalist style**, optional: the same report without boxes, with the secondary sections folded into one line and one line per finding. Nothing is removed.
 
 ## Quick start
 

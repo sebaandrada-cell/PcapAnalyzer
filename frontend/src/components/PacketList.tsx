@@ -13,6 +13,7 @@ import {
 } from '../packetView'
 import { remoteErrorKey, toServerFilter, type FilterMode } from '../remotePackets'
 import { useSettings } from '../settings'
+import Fold from './Fold'
 
 type SortKey = 'number' | 'time' | 'src' | 'dst' | 'protocol' | 'length'
 
@@ -429,6 +430,7 @@ export default function PacketList({
         <p>{t('packets.filterHelp', { fields: FILTER_FIELDS.join(', ') })}</p>
       </details>
 
+      <Fold title={t('packets.viewOptions')} note={protocol ?? undefined}>
       {quick.length > 0 && (
         <div className="proto-chips" aria-label={t('packets.quick')}>
           {quick.map((entry) => (
@@ -494,6 +496,8 @@ export default function PacketList({
           ))}
         </div>
       )}
+
+      </Fold>
 
       {queryApplies && queryFilter && (
         <p className="filter-status">
