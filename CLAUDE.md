@@ -63,15 +63,27 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.11.0** (commit `d4d2a1b`, PR #158), gratis bajo Apache 2.0. Desde
-  esta versión son dos archivos con el mismo contenido, construidos en el Mac
-  (descarga de GitHub verificada el 2026-12-29):
-  - `pcapanalyzer-1.11.0.tar.gz`, 968436 bytes, sha256
-    `807e49cc16193f0ff4f87ec9bfa7b76f2e13357728b9accf02f2130a6b681e5d`
-  - `pcapanalyzer-1.11.0.zip`, 1174514 bytes, sha256
-    `e580d1ec3f6a17c9d4c00965f7e8fa202ae0752c0655849164cc27cf12c3656c`
+- **Versión 1.12.0** (commit `8e1f76f`, PR #167), gratis bajo Apache 2.0. Dos
+  archivos con el mismo contenido, construidos en el Mac (descarga de GitHub
+  verificada el 2026-12-29):
+  - `pcapanalyzer-1.12.0.tar.gz`, 1008805 bytes, sha256
+    `3670a7a3305ddf990f51c06e8bcf1c7f3243d8364c6255b432dadb0d74239c06`
+  - `pcapanalyzer-1.12.0.zip`, 1227547 bytes, sha256
+    `55c5d247e153e0dd879af3bf1afd6d0e95922ed4be28d7fd193e923217791e07`
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.12.0
+  - Ficha, portadas y archivos de Gumroad (nombre y tamaño), landing (PR #168) y
+    demo comprobados el 2026-12-29.
+- Novedades de la 1.12.0 (71 detectores, 28 comprobaciones):
+  - Diez avisos nuevos en ocho módulos (PR #162): ping sin respuesta o con pérdida,
+    SNMP, DHCPv6, BGP, SMTP, bases de datos, tormentas de difusión y microrráfagas.
+    De SMTP y SQL se leen solo los códigos.
+  - Resumen por conversación para la IA (PR #163, `app/analysis/digest.py`): sale de
+    las cabeceras TCP, nunca del contenido.
+  - Pantalla de subida e informe en pestañas (PR #164 y #165), «Atrás» del
+    navegador y controles de 24 px (PR #161), mapa en PNG con sus colores (PR #166).
+- Versión 1.11.0 (commit `d4d2a1b`, PR #158, sha256 `807e49cc…1e5d` el `.tar.gz` y
+  `e580d1ec…656c` el `.zip`), la primera con dos archivos.
   - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.11.0
-  - Ficha y archivos de Gumroad, landing (PR #159) y demo comprobados el 2026-12-29.
 - Novedades de la 1.11.0 (63 detectores, 28 comprobaciones):
   - Seis avisos de tiempo perdido entre paquetes (PR #152 y #153): `tcp_idle_cut`,
     `tcp_delayed_ack_stalls`, `periodic_outage`, `tcp_no_window_scaling`,
@@ -241,21 +253,11 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Pendiente
 
-0. **1.12.0 preparada, sin publicar** (71 detectores, 28 comprobaciones). Falta que
-   el dueño dé el visto bueno para publicarla. Qué trae:
-   - Diez avisos nuevos en ocho módulos (PR #162): ping sin respuesta o con pérdida,
-     SNMP, DHCPv6, BGP, SMTP, bases de datos, tormentas de difusión y microrráfagas.
-     Umbrales provisionales. De SMTP y SQL se leen solo los códigos.
-   - Resumen por conversación para la IA (PR #163, `app/analysis/digest.py`), sin
-     probar con la IA real.
-   - Pantalla de subida e informe en pestañas (PR #164 y #165), «Atrás» del
-     navegador y controles de 24 px (PR #161), mapa en PNG con sus colores (PR #166).
-   - Notas, comandos, ficha de Gumroad, portadas y parche de la landing están en los
-     archivos del proyecto (`release/` y `gumroad/`).
-0. 1.11.0 publicada sin probar dos cosas: la comprobación de citas con la IA real
-   (gasta de la cuenta del dueño, hasta ~1 €, estimación) y `start.cmd` en un
-   Windows con Docker Desktop. Los umbrales de los seis avisos nuevos son
-   provisionales.
+0. 1.12.0 publicada sin probar dos cosas: lo que hace la IA real con el resumen por
+   conversación y la comprobación de citas (gasta de la cuenta del dueño, hasta
+   ~1 €, estimación) y `start.cmd` en un Windows con Docker Desktop. Los umbrales de
+   los avisos nuevos de la 1.11.0 y la 1.12.0 son provisionales. Para la siguiente
+   versión quedan la vista en cascada, el mapa de calor y las tres preguntas al subir.
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.
