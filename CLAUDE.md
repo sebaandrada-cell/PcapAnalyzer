@@ -277,8 +277,16 @@ Patrones que el motor debe detectar, con severidad:
 0. 1.12.0 publicada sin probar dos cosas: lo que hace la IA real con el resumen por
    conversación y la comprobación de citas (gasta de la cuenta del dueño, hasta
    ~1 €, estimación) y `start.cmd` en un Windows con Docker Desktop. Los umbrales de
-   los avisos nuevos de la 1.11.0 y la 1.12.0 son provisionales. Para la siguiente
-   versión quedan la vista en cascada, el mapa de calor y las tres preguntas al subir.
+   los avisos nuevos de la 1.11.0 y la 1.12.0 son provisionales.
+0. **1.13.0 preparada, sin publicar** (71 detectores, 29 comprobaciones). Falta que el
+   dueño dé el visto bueno para publicarla. Qué trae:
+   - Aviso de versión nueva (PR #173, `app/updates.py`): pregunta a GitHub una vez al
+     día, `UPDATE_CHECK=0` lo apaga. Es la única conexión de la app aparte de la IA:
+     los textos públicos tienen que decirlo.
+   - Tres preguntas opcionales (PR #169), tiempo de cada conexión (PR #171), qué falló
+     a la vez (PR #172) y modo minimalista (PR #174).
+   - Notas, comandos, ficha de Gumroad, portadas y parche de la landing están en los
+     archivos del proyecto (`release/` y `gumroad/`).
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.
