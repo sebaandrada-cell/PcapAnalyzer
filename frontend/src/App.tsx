@@ -9,6 +9,7 @@ import DnsQueries from './components/DnsQueries'
 import DhcpLeases from './components/DhcpLeases'
 import NetworkLocation from './components/NetworkLocation'
 import ResponseSplit from './components/ResponseSplit'
+import HeatmapCard from './components/HeatmapCard'
 import ResponseTimes from './components/ResponseTimes'
 import RuledOut from './components/RuledOut'
 import Header from './components/Header'
@@ -400,6 +401,7 @@ function Dashboard({ demo }: { demo?: DemoData }) {
               rows={result.packet_list.rows} rowsComplete={!result.packet_list.truncated}
               sessionId={demo ? null : (result.session?.id ?? null)} onShowPackets={presenting ? undefined : showPackets} />
             <div hidden={presenting}>
+              <HeatmapCard issues={result.issues} onShowPackets={showPackets} />
               <div className="columns">
                 <ProtocolBars protocols={result.protocols} />
                 <TopTalkers result={result} names={names} onSelect={handleTalkerSelect} />

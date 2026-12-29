@@ -5,7 +5,8 @@ A finding is easier to trust when someone else can check it. For each issue
 ``attach_proofs`` asks tshark, in one extra pass, how many frames each filter
 matches and which are the first and the last. An issue whose filter matches
 nothing (or that this tshark rejects) gets no proof: a filter that shows an
-empty list would be worse than none.
+empty list would be worse than none. The same pass counts those frames in equal
+slices of the capture, for the map of when each kind of issue happened.
 
 Filters are built only from values with a known shape (addresses, MACs, DNS
 names, numbers) and never from free text of the capture, because the command
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+import math
 import re
 import shlex
 import subprocess
@@ -416,21 +418,53 @@ _MAX_REJECTED = 5
 
 
 def _parse_row(stdout: str, filters: Sequence[str]) -> Dict[str, Tuple[int, int, int]]:
+    rows = _table(stdout, 3 * len(filters))
+    if not rows:
+        return {}
+    values = rows[0]
+    return {f: (values[3 * i], values[3 * i + 1], values[3 * i + 2]) for i, f in enumerate(filters)}
+
+
+def _parse_slots(stdout: str, filters: Sequence[str]) -> Dict[str, List[int]]:
+    rows = _table(stdout, len(filters))
+    return {f: [row[i] for row in rows] for i, f in enumerate(filters)} if rows else {}
+
+
+def _table(stdout: str, columns: int) -> List[List[int]]:
+    """Rows of the io,stat table with that many columns; empty if any is odd."""
+    rows: List[List[int]] = []
     for line in stdout.splitlines():
         if "<>" not in line:
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")][1:]
         cells = [c for c in cells if c]
-        if len(cells) != 3 * len(filters) or not all(c.isdigit() for c in cells):
-            return {}
-        values = [int(c) for c in cells]
-        return {f: (values[3 * i], values[3 * i + 1], values[3 * i + 2]) for i, f in enumerate(filters)}
-    return {}
+        if len(cells) != columns:  # the other table of the same pass
+            continue
+        if not all(c.isdigit() for c in cells):
+            return []
+        rows.append([int(c) for c in cells])
+    return rows
+
+
+def slot_seconds(duration_s: float) -> Optional[float]:
+    """Length of a slice; None when the capture is too short to slice."""
+    slots = config.PROOF_TIME_SLOTS
+    if slots < 1 or duration_s < config.PROOF_MIN_DURATION_S:
+        return None
+    # tshark reads microseconds; one more, or the last packet falls out of the last slice.
+    return (math.floor(duration_s / slots * 1e6) + 1) / 1e6
 
 
 def count_frames(tshark_path: str, pcap_path: str, filters: Sequence[str], timeout_s: float,
                  decode_as: Optional[Sequence[str]] = None) -> Dict[str, Tuple[int, int, int]]:
-    """filter -> (frames, first, last), all in one pass over the capture.
+    """filter -> (frames, first, last), all in one pass over the capture."""
+    stdout, accepted = _statistics(tshark_path, pcap_path, filters, timeout_s, decode_as, None)
+    return _parse_row(stdout, accepted)
+
+
+def _statistics(tshark_path: str, pcap_path: str, filters: Sequence[str], timeout_s: float,
+                decode_as: Optional[Sequence[str]], slot_s: Optional[float]) -> Tuple[str, List[str]]:
+    """What tshark printed and the filters it accepted, in the order of its columns.
 
     A filter this tshark version does not accept is left out and the rest are
     tried again (tshark refuses it before reading any packet). io,stat prints
@@ -441,29 +475,32 @@ def count_frames(tshark_path: str, pcap_path: str, filters: Sequence[str], timeo
     deadline = time.monotonic() + timeout_s
     for _ in range(_MAX_REJECTED + 1):
         if not pending:
-            return {}
+            break
         columns = ["%s(frame.number)frame.number && (%s)" % (func, f)
                    for f in pending for func in ("COUNT", "MIN", "MAX")]
         cmd = [tshark_path, "-r", pcap_path, "-n", "-q"] + decode_as_args(decode_as)
         cmd += ["-z", "io,stat,0," + ",".join(columns)]
+        if slot_s is not None:
+            cmd += ["-z", "io,stat,%.6f,%s" % (slot_s, ",".join(columns[::3]))]
         try:
             done = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                   timeout=max(1.0, deadline - time.monotonic()))
         except (OSError, subprocess.TimeoutExpired):
-            return {}
+            break
         rejected = _REJECTED.search(done.stderr.decode("utf-8", "replace"))
         if rejected is None:
-            return _parse_row(done.stdout.decode("utf-8", "replace"), pending)
+            return done.stdout.decode("utf-8", "replace"), pending
         if rejected.group("filter") not in pending:
-            return {}
+            break
         pending.remove(rejected.group("filter"))
         # Filters can name hosts of the capture: only the fact is logged.
         _log.warning("tshark no acepta el filtro de prueba de un aviso; se omite.")
-    return {}
+    return "", []
 
 
 def attach_proofs(issues: Sequence[Issue], tshark_path: str, pcap_path: str, filename: str,
-                  timeout_s: float, decode_as: Optional[Sequence[str]] = None) -> None:
+                  timeout_s: float, decode_as: Optional[Sequence[str]] = None,
+                  duration_s: float = 0.0) -> None:
     """Fill ``issue.proof`` for the first PROOF_MAX_ISSUES issues (worst first)."""
     wanted: List[Tuple[Issue, str, bool]] = []
     for issue in issues[:config.PROOF_MAX_ISSUES]:
@@ -472,13 +509,19 @@ def attach_proofs(issues: Sequence[Issue], tshark_path: str, pcap_path: str, fil
             wanted.append((issue, display_filter, partial))
     if not wanted:
         return
-    counts = count_frames(tshark_path, pcap_path, [f for _, f, _ in wanted], timeout_s, decode_as)
+    slot_s = slot_seconds(duration_s)
+    stdout, accepted = _statistics(tshark_path, pcap_path, [f for _, f, _ in wanted], timeout_s,
+                                   decode_as, slot_s)
+    counts = _parse_row(stdout, accepted)
+    slots = _parse_slots(stdout, accepted) if slot_s is not None else {}
     for issue, display_filter, partial in wanted:
         frames, first, last = counts.get(display_filter, (0, 0, 0))
         if frames:
             issue.proof = IssueProof(
                 filter=display_filter, frames=frames, first_frame=first, last_frame=last,
-                partial=partial, command=proof_command(display_filter, filename, decode_as))
+                partial=partial, command=proof_command(display_filter, filename, decode_as),
+                slots=slots.get(display_filter, []),
+                slot_s=slot_s if display_filter in slots else None)
 
 
 def frames_text(proof: IssueProof, lang: str) -> str:

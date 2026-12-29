@@ -205,6 +205,9 @@ def test_every_issue_of_a_real_analysis_can_be_checked(build, linktype, tmp_path
     result = analyze_pcap(TSHARK, str(path), "capture.pcap", path.stat().st_size)
     assert result.issues
     assert [i.type for i in result.issues if i.proof is None] == []
+    for found in result.issues:  # the slices share out exactly those frames
+        assert len(found.proof.slots) <= config.PROOF_TIME_SLOTS
+        assert sum(found.proof.slots) == found.proof.frames
     for issue in result.issues[:3]:  # the command gives the frames it promises
         args = shlex.split(issue.proof.command)
         args[0], args[args.index("-r") + 1] = TSHARK, str(path)
@@ -228,6 +231,17 @@ def test_cut_capture_still_gets_its_proof(sample_pcap, tmp_path):
     cut = tmp_path / "cut.pcap"
     cut.write_bytes(sample_pcap.read_bytes()[:-7])
     assert proof.count_frames(TSHARK, str(cut), ["tcp"], 60)["tcp"][0] > 0
+
+
+@needs_tshark
+def test_frames_are_placed_in_time(sample_pcap, monkeypatch):
+    monkeypatch.setattr(config, "PROOF_TIME_SLOTS", 4)
+    issue = _issue("dhcp_nak")
+    monkeypatch.setattr(proof, "proof_filter", lambda _: ("frame.number == 1 or frame.number > 54", False))
+    proof.attach_proofs([issue], TSHARK, str(sample_pcap), "x.pcap", 60, duration_s=14.1)
+    assert issue.proof.slots == [1, 0, 0, 2] and issue.proof.slot_s == pytest.approx(3.525, abs=1e-4)
+    proof.attach_proofs([issue], TSHARK, str(sample_pcap), "x.pcap", 60, duration_s=0)
+    assert issue.proof.frames == 3 and issue.proof.slots == [] and issue.proof.slot_s is None
 
 
 def test_time_limit_and_switch(monkeypatch):

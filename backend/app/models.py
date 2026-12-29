@@ -428,6 +428,10 @@ class IssueProof(BaseModel):
     # True when the filter covers only the first conversations of the issue.
     partial: bool = False
     command: str = ""  # tshark command that lists those frames
+    # Those frames in equal slices of ``slot_s`` seconds from the start of the
+    # capture; empty when it is too short.
+    slots: List[int] = Field(default_factory=list)
+    slot_s: Optional[float] = None
 
 
 class Issue(BaseModel):

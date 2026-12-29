@@ -320,6 +320,9 @@ export interface IssueProof {
   partial: boolean
   /** tshark command that lists the same frames. */
   command: string
+  /** Those frames in equal slices of `slot_s` seconds from the capture start. */
+  slots?: number[]
+  slot_s?: number | null
 }
 
 /** Handle of the investigation session the backend keeps for this analysis. */

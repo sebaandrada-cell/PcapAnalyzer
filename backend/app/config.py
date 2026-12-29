@@ -332,6 +332,9 @@ MAX_ISSUES = _int_env("MAX_ISSUES", 5000)
 # Issues (worst first) that get a display filter with its frames counted by an
 # extra tshark pass. 0 turns that pass off.
 PROOF_MAX_ISSUES = _int_env("PROOF_MAX_ISSUES", 100)
+# Slices of the capture in which the frames of each issue are counted (0 = off).
+PROOF_TIME_SLOTS = _int_env("PROOF_TIME_SLOTS", 30)
+PROOF_MIN_DURATION_S = float(os.environ.get("PROOF_MIN_DURATION_S", 0.01))
 TCP_ZERO_WINDOW_MIN_EVENTS = _int_env("TCP_ZERO_WINDOW_MIN_EVENTS", 3)
 # TCP analysis flags (Wireshark "SEQ/ACK analysis"). Counts are per conversation.
 TCP_DUP_ACK_MIN = _int_env("TCP_DUP_ACK_MIN", 5)             # duplicate ACKs -> loss/reorder
