@@ -13,6 +13,7 @@ import {
   severityCounts,
   type Category,
 } from '../issueGuide'
+import { NEXT_STEP_KEYS } from '../nextSteps'
 import { useSettings } from '../settings'
 import IssueCommands from './IssueCommands'
 import { directMatches, sortForSymptom, symptomRelevance, type Symptom } from '../symptoms'
@@ -230,7 +231,7 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
           {shown.length === 0 && <p style={{ color: 'var(--ink-secondary)' }}>{t('issues.noMatch')}</p>}
         </>
       )}
-      {shown.map((issue) => {
+      {shown.map((issue, position) => {
         const clickable = issueStreamId(issue) !== null
         const highlighted = highlightedIds?.has(issue.id) ?? false
         // The packet list understands a small set of fields; the filter to take
@@ -275,14 +276,29 @@ export default function IssuesList({ issues, highlightedIds, onSelect, onShowPac
                   </button>
                 )}
               </div>
-              <details className="issue-more" key={`steps-${view}`} open={view === 'guided'}>
+              <details className="issue-more" key={`steps-${view}`} 
+                open={view === 'guided' && (issue.severity === 'critical' || position === 0)}>
                 <summary>{t('issues.stepsTitle')}</summary>
-                <p className="issue-why">{t(`issueGuide.${guide}.why`)}</p>
+                <dl className="issue-next">
+                  <div>
+                    <dt>{t('issues.next.suspicion')}</dt>
+                    <dd>{t(`issueGuide.${guide}.why`)}</dd>
+                  </div>
+                  {NEXT_STEP_KEYS.map((key) => (
+                    <div key={key} className={`next-${key}`}>
+                      <dt>{t(`issues.next.${key}`)}</dt>
+                      <dd>{t(`nextStep.${guide}.${key}`)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <details className="issue-more-steps">
+                <summary>{t('issues.moreSteps')}</summary>
                 <ol className="issue-steps">
                   {Array.from({ length: GUIDE_STEPS }, (_, index) => (
                     <li key={index}>{t(`issueGuide.${guide}.steps.${index + 1}`)}</li>
                   ))}
                 </ol>
+                </details>
                 <p className="issue-owner">
                   <strong>{t('issues.ownerTitle')}:</strong> {t(`issueGuide.${guide}.owner`)}
                 </p>

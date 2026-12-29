@@ -2,6 +2,8 @@
 // UI chrome is fully translated ES/EN; AI-generated text (diagnosis, issue
 // descriptions) is produced by the backend in the requested language.
 
+import { nextStepEn, nextStepEs } from './nextSteps.ts'
+
 export type Lang = 'es' | 'en'
 
 type Dict = { [key: string]: string | Dict }
@@ -748,7 +750,15 @@ const es: Dict = {
     viewExpert: 'Técnica',
     viewGuidedHint: 'Explica cada problema en lenguaje llano y dice qué comprobar.',
     viewExpertHint: 'Muestra la evidencia en bruto, el filtro de Wireshark y el tipo de detector.',
-    stepsTitle: 'Qué comprobar',
+    stepsTitle: 'Qué hacer ahora',
+    moreSteps: 'Más comprobaciones',
+    next: {
+      suspicion: 'Sospecha',
+      test: 'Prueba primero',
+      confirm: 'Se confirma si',
+      discard: 'Se descarta si',
+      capture: 'Si sigue sin estar claro, captura',
+    },
     technicalTitle: 'Datos técnicos',
     proofTitle: 'Tramas',
     proofFrame: '1 trama (la {first})',
@@ -777,6 +787,7 @@ const es: Dict = {
       other: 'Otros',
     },
   },
+  nextStep: nextStepEs as unknown as Dict,
   issueGuide: {
     tcpBlocked: {
       why: 'El servidor, o algo en el camino, corta la conexión antes de que empiece. Lo normal es un firewall que rechaza, un puerto cerrado o un servicio parado.',
@@ -2972,7 +2983,15 @@ const en: Dict = {
     viewExpert: 'Technical',
     viewGuidedHint: 'Explains each problem in plain words and what to check next.',
     viewExpertHint: 'Shows the raw evidence, the Wireshark filter and the detector type.',
-    stepsTitle: 'What to check',
+    stepsTitle: 'What to do now',
+    moreSteps: 'More checks',
+    next: {
+      suspicion: 'Suspicion',
+      test: 'Test first',
+      confirm: 'Confirmed if',
+      discard: 'Ruled out if',
+      capture: 'If it is still not clear, capture',
+    },
     technicalTitle: 'Technical data',
     proofTitle: 'Frames',
     proofFrame: '1 frame (number {first})',
@@ -3001,6 +3020,7 @@ const en: Dict = {
       other: 'Other',
     },
   },
+  nextStep: nextStepEn as unknown as Dict,
   issueGuide: {
     tcpBlocked: {
       why: 'The server, or something on the path, cuts the connection before it starts. Usually a firewall rejecting it, a closed port or a stopped service.',
