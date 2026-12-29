@@ -22,7 +22,7 @@ def _write(tmp_path, packets):
 
 @pytest.fixture
 def bursts(tmp_path):
-    path = _write(tmp_path, s.microbursts())  # 400 packets in 4.8 ms, every 3 s
+    path = _write(tmp_path, s.udp_bursts())  # 400 packets in 4.8 ms, every 3 s
     return str(path), analyze_pcap(TSHARK, str(path), "zoom.pcap", path.stat().st_size)
 
 

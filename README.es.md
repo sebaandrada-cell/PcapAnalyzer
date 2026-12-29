@@ -403,6 +403,16 @@ curl -s -H "Authorization: Bearer $API_TOKENS" \
 | `ipv6_fallback` | Un nombre con AAAA, SYN por IPv6 sin respuesta y conexión posterior por IPv4 al mismo nombre y puerto | `info`; `warning` si el retraso ≥ `IPV6_FALLBACK_WARN_S` (1 s) |
 | `saas_media_blocked` | Medios de Teams (UDP 3478-3481 hacia 52.112.0.0/14 o 52.122.0.0/15) o Zoom (UDP 8801-8810) sin respuesta (≥ `SAAS_MEDIA_MIN_UNANSWERED`, 3) | `warning` |
 | `saas_ssl_inspection` | Microsoft 365, Teams, Zoom o Webex con un certificado emitido por un firewall o proxy que inspecciona (Fortinet, Palo Alto, Zscaler…) | `warning` |
+| `ping_loss` | Pings sin respuesta entre los que sí la tienen: ≥ `PING_LOSS_MIN` (3) y ≥ `PING_LOSS_WARN_PCT` (2 %). Los enviados menos de `PING_REPLY_WAIT_S` (2 s) antes del final no cuentan. Da la racha más larga y la mediana del tiempo de respuesta | `warning`; `critical` desde `PING_LOSS_CRIT_PCT` (20 %) |
+| `ping_unanswered` | Destinos que no contestan a ninguno de ≥ `PING_MIN_UNANSWERED` (3) pings, agrupados por quien pregunta | `warning`; `info` si el destino manda otro tráfico (solo bloquea el ping) |
+| `snmp_unanswered` | ≥ `SNMP_MIN_UNANSWERED` (3) consultas SNMP (UDP 161) sin ninguna respuesta. Dice si el equipo da señales de vida, lo que apunta a la comunidad o a la lista de acceso. La comunidad nunca se lee | `warning` |
+| `dhcpv6_no_response` | La misma petición DHCPv6 repetida ≥ `DHCPV6_MIN_ATTEMPTS` (3) veces sin respuesta | `warning` si un router pide usar DHCPv6 (opción M u O), si un servidor contesta a otros o si es una renovación; `info` si no (Windows pregunta aunque no haya IPv6) |
+| `bgp_session_down` | Un router cierra la sesión BGP con un NOTIFICATION, con el motivo (hold timer, AS incorrecto, máximo de prefijos, BFD…), o la sesión arranca ≥ `BGP_FLAP_MIN_SESSIONS` (3) veces sin motivo. La colisión de conexiones (6/7) no cuenta | `critical`; `warning` si lo hizo un administrador |
+| `smtp_rejected` | Códigos 4xx y 5xx del servidor de correo, con el código ampliado (5.7.1) y la orden que rechaza. No se guardan direcciones ni el texto | `info`; `warning` desde `SMTP_REJECT_WARN` (3) rechazos o si es de autenticación, política o reputación |
+| `sql_login_failed` | SQL Server, MySQL o PostgreSQL rechazan el inicio de sesión (contraseña, cuenta, base de datos o IP). Solo si la respuesta va sin cifrar; se lee el número de error, nunca el mensaje | `warning` |
+| `sql_errors` | Errores que hablan del servidor: sin conexiones, bloqueos, sin espacio, arrancando. El resto, desde `SQL_OTHER_ERRORS_MIN` (5) | `warning`; `info` el resto |
+| `broadcast_storm` | ≥ `BROADCAST_STORM_PPS` (500) tramas de broadcast por segundo, sin contar ARP, durante ≥ `BROADCAST_STORM_MIN_SECONDS` (2) segundos | `warning`; `critical` si al menos la mitad son copias de la misma trama (bucle) |
+| `microburst_loss` | Retransmisiones que coinciden con ráfagas de 10 ms por encima de `BURST_MIN_MBPS` (100 Mbit/s) y `BURST_MIN_RATIO` (10) veces la media, y que en el resto de la captura son ≥ `BURST_LOSS_RATIO` (5) veces menos frecuentes. Una ráfaga sin pérdida no se avisa | `warning` |
 | `saas_via_proxy` | CONNECT a Microsoft 365, Zoom o Webex por un proxy explícito | `info` |
 
 ### Calidad de la captura (`capture_quality`)

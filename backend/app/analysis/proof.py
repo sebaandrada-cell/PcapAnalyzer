@@ -55,6 +55,8 @@ _SYN_OR_RST = "(tcp.flags.syn == 1 || tcp.flags.reset == 1)"
 
 _TLS_ALERT = "tls.alert_message.desc == %d"
 
+_SQL_ERROR = "(tds.error.number || mysql.error_code || pgsql.code)"
+
 # What to look at inside the conversations an issue points to.
 _STREAM_DETAIL = {
     "tcp_syn_rst": _SYN_OR_RST,
@@ -76,6 +78,9 @@ _STREAM_DETAIL = {
     "tcp_idle_cut": "(tcp.time_delta >= %g || tcp.flags.reset == 1)" % config.IDLE_CUT_MIN_S,
     "tcp_delayed_ack_stalls": "tcp.len == 0 && tcp.time_delta >= %g" % config.DELACK_MIN_S,
     "tcp_slow_response": "tcp.len > 0 && tcp.time_delta >= %g" % config.TURN_SLOW_S,
+    "smtp_rejected": "smtp.response.code >= 400",
+    "sql_login_failed": _SQL_ERROR,
+    "sql_errors": _SQL_ERROR,
     "tls_legacy_version": "tls.handshake.type == 2",
     "tls_suspicious_certificate": "tls.handshake.type == 11",
     "disguised_executable_download": "http.response",
@@ -343,6 +348,20 @@ _BY_TYPE: Dict[str, Callable[[dict], Optional[str]]] = {
         "wlan.addr", "client",
         "(wlan.fc.type_subtype == 2 || wlan.fc.type_subtype == 3 || wlan.fc.type_subtype == 11 || eapol)"),
 }
+
+_PING = "(icmp.type == 8 || icmp.type == 0 || icmpv6.type == 128 || icmpv6.type == 129)"
+_BY_TYPE.update({
+    "ping_loss": lambda ev: _all(_PING, _ip(ev.get("client")), _ip(ev.get("server"))),
+    "ping_unanswered": lambda ev: _all(
+        "(icmp.type == 8 || icmpv6.type == 128)", _ip(ev.get("client"), "src"), _ips(ev.get("servers"), "dst")),
+    "snmp_unanswered": lambda ev: _all(
+        "snmp && udp.dstport == 161", _ip(ev.get("client"), "src"), _ips(ev.get("servers"), "dst")),
+    "dhcpv6_no_response": lambda ev: _all("dhcpv6", _ips(ev.get("clients"), "src")),
+    "bgp_session_down": lambda ev: _all(
+        "(bgp.type == 1 || bgp.type == 3)", _ip(ev.get("peer_a")), _ip(ev.get("peer_b"))),
+    "broadcast_storm": lambda ev: "eth.dst == ff:ff:ff:ff:ff:ff && !arp",
+    "microburst_loss": lambda ev: "(tcp.analysis.retransmission || tcp.analysis.lost_segment)",
+})
 
 # Evidence lists hold the first few values; these keys carry the real total.
 # Address lists cut by the detector: a full one may leave some out.

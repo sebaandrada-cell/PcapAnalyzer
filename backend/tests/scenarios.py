@@ -153,9 +153,27 @@ def bgp_hold_timer() -> Packets:
     return _join(convs)
 
 
-def microbursts() -> Packets:
+def udp_bursts() -> Packets:
     return [(T0 + i * 3 + k * 0.000012, eth(b.udp(S, C, 5000, 6000, b"x" * 1400, i * 400 + k + 1), False))
             for i in range(10) for k in range(400)]
+
+
+def _bursts(losses: bool) -> Packets:
+    """An idle-looking link with ten 5 ms bursts, and a quiet TCP session that
+    loses a segment right after each one (or never)."""
+    conv = Conv(50350, 9100, T0)
+    for k in range(150):
+        conv.t = T0 + 0.1 + k * 0.2
+        conv.up(b"q" * 60)
+        if losses and k % 15 == 0:
+            conv.cseq -= 60
+            conv.up(b"q" * 60, 0.05)
+        conv.down(b"r" * 60, 0.021)
+    return udp_bursts() + conv.packets
+
+
+def microbursts() -> Packets:
+    return _bursts(True)
 
 
 def broadcast_storm() -> Packets:
@@ -233,10 +251,20 @@ def sql_login_failed() -> Packets:
     return _join(convs)
 
 
-def dhcpv6_unanswered() -> Packets:
+def _router_advert(flags: int) -> Tuple[float, bytes]:
+    source = bytes.fromhex("fe80" + "00" * 13 + "fe")
+    target = bytes.fromhex("ff02" + "00" * 13 + "01")
+    icmp = struct.pack("!BBHBBHII", 134, 0, 0, 64, flags, 1800, 0, 0)
+    pseudo = source + target + struct.pack("!II", len(icmp), 58)
+    icmp = icmp[:2] + struct.pack("!H", b._checksum(pseudo + icmp)) + icmp[4:]
+    ip = struct.pack("!IHBB", 0x60000000, len(icmp), 58, 255) + source + target + icmp
+    return T0 - 1, bytes.fromhex("333300000001") + b.MAC_B + b"\x86\xdd" + ip
+
+
+def dhcpv6_unanswered(managed: bool = True) -> Packets:
     source = bytes.fromhex("fe80" + "00" * 13 + "01")
     target = bytes.fromhex("ff02" + "00" * 11 + "010002")
-    packets = []
+    packets = [_router_advert(0x80)] if managed else []
     for k in range(8):
         dhcp = b"\x01\x00\x00\x4d" + struct.pack("!HHH", 8, 2, k * 100)
         udp = struct.pack("!HHHH", 546, 547, 8 + len(dhcp), 0) + dhcp
@@ -328,20 +356,29 @@ def healthy_tls13_tickets() -> Packets:
     return _join(convs)
 
 
+def healthy_bursts() -> Packets:
+    return _bursts(False)
+
+
+def healthy_windows_without_ipv6() -> Packets:
+    """Windows asks for DHCPv6 even where nobody uses IPv6."""
+    return dhcpv6_unanswered(managed=False)
+
+
 FAULTS: Dict[str, Tuple[Callable[[], Packets], Optional[str]]] = {
     "slow_https_server": (slow_https_server, "tcp_slow_response"),
     "delayed_ack": (delayed_ack, "tcp_delayed_ack_stalls"),
     "idle_cut_with_reset": (idle_cut_with_reset, "tcp_idle_cut"),
     "idle_cut_in_silence": (idle_cut_in_silence, "tcp_idle_cut"),
-    "bgp_hold_timer": (bgp_hold_timer, None),
-    "microbursts": (microbursts, None),
-    "broadcast_storm": (broadcast_storm, None),
+    "bgp_hold_timer": (bgp_hold_timer, "bgp_session_down"),
+    "microbursts": (microbursts, "microburst_loss"),
+    "broadcast_storm": (broadcast_storm, "broadcast_storm"),
     "no_window_scaling": (no_window_scaling, "tcp_no_window_scaling"),
-    "smtp_rejected": (smtp_rejected, None),
-    "ping_loss": (ping_loss, None),
-    "snmp_unanswered": (snmp_unanswered, None),
-    "sql_login_failed": (sql_login_failed, None),
-    "dhcpv6_unanswered": (dhcpv6_unanswered, None),
+    "smtp_rejected": (smtp_rejected, "smtp_rejected"),
+    "ping_loss": (ping_loss, "ping_loss"),
+    "snmp_unanswered": (snmp_unanswered, "snmp_unanswered"),
+    "sql_login_failed": (sql_login_failed, "sql_login_failed"),
+    "dhcpv6_unanswered": (dhcpv6_unanswered, "dhcpv6_no_response"),
     "periodic_outage": (periodic_outage, "periodic_outage"),
 }
 
@@ -355,4 +392,6 @@ HEALTHY: Dict[str, Callable[[], Packets]] = {
     "ping": healthy_ping,
     "long_poll": healthy_long_poll,
     "tls13_tickets": healthy_tls13_tickets,
+    "bursts": healthy_bursts,
+    "windows_without_ipv6": healthy_windows_without_ipv6,
 }

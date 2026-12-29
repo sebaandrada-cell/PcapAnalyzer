@@ -127,6 +127,19 @@ export function issueFilter(issue: Issue): string | null {
     const b = str(ev['gateway_b'])
     if (a && b) return `${addr(a)} && ${addr(b)} && _ws.col.info matches "fragment"`
   }
+  if (issue.type === 'ping_loss' || issue.type === 'ping_unanswered' || issue.type === 'snmp_unanswered') {
+    const client = str(ev['client'])
+    const server = str(ev['server']) ?? (Array.isArray(ev['servers']) && ev['servers'].length === 1 ? str(ev['servers'][0]) : null)
+    const proto = issue.type === 'snmp_unanswered' ? 'snmp' : client && isV6(client) ? 'icmpv6' : 'icmp'
+    return [proto, ...[client, server].filter((a): a is string => a !== null).map(addr)].join(' && ')
+  }
+  if (issue.type === 'dhcpv6_no_response') return 'dhcpv6'
+  if (issue.type === 'bgp_session_down') {
+    const a = str(ev['peer_a'])
+    const b = str(ev['peer_b'])
+    return a && b ? `bgp && ${addr(a)} && ${addr(b)}` : 'bgp'
+  }
+  if (issue.type === 'microburst_loss') return 'tcp.analysis.retransmission'
   if (issue.type === 'arp_storm') return 'arp && _ws.col.info contains "Who has"'
   if (issue.type === 'stp_topology_change') return 'stp'
   // The packet list has no MAC column for 802.11 frames: filter by frame kind.

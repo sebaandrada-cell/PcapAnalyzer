@@ -79,6 +79,16 @@ _NEXT_STEP_BY_TYPE = {
                               "una vez o active TCP_NODELAY.",
     "tcp_slow_response": "Revisa la carga y los logs del servidor a la hora de las respuestas "
                          "lentas; la espera no la pone la red.",
+    "ping_loss": "Haz ping a cada salto del camino, empezando por la puerta de enlace, para ver en cuál empieza la pérdida.",
+    "ping_unanswered": "Comprueba si el destino contesta a otro servicio: si contesta, solo bloquea el ping.",
+    "snmp_unanswered": "Compara la comunidad o el usuario SNMP del monitor con los del equipo y revisa su lista de acceso.",
+    "dhcpv6_no_response": "Revisa el servidor o el relay DHCPv6 de esa VLAN, o desactiva IPv6 si no se usa.",
+    "bgp_session_down": "Cruza la hora del corte con el log de los dos routers BGP y revisa el enlace entre ellos.",
+    "smtp_rejected": "Busca el código de rechazo en el log del servidor de correo y corrige la cuenta, el relay o el destinatario.",
+    "sql_login_failed": "Revisa la cuenta y la base de datos en la cadena de conexión de la aplicación.",
+    "sql_errors": "Busca los códigos de error en el log de la base de datos a esa hora.",
+    "broadcast_storm": "Localiza en los switches el puerto con más broadcast y comprueba si hay un bucle.",
+    "microburst_loss": "Mira los descartes de salida en los puertos del camino durante las ráfagas.",
     "periodic_outage": "Cruza las horas de los cortes con los logs del switch, el punto de "
                        "acceso y el firewall.",
     "http_server_errors": "Revisa los logs de la aplicación y de sus dependencias "
@@ -230,6 +240,16 @@ _NEXT_STEP_BY_TYPE_EN = {
                               "to set TCP_NODELAY.",
     "tcp_slow_response": "Check the server load and logs at the time of the slow answers; the "
                          "wait does not come from the network.",
+    "ping_loss": "Ping every hop of the path, starting with the default gateway, to see where the loss begins.",
+    "ping_unanswered": "Check whether the target answers another service: if it does, it only blocks pings.",
+    "snmp_unanswered": "Compare the SNMP community or user on the monitor with the device's and check its access list.",
+    "dhcpv6_no_response": "Check the DHCPv6 server or relay of that VLAN, or turn IPv6 off if it is not used.",
+    "bgp_session_down": "Match the time of the drop against the log of both BGP routers and check the link between them.",
+    "smtp_rejected": "Look the refusal code up in the mail server log and fix the account, the relay or the recipient.",
+    "sql_login_failed": "Check the account and the database in the application's connection string.",
+    "sql_errors": "Look the error codes up in the database log at that time.",
+    "broadcast_storm": "Find the switch port with the most broadcast and check for a loop.",
+    "microburst_loss": "Check the output drops on the ports of the path during the bursts.",
     "periodic_outage": "Match the times of the cuts against the switch, access point and "
                        "firewall logs.",
     "http_server_errors": "Check the application logs and its dependencies (backend, "
