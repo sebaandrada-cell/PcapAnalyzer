@@ -2941,3 +2941,45 @@ body.presenting .issue-more {
     grid-column: 1 / -1;
   }
 }
+
+/* Findings of the same type: one guide, then each case with its own figures. */
+.issue-group > .issue-body {
+  flex: 1;
+}
+.case-count {
+  font-weight: 600;
+}
+.issue-cases {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.issue-case {
+  padding: 8px 4px 8px 12px;
+  border-left: 2px solid var(--grid);
+}
+.issue-case + .issue-case {
+  margin-top: 6px;
+}
+.issue-case.clickable {
+  cursor: pointer;
+}
+.issue-case.clickable:hover {
+  background: var(--wash);
+}
+.issue-case.highlighted {
+  border-left-color: var(--accent);
+  background: var(--accent-wash);
+}
+.case-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.issue-cases + .chip {
+  margin-top: 8px;
+}

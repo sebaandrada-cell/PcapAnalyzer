@@ -131,7 +131,7 @@ Para ver la web mientras desarrollas, deja backend y Vite ejecutándose y abre <
 ### Qué incluye el dashboard (Fase 2)
 
 - Cabecera con metadatos del archivo, el veredicto con la causa más probable y las tarjetas de métricas: paquetes, duración, conversaciones y problemas detectados.
-- **Lista de problemas** justo debajo, con badges de severidad (Crítico/Aviso/Info). El primer aviso sale con su guía abierta; los demás se abren con un clic.
+- **Lista de problemas** justo debajo, con badges de severidad (Crítico/Aviso/Info). Los avisos del mismo tipo van en un solo grupo, con una guía común y cada caso con sus datos (los tres primeros a la vista). El primero sale con su guía abierta; los demás se abren con un clic.
 - **Panel de investigación con IA** (informe automático en streaming, chat de seguimiento, barra de sesión con cuenta atrás, interruptor de contenido, coste aproximado y borrado).
 - Distribución de protocolos (barras horizontales) y top talkers con marca ⚠ en hosts implicados en issues, más túneles VPN detectados.
 - Gráfico temporal (Recharts): paquetes/s en azul y retransmisiones/s en rojo, con tooltip. La serie se mantiene dispersa para evitar crear un punto por cada segundo de capturas largas.
