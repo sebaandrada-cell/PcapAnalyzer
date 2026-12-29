@@ -23,12 +23,37 @@ export function downloadBlob(blob: Blob, fileName: string) {
 }
 
 /**
- * Lays out the tab panel an element is in, off screen, when another tab is on
- * screen: a hidden block has no size to draw. Returns how to put it back.
+ * Lays out, off screen, the tab panel or the folded section an element is in
+ * when it is not on screen: a hidden block has no size to draw. Returns how to
+ * put it back, or null when it was on screen already.
  */
-function layOut(element: HTMLElement): () => void {
+function layOut(element: HTMLElement): (() => void) | null {
   const panel = element.closest<HTMLElement>('.tab-panel[hidden]')
-  if (!panel) return () => undefined
+  const undoPanel = panel && layOutPanel(panel)
+  const fold = element.closest<HTMLElement>('.fold-body[hidden]')
+  const undoFold = fold && layOutFold(fold)
+  if (!undoPanel && !undoFold) return null
+  return () => {
+    undoFold?.()
+    undoPanel?.()
+  }
+}
+
+function layOutFold(fold: HTMLElement): () => void {
+  const width = fold.parentElement?.clientWidth ?? document.documentElement.clientWidth
+  fold.hidden = false
+  fold.inert = true
+  fold.style.cssText = `position:absolute;left:-30000px;top:0;width:${width}px`
+  return () => {
+    fold.style.cssText = ''
+    fold.inert = false
+    // The user may have opened it in the meantime.
+    const toggle = fold.parentElement?.querySelector(':scope > .fold-title > button')
+    fold.hidden = toggle?.getAttribute('aria-expanded') === 'false'
+  }
+}
+
+function layOutPanel(panel: HTMLElement): () => void {
   const width = panel.parentElement?.clientWidth ?? document.documentElement.clientWidth
   panel.hidden = false
   panel.inert = true
@@ -48,7 +73,7 @@ export function tableRows(table: HTMLTableElement): string[][] {
   try {
     return Array.from(table.rows).map((row) => Array.from(row.cells).map((cell) => cellText(cell.innerText)))
   } finally {
-    restore()
+    restore?.()
   }
 }
 
@@ -58,15 +83,17 @@ export async function downloadPng(element: HTMLElement, fileName: string) {
   const restore = layOut(element)
   try {
     // The charts measure their box and draw a little after it appears.
-    if (element.closest('.tab-panel')?.hasAttribute('inert')) await new Promise((done) => window.setTimeout(done, 400))
+    if (restore) await new Promise((done) => window.setTimeout(done, 400))
     await savePng(element, fileName, background)
   } finally {
-    restore()
+    restore?.()
   }
 }
 
 async function savePng(element: HTMLElement, fileName: string, backgroundColor: string) {
   const { toBlob } = await import('html-to-image')
+  // The minimalist look draws the title outside the block and gives it no margin.
+  element.classList.add('exporting')
   const restore = inlineSvgStyles(element)
   let blob: Blob | null
   try {
@@ -80,6 +107,7 @@ async function savePng(element: HTMLElement, fileName: string, backgroundColor: 
     })
   } finally {
     restore()
+    element.classList.remove('exporting')
   }
   if (!blob) throw new Error('empty image')
   downloadBlob(blob, fileName)
