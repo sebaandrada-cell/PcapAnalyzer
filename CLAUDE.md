@@ -80,7 +80,7 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-29.
+Última actualización: 2026-12-30.
 
 ### Publicado
 
@@ -284,10 +284,14 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Pendiente
 
-0. 1.12.0 y 1.13.0 publicadas sin probar dos cosas: lo que hace la IA real con el resumen por
-   conversación y la comprobación de citas (gasta de la cuenta del dueño, hasta
-   ~1 €, estimación) y `start.cmd` en un Windows con Docker Desktop. Los umbrales de
+0. Sin probar: `start.cmd` en un Windows con Docker Desktop. Los umbrales de
    los avisos nuevos de la 1.11.0 y la 1.12.0 son provisionales.
+0. IA real probada una vez, el 2026-12-30: investigación inicial de una captura
+   sintética de 296 tramas con `claude-opus-5-5` y tshark 5.0.0. Costó ~0,24 €
+   (calculado con la tabla de precios, no con la factura) y las 18 citas eran
+   correctas. Atribuyó un fallo de login SQL a Kerberos/NTLM sin base en la captura y
+   la app marcó confianza alta: la comprobación mira que la cita exista, no que la
+   interpretación sea buena. Falta repetirla con una captura grande.
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.
