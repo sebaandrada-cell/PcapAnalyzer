@@ -2,7 +2,8 @@ import type { EvidenceCheck } from '../evidence'
 import { useSettings } from '../settings'
 
 // Under each AI answer: how many of the packets and filters it cites hold when
-// run on the capture, and the confidence computed from that (not by the model).
+// run on the capture. The heading talks about the citations, never about the
+// diagnosis: a wrong conclusion can cite packets that do exist.
 export default function EvidenceCheckNote({ check }: { check: EvidenceCheck }) {
   const { t } = useSettings()
   const confirmed = check.marks.filter((mark) => mark.status === 'ok').length

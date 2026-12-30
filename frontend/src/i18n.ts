@@ -88,9 +88,9 @@ const es: Dict = {
     noneFilter: 'Este filtro no debe mostrar ningún paquete: la prueba es la ausencia.',
     check: {
       running: 'Comprobando en la captura los paquetes y filtros que cita…',
-      confidence: { high: 'Confianza alta.', medium: 'Confianza media.', low: 'Confianza baja.' },
+      confidence: { high: 'Citas comprobadas.', medium: 'Citas comprobadas, con reservas.', low: 'Respaldo insuficiente.' },
       confirmed: 'Pruebas citadas que se cumplen en la captura: {ok} de {total}.',
-      scope: 'Lo calcula la aplicación, no la IA. Confirma que las pruebas existen, no que la conclusión sea correcta.',
+      scope: 'La aplicación comprueba que lo citado está en la captura, no que la conclusión sea correcta. La IA puede interpretarlo mal: revísalo antes de actuar.',
       mark: {
         one: '1 paquete',
         count: '{n} paquetes',
@@ -2562,9 +2562,9 @@ const en: Dict = {
     noneFilter: 'This filter must show no packets: the evidence is the absence.',
     check: {
       running: 'Checking the packets and filters it cites on the capture…',
-      confidence: { high: 'High confidence.', medium: 'Medium confidence.', low: 'Low confidence.' },
+      confidence: { high: 'Citations checked.', medium: 'Citations checked, with caveats.', low: 'Not enough support.' },
       confirmed: 'Cited evidence that holds on the capture: {ok} of {total}.',
-      scope: 'Worked out by the application, not by the AI. It confirms that the evidence exists, not that the conclusion is right.',
+      scope: 'The application checks that what is cited is in the capture, not that the conclusion is right. The AI can misread it: review it before acting.',
       mark: {
         one: '1 packet',
         count: '{n} packets',

@@ -218,8 +218,8 @@ pueden hacer preguntas de seguimiento por `POST /sessions/{id}/chat` (SSE).
   herramientas viaja a la API de Anthropic; el pcap nunca.
 - **Pruebas comprobadas**: al terminar cada respuesta, el backend ejecuta sobre la captura los
   paquetes y filtros que la IA cita (también las ausencias, `[[none: filtro]]`) y marca los que
-  no se cumplen. La confianza la calcula la aplicación (`app/agent/verify.py`); confirma que la
-  prueba existe, no que la conclusión sea correcta. No gasta tokens. Límites:
+  no se cumplen. El resultado lo calcula la aplicación (`app/agent/verify.py`) y habla solo de
+  las citas: confirma que la prueba existe, no que la conclusión sea correcta. No gasta tokens. Límites:
   `AGENT_CHECK_TIMEOUT_S` (45) y `AGENT_CHECK_MAX_MARKS` (60).
 - **Topes duros**: `AGENT_MAX_TOOL_CALLS` (25) y `AGENT_MAX_MODEL_CALLS` (20) por pregunta,
   `AGENT_TASK_BUDGET_TOKENS` (60 000) por pregunta, `SESSION_MAX_TOKENS` (2 M) por sesión,

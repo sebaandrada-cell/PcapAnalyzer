@@ -1807,8 +1807,6 @@ button.heat-cell:hover { outline: 2px solid var(--ink); outline-offset: -1px; }
 }
 .evidence-check .evidence-check-scope {
   margin-top: 6px;
-  color: var(--ink-secondary);
-  font-size: 12px;
 }
 .turn-note {
   font-size: 12px;

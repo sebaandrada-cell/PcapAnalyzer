@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { type EvidenceCheck, filterApplicability, markCheck, parseBlocks, parseInline } from './evidence.ts'
+import { translate } from './i18n.ts'
 
 test('parses evidence marks and keeps malformed ones literal', () => {
   assert.deepEqual(parseInline('RST a los 5 ms [[pkt: 11]] y [[pkt: 10-11]] [[filter: tcp.stream eq 1]].'), [
@@ -63,4 +64,13 @@ test('each mark finds the outcome of its own run', () => {
   const marks = parseInline('[[pkt: 11-10]][[filter: arp]][[none: arp]][[pkt: 3]]')
   assert.deepEqual(marks.map((m) => markCheck(check, m)?.status), ['ok', 'failed', 'ok', undefined])
   assert.equal(markCheck(undefined, marks[0]), undefined)
+})
+
+test('the heading of the check talks about the citations, not about the diagnosis', () => {
+  for (const lang of ['es', 'en'] as const) {
+    for (const level of ['high', 'medium', 'low']) {
+      const heading = translate(lang, `investigation.check.confidence.${level}`)
+      assert.doesNotMatch(heading, /investigation\.|confianza|confidence/i)
+    }
+  }
 })
