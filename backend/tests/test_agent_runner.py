@@ -18,6 +18,15 @@ def test_prompts_are_stable_and_contain_rules():
     assert prompts.INVESTIGATE_SENTINEL == "__investigate__"
 
 
+def test_prompt_keeps_unproven_causes_as_hypotheses():
+    """A refusal code is not a mechanism: the first test with the real model read a SQL Server
+    18456 as a Kerberos/NTLM failure from a badly dissected login packet."""
+    system = prompts.agent_system("es")
+    assert "A refusal code says what was refused, not why" in system
+    assert "failed dissection" in system
+    assert "Separate what the capture proves from what you infer" in prompts.investigate_request("es")
+
+
 # ---- run_turn with a scripted fake client -----------------------------------------
 from types import SimpleNamespace  # noqa: E402
 

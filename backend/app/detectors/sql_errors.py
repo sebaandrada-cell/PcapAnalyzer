@@ -5,7 +5,7 @@ explain them; the message, which may quote users and data, is never read.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .. import config
 from ..models import Issue
@@ -13,6 +13,16 @@ from ..models import Issue
 _PASSWORD = ("usuario o contraseña incorrectos", "wrong user or password",
              "Revisa la cuenta en la cadena de conexión de la aplicación.",
              "Check the account in the application's connection string.")
+# 18456 reaches the client with state 1 on purpose: the server hides whether it
+# was the user, the password, the account or the database, and logs the real state.
+_REFUSED = ("el servidor no dice el motivo al cliente", "the server does not tell the client why",
+            "El motivo exacto está en el registro de errores de SQL Server (número de estado del error 18456).",
+            "The exact reason is in the SQL Server error log (state number of error 18456).")
+_WINDOWS = ("el servidor no puede validar ese inicio de sesión de Windows, o solo admite autenticación "
+            "de Windows", "the server cannot validate that Windows login, or it only accepts Windows "
+            "authentication",
+            "Comprueba el dominio y su confianza con el del servidor, y el modo de autenticación de SQL Server.",
+            "Check the domain and its trust with the server's, and the SQL Server authentication mode.")
 _NO_DATABASE = ("la base de datos no existe o la cuenta no puede abrirla",
                 "the database does not exist or the account cannot open it",
                 "Comprueba el nombre de la base y los permisos de la cuenta.",
@@ -39,7 +49,7 @@ _STARTING = ("el servidor está arrancando o parándose", "the server is startin
              "Mira en su log por qué se ha reiniciado.", "Check its log to see why it restarted.")
 
 LOGIN = {
-    ("SQL Server", "18456"): _PASSWORD, ("SQL Server", "18452"): _PASSWORD,
+    ("SQL Server", "18456"): _REFUSED, ("SQL Server", "18452"): _WINDOWS,
     ("SQL Server", "4060"): _NO_DATABASE, ("SQL Server", "18470"): _ACCOUNT,
     ("SQL Server", "18486"): _ACCOUNT, ("SQL Server", "18487"): _ACCOUNT, ("SQL Server", "18488"): _ACCOUNT,
     ("MySQL", "1045"): _PASSWORD, ("MySQL", "1698"): _PASSWORD, ("MySQL", "1044"): _NO_DATABASE,
@@ -57,6 +67,26 @@ SERVER = {
     ("PostgreSQL", "53300"): _CONNECTIONS, ("PostgreSQL", "40P01"): _LOCKS, ("PostgreSQL", "55P03"): _LOCKS,
     ("PostgreSQL", "53100"): _SPACE, ("PostgreSQL", "57P01"): _STARTING, ("PostgreSQL", "57P03"): _STARTING,
 }
+
+
+# What the login packet of the refused conversations says, when it is readable.
+_METHOD = {
+    "sql": (" El cliente entra con usuario y contraseña de SQL Server.",
+            " The client logs in with a SQL Server user and password."),
+    "windows": (" El cliente entra con autenticación de Windows (Kerberos o NTLM).",
+                " The client logs in with Windows authentication (Kerberos or NTLM)."),
+    "mixed": (" Unos intentos usan usuario y contraseña de SQL Server y otros autenticación de Windows.",
+              " Some attempts use a SQL Server user and password and others Windows authentication."),
+    None: (" La captura no muestra cómo intenta entrar el cliente (usuario de SQL Server o autenticación "
+           "de Windows): el inicio de sesión va cifrado o no está en la captura.",
+           " The capture does not show how the client tries to log in (SQL Server user or Windows "
+           "authentication): the login is encrypted or not in the capture."),
+}
+
+
+def _login_method(state, streams: List[int]) -> Optional[str]:
+    seen = {state.requests.sql_login_method[s] for s in streams if s in state.requests.sql_login_method}
+    return "mixed" if len(seen) > 1 else seen.pop() if seen else None
 
 
 def _evidence(server: str, engine: str, rows: list) -> dict:
@@ -80,16 +110,22 @@ def detect(state) -> List[Issue]:
         if sum(r[0] for r in login) >= config.SQL_LOGIN_MIN:
             es, en, hint_es, hint_en = LOGIN[(engine, login[0][1])]
             evidence = _evidence(server, engine, login)
+            how_es = how_en = ""
+            if engine == "SQL Server":
+                method = _login_method(state, evidence["stream_ids"])
+                how_es, how_en = _METHOD[method]
+                if method:
+                    evidence["login_method"] = method
             issues.append(Issue(
                 id="sql-login-%d" % len(issues), type="sql_login_failed", severity="warning",
                 title="%s rechaza el inicio de sesión en %s" % (engine, server),
-                detail="Rechazos: %d, desde %s. Error %s: %s. %s La red funciona: el rechazo lo "
+                detail="Rechazos: %d, desde %s. Error %s: %s.%s %s La red funciona: el rechazo lo "
                        "da la base de datos." % (evidence["errors"], ", ".join(evidence["clients"][:3]),
-                                                 login[0][1], es, hint_es),
+                                                 login[0][1], es, how_es, hint_es),
                 title_en="%s refuses the login on %s" % (engine, server),
-                detail_en="Refusals: %d, from %s. Error %s: %s. %s The network works: it is the "
+                detail_en="Refusals: %d, from %s. Error %s: %s.%s %s The network works: it is the "
                           "database that refuses." % (evidence["errors"], ", ".join(evidence["clients"][:3]),
-                                                      login[0][1], en, hint_en),
+                                                      login[0][1], en, how_en, hint_en),
                 conversation=server, evidence=evidence))
         if trouble or sum(r[0] for r in other) >= config.SQL_OTHER_ERRORS_MIN:
             rows = trouble or other

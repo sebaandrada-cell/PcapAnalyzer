@@ -231,9 +231,28 @@ def snmp_unanswered() -> Packets:
     return [(T0 + k * 5, eth(b.udp(C, S, 40000 + k // 4, 161, get, k + 1))) for k in range(12)]
 
 
-def sql_login_failed() -> Packets:
+def tds_login7(integrated: bool = False) -> bytes:
+    """A well-formed LOGIN7: SQL Server authentication, or Windows (SSPI) when `integrated`."""
+    def text(value: str) -> bytes:
+        return value.encode("utf-16-le")
+    sspi = b"NTLMSSP\0" + struct.pack("<II", 1, 0xE2088297) + b"\0" * 16 if integrated else b""
+    names = ["WS01", "" if integrated else "app", "" if integrated else "x" * 8, "erp", "SQL1", "",
+             "ODBC", "", "ventas"]
+    fixed, data = 94, b""
+    pairs = b""
+    for name in names:
+        pairs += struct.pack("<HH", fixed + len(data), len(name))
+        data += text(name)
+    tail = struct.pack("<HH", fixed + len(data), len(sspi)) + struct.pack("<HHHHI", 0, 0, 0, 0, 0)
+    head = struct.pack("<IIIIIBBBBiI", 0x74000004, 4096, 7, 1234, 0, 0xE0, 0x83 if integrated else 0x03,
+                       0, 0, 0, 0x0409)
+    body = head + pairs + b"\0" * 6 + tail + data + sspi
+    return struct.pack("<I", 4 + len(body)) + body
+
+
+def sql_login_failed(integrated: bool = False, code: int = 18456) -> Packets:
     message = "Login failed for user 'app'.".encode("utf-16-le")
-    body = (struct.pack("<IBBH", 18456, 1, 14, len(message) // 2) + message
+    body = (struct.pack("<IBBH", code, 1, 14, len(message) // 2) + message
             + b"\x04" + "SQL1".encode("utf-16-le") + b"\0" + struct.pack("<I", 1))
     token = b"\xaa" + struct.pack("<H", len(body)) + body + b"\xfd" + struct.pack("<HHQ", 2, 0, 0)
 
@@ -244,7 +263,7 @@ def sql_login_failed() -> Packets:
         conv = Conv(50600 + i, 1433, T0 + i)
         conv.up(tds(0x12, b"\xff" + b"\0" * 5), 0.01)
         conv.down(tds(4, b"\xff" + b"\0" * 5), 0.02)
-        conv.up(tds(0x10, struct.pack("<I", 94) + b"\0" * 90), 0.01)
+        conv.up(tds(0x10, tds_login7(integrated)), 0.01)
         conv.down(tds(4, token), 0.03)
         conv.close()
         convs.append(conv)

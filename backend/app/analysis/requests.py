@@ -23,6 +23,7 @@ _SMTP_COMMANDS = {"HELO", "EHLO", "MAIL", "RCPT", "DATA", "AUTH", "STARTTLS", "B
 _DHCPV6_ASKS = {1: "solicit", 3: "request", 5: "renew", 6: "rebind", 11: "information"}
 _DHCPV6_ANSWERS = {2, 7}
 _BGP_OPEN, _BGP_NOTIFICATION = 1, 3
+_TDS_INTEGRATED_SECURITY = 0x80  # fIntSecurity in OptionFlags2 of LOGIN7 ([MS-TDS] 2.2.6.4)
 _BGP_MINOR = {2: "bgp.notify.minor_error_open", 6: "bgp.notify.minor_error_cease"}
 
 
@@ -75,6 +76,9 @@ class RequestsState:
     # (server, reply code, enhanced code, command)
     smtp: Dict[Tuple[str, int, str, str], Refusal] = field(default_factory=dict)
     sql: Dict[Tuple[str, str, str], Refusal] = field(default_factory=dict)  # (server, engine, code)
+    # TCP stream -> how its SQL Server login was attempted ("sql" or "windows"),
+    # when the login packet is readable. Only the flag: never the account.
+    sql_login_method: Dict[int, str] = field(default_factory=dict)
 
 
 def _int(value) -> Optional[int]:
@@ -171,6 +175,11 @@ def _sql(state: RequestsState, layers: dict, chain: List[str], src: str, dst: st
     codes: List[Tuple[str, str]] = []
     if "tds" in chain:
         codes = [("SQL Server", str(n)) for n in _ints(layers, "tds.error.number")]
+        flags = _ints(layers, "tds.7login.option_flags2")[:1]
+        stream = _int(fget(layers, "tcp.stream"))
+        if flags and stream is not None and (
+                stream in state.sql_login_method or len(state.sql_login_method) < config.MAX_CONVERSATIONS):
+            state.sql_login_method[stream] = "windows" if flags[0] & _TDS_INTEGRATED_SECURITY else "sql"
     elif "mysql" in chain:
         codes = [("MySQL", str(n)) for n in _ints(layers, "mysql.error_code")]
     elif "pgsql" in chain:
