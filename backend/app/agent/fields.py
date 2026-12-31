@@ -213,6 +213,10 @@ ALLOWED_PREFIXES: Tuple[str, ...] = (
     "dhcpv6.msgtype", "dhcpv6.xid", "bgp.type", "bgp.notify.major_error",
     "bgp.notify.minor_error_open", "bgp.notify.minor_error_cease",
     "smtp.response.code", "tds.error.number", "mysql.error_code", "pgsql.code",
+    # How a SQL Server login was attempted: packet type, the flag byte whose
+    # bit 0x80 asks for Windows authentication, and whether the server offers
+    # encryption. Never the account, the client, the database or the SSPI blob.
+    "tds.type", "tds.7login.option_flags2", "tds.prelogin.option.encryption",
     # SIP and RTP headers only: method, status, CSeq and the RTP stream
     # counters. Never From/To/Contact/Call-ID, which carry numbers and users.
     "sip.Method", "sip.Status-Code", "sip.Status-Line", "sip.CSeq.method", "sip.resend",

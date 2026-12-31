@@ -80,7 +80,7 @@ Patrones que el motor debe detectar, con severidad:
 
 ## Estado (actualizar al terminar cada sesión)
 
-Última actualización: 2026-12-30.
+Última actualización: 2026-12-31.
 
 ### Publicado
 
@@ -289,9 +289,17 @@ Patrones que el motor debe detectar, con severidad:
 0. IA real probada una vez, el 2026-12-30: investigación inicial de una captura
    sintética de 296 tramas con `claude-opus-5-5` y tshark 5.0.0. Costó ~0,24 €
    (calculado con la tabla de precios, no con la factura) y las 18 citas eran
-   correctas. Atribuyó un fallo de login SQL a Kerberos/NTLM sin base en la captura y
-   la app marcó confianza alta: la comprobación mira que la cita exista, no que la
-   interpretación sea buena. Falta repetirla con una captura grande.
+   correctas. Atribuyó un fallo de login SQL a Kerberos/NTLM y la app marcó confianza
+   alta: la comprobación mira que la cita exista, no que la interpretación sea buena.
+   La causa estaba en la captura de prueba: su paquete de login iba vacío y tshark lo
+   leía como GSS-API. Desde entonces `tests/scenarios.py` lo construye bien formado, el
+   aviso `sql_login_failed` dice cómo entra el cliente (`evidence.login_method`, del bit
+   0x80 de `tds.7login.option_flags2`) y ya no llama «contraseña incorrecta» al 18456,
+   la IA tiene la nota `sql` en `agent/reference/` y el prompt le pide dejar como
+   hipótesis lo que la captura no enseña. Repetida el 2026-12-31 con ese código y la
+   captura rehecha (mismo modelo, ~0,25 €): 16 citas correctas, dice que el 18456 no
+   da el motivo y deja las causas abiertas. Es una sola ejecución; falta una captura
+   grande.
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.

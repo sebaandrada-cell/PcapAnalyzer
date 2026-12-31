@@ -253,6 +253,7 @@ FIELDS: List[str] = [
     "smtp.response.code",
     "smtp.rsp.parameter",
     "tds.error.number",
+    "tds.7login.option_flags2",  # bit 0x80: the client asks for Windows authentication
     "mysql.error_code",
     "pgsql.code",
 ]

@@ -97,6 +97,8 @@ HEADERS = [
     "x509af.notBefore", "x509af.notAfter", "x509af.utcTime", "x509af.generalizedTime", "x509af.serialNumber",
     "x509af.algorithm.id", "x509af.version", "x509ce.dNSName", "x509ce.iPAddress", "x509ce.cA",
     "x509ce.KeyUsage.keyCertSign", "x509ce.KeyPurposeId", "x509ce.keyIdentifier",
+    # How a SQL Server login was attempted, without who attempted it.
+    "tds.type", "tds.error.number", "tds.7login.option_flags2", "tds.prelogin.option.encryption",
 ]
 
 # Wi-Fi key material the agent may never read, not even with the switch: the
@@ -210,3 +212,14 @@ def test_every_text_field_let_through_was_reviewed():
             passing.add(name)
     unreviewed = {n for n in passing if n not in REVIEWED_TEXT_FIELDS and ".geoip." not in n}
     assert not unreviewed, "decide whether these are headers or content: %s" % sorted(unreviewed)
+
+
+def test_sql_server_login_shows_how_but_never_who():
+    """The account, the client, the database and the error text stay out, with the switch on too."""
+    names = ["tds.7login.username", "tds.7login.password", "tds.7login.clientname", "tds.7login.appname",
+             "tds.7login.databasename", "tds.7login.servername", "tds.7login.option_flags1",
+             "tds.sspi.buffer", "tds.error.msgtext", "tds.query", "tds.7login", "tds.typeinfo"]
+    assert check_fields(names, False) == names
+    assert check_fields(names, True) == names
+    assert check_filter("tds.7login.option_flags2 & 0x80", False) is None
+    assert check_filter('tds.7login.username == "sa"', False) is not None

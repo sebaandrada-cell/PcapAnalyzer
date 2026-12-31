@@ -234,3 +234,39 @@ def test_burst_loss_needs_a_contrast():
     assert burst_loss(_load(near_loss=2), 200.0) is None  # too few to tell
     assert burst_loss(_load(calm_loss=60), 200.0) is None  # it loses packets all the time
     assert burst_loss(_load(calm=5), 200.0) is None  # nothing to compare with
+
+
+# --- how the SQL Server login was attempted -----------------------------------
+
+@needs_tshark
+def test_sql_server_login_method_comes_from_the_capture(analyze):
+    sql = analyze(s.sql_login_failed(), "sql_login_failed")[0]
+    assert sql.evidence["login_method"] == "sql"
+    assert "usuario y contraseña de SQL Server" in sql.detail and "SQL Server user and password" in sql.detail_en
+    windows = analyze(s.sql_login_failed(integrated=True), "sql_login_failed")[0]
+    assert windows.evidence["login_method"] == "windows"
+    assert "Windows" in windows.detail and "Windows" in windows.detail_en
+    for issue in (sql, windows):  # never the account, the workstation or the database
+        text = str(issue.model_dump())
+        assert not any(word in text for word in ("app'", "WS01", "ventas", "NTLMSSP"))
+
+
+@needs_tshark
+def test_sql_server_18456_does_not_claim_a_wrong_password(analyze):
+    issue = analyze(s.sql_login_failed(), "sql_login_failed")[0]
+    assert "contraseña incorrectos" not in issue.detail and "wrong user or password" not in issue.detail_en
+    assert "no dice el motivo" in issue.detail and "does not tell the client why" in issue.detail_en
+
+
+@needs_tshark
+def test_sql_server_18452_is_about_windows_authentication(analyze):
+    issue = analyze(s.sql_login_failed(integrated=True, code=18452), "sql_login_failed")[0]
+    assert "Windows" in issue.detail and "contraseña incorrectos" not in issue.detail
+
+
+@needs_tshark
+def test_sql_login_method_unknown_when_the_login_is_not_in_the_capture(analyze):
+    packets = [p for p in s.sql_login_failed() if b"O\0D\0B\0C\0" not in p[1]]  # as when it goes encrypted
+    issue = analyze(packets, "sql_login_failed")[0]
+    assert "login_method" not in issue.evidence
+    assert "no muestra cómo" in issue.detail and "does not show how" in issue.detail_en
