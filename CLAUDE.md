@@ -296,8 +296,10 @@ Patrones que el motor debe detectar, con severidad:
    aviso `sql_login_failed` dice cómo entra el cliente (`evidence.login_method`, del bit
    0x80 de `tds.7login.option_flags2`) y ya no llama «contraseña incorrecta» al 18456,
    la IA tiene la nota `sql` en `agent/reference/` y el prompt le pide dejar como
-   hipótesis lo que la captura no enseña. Sin repetir con el modelo real; falta también
-   una captura grande.
+   hipótesis lo que la captura no enseña. Repetida el 2026-12-31 con ese código y la
+   captura rehecha (mismo modelo, ~0,25 €): 16 citas correctas, dice que el 18456 no
+   da el motivo y deja las causas abiertas. Es una sola ejecución; falta una captura
+   grande.
 1. Más capturas reales (oficina, FortiGate, ClearPass, VPN), mejor de
    problemas con causa conocida. Las aporta el dueño; se analizan en local
    porque las capturas no se suben al repositorio.
