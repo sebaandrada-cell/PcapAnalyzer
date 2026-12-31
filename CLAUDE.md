@@ -84,16 +84,24 @@ Patrones que el motor debe detectar, con severidad:
 
 ### Publicado
 
-- **Versión 1.13.0** (commit `65c6545`, PR #175), gratis bajo Apache 2.0. Dos
+- **Versión 1.13.1** (commit `2d929c3`, PR #181), gratis bajo Apache 2.0. Dos
   archivos con el mismo contenido, construidos en el Mac (descarga de GitHub
-  verificada el 2026-12-29):
-  - `pcapanalyzer-1.13.0.tar.gz`, 1041959 bytes, sha256
-    `2e9ae49be2220eaf4bcf3e82d30b7cee9e1b1edb137551b0b69e2a37d730c1e9`
-  - `pcapanalyzer-1.13.0.zip`, 1268170 bytes, sha256
-    `6b7b4d0d11ff1afda831745ddcdb9975fd046578476329b8bc3389493f44af3a`
+  verificada el 2026-12-31):
+  - `pcapanalyzer-1.13.1.tar.gz`, 1047602 bytes, sha256
+    `834ef09b4cf46f0656d38a7646b57982b7367d1792a91f23c73f4cc88082d6e1`
+  - `pcapanalyzer-1.13.1.zip`, 1273341 bytes, sha256
+    `ca7b26650db4c482e396c60dff9ec5c2fc14bbb6ffe5ffefe75fbdc45b2fbee2`
+  - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.13.1
+  - Ficha y archivos de Gumroad (nombre y tamaño), demo y aviso de versión nueva
+    (visto desde el código de la 1.13.0) comprobados el 2026-12-31. La landing y las
+    portadas no cambian.
+- Novedades de la 1.13.1 (71 detectores, 29 comprobaciones): el resultado de la
+  comprobación de la IA habla de las citas, no de la confianza en el diagnóstico
+  (PR #179), y ni el aviso de login de SQL Server ni la IA dan por sabida una causa que
+  la captura no enseña (PR #180).
+- Versión 1.13.0 (commit `65c6545`, PR #175, sha256 `2e9ae49b…c1e9` el `.tar.gz` y
+  `6b7b4d0d…af3a` el `.zip`).
   - GitHub Releases: https://github.com/sebaandrada-cell/PcapAnalyzer/releases/tag/v1.13.0
-  - Ficha, portadas y archivos de Gumroad (nombre y tamaño), landing (PR #177) y
-    demo comprobados el 2026-12-29.
 - Novedades de la 1.13.0 (71 detectores, 29 comprobaciones):
   - Aviso de versión nueva (PR #173, `app/updates.py`): pregunta a GitHub una vez al
     día y no instala nada; `UPDATE_CHECK=0` lo apaga. Lo leen las apps instaladas: la
